@@ -46,6 +46,12 @@ public class ModRecipeProvider extends RecipeProvider {
                 .define('D', FoundryRecipeIngredients.DEEPSLATE)
                 .unlockedBy("has_deepslate", has(FoundryRecipeIngredients.DEEPSLATE)).save(recipeOutput);
 
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE,ModBlocks.FOUNDRY_LEVER.get())
+                .requires(Items.LEVER).requires(FoundryRecipeIngredients.DEEPSLATE)
+                .unlockedBy("has_lever",has(Items.LEVER)).save(recipeOutput);
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(RecipeCategory.REDSTONE,ModBlocks.FOUNDRY_BUTTON.get())
+                .requires(Items.STONE_BUTTON).requires(FoundryRecipeIngredients.DEEPSLATE)
+                .unlockedBy("has_button",has(Items.STONE_BUTTON)).save(recipeOutput);
         ModFoundryRecipeProvider.build(recipeOutput);
         ModMetalRecipeProvider.build(recipeOutput);
         ModEquipmentRecipeProvider.build(recipeOutput);

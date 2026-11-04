@@ -333,10 +333,12 @@ final class FoundryControllerTankStructure {
      * shared face as connected. This is what allows two complete Foundries to
      * sit directly beside each other without merging.
      */
-    private static Set<BlockPos> collectLogicalComponent(
-            Level level,
-            BlockPos startPos
-    ) {
+    private static Set<BlockPos> collectLogicalComponent(Level level, BlockPos startPos) {
+        return collectLogicalComponent(level,startPos,false);
+    }
+
+    static Set<BlockPos> collectLogicalComponent(Level level, BlockPos startPos, boolean loadedOnly) {
+        if (loadedOnly && !level.hasChunkAt(startPos)) return Set.of();
         Set<BlockPos> connected =
                 new LinkedHashSet<>();
 
@@ -361,6 +363,7 @@ final class FoundryControllerTankStructure {
                     queue.removeFirst();
 
             for (Direction direction : Direction.values()) {
+                if (loadedOnly && !level.hasChunkAt(current.relative(direction))) return Set.of();
                 if (
                         !FoundryTankBlock.areTanksConnected(
                                 level,
@@ -642,6 +645,10 @@ final class FoundryControllerTankStructure {
             Level level,
             BlockPos tankPos
     ) {
+        return findControllerForTank(level,tankPos,false);
+    }
+
+    static FoundryControllerBlockEntity findControllerForTank(Level level,BlockPos tankPos,boolean loadedOnly) {
         if (
                 level == null
                         || tankPos == null
@@ -683,6 +690,7 @@ final class FoundryControllerTankStructure {
                             + horizontalRadius;
                     z++
             ) {
+                    if(loadedOnly&&!level.hasChunkAt(new BlockPos(x,y,z)))continue;
                     BlockEntity blockEntity =
                             level.getBlockEntity(
                                     new BlockPos(

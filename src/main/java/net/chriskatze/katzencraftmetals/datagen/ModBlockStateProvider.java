@@ -29,6 +29,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
     protected void registerStatesAndModels() {
         blockWithItem(ModBlocks.CUT_STEEL_BLOCK.get());
         customLever(ModBlocks.STEEL_LEVER.get(), "steel");
+        customLever(ModBlocks.FOUNDRY_LEVER.get(), "foundry");
+        vanillaButton(ModBlocks.FOUNDRY_BUTTON.get(), Blocks.POLISHED_ANDESITE);
         vanillaPressurePlate((PressurePlateBlock) ModBlocks.STEEL_PRESSURE_PLATE.get(), ModBlocks.STEEL_BLOCK.get());
         vanillaDoor((DoorBlock) ModBlocks.STEEL_DOOR.get(), "steel");
         vanillaChain((ChainBlock) ModBlocks.STEEL_CHAIN.get(), "steel");
@@ -95,15 +97,15 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         )
                         .texture(
                                 "front",
-                                mcLoc("block/blast_furnace_front")
+                                modLoc("block/foundry_controller_front")
                         )
                         .texture(
                                 "side",
-                                mcLoc("block/blast_furnace_side")
+                                modLoc("block/foundry_controller_side")
                         )
                         .texture(
                                 "top",
-                                mcLoc("block/blast_furnace_top")
+                                modLoc("block/foundry_controller_top")
                         );
 
         ModelFile controllerOn =
@@ -113,15 +115,15 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         )
                         .texture(
                                 "front",
-                                mcLoc("block/blast_furnace_front_on")
+                                modLoc("block/foundry_controller_front_on")
                         )
                         .texture(
                                 "side",
-                                mcLoc("block/blast_furnace_side")
+                                modLoc("block/foundry_controller_side")
                         )
                         .texture(
                                 "top",
-                                mcLoc("block/blast_furnace_top")
+                                modLoc("block/foundry_controller_top")
                         );
 
         getVariantBuilder(controller)

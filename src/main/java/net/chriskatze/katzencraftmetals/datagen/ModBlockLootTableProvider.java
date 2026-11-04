@@ -49,6 +49,8 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.STEEL_PRESSURE_PLATE.get());
         dropSelf(ModBlocks.STEEL_BUTTON.get());
         dropSelf(ModBlocks.STEEL_LEVER.get());
+        dropSelf(ModBlocks.FOUNDRY_LEVER.get());
+        dropSelf(ModBlocks.FOUNDRY_BUTTON.get());
         dropSelf(ModBlocks.STEEL_DOOR.get());
         dropSelf(ModBlocks.STEEL_TRAPDOOR.get());
         dropSelf(ModBlocks.STEEL_LADDER.get());
@@ -209,6 +211,8 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
                 ModBlocks.FOUNDRY_TANK.get(),
                 ModBlocks.FOUNDRY_BASIN.get(),
                 ModBlocks.FOUNDRY_TABLE.get(),
+                ModBlocks.FOUNDRY_LEVER.get(),
+                ModBlocks.FOUNDRY_BUTTON.get(),
                 ModBlocks.FOUNDRY_FAUCET.get()
         ).stream()).toList();
     }

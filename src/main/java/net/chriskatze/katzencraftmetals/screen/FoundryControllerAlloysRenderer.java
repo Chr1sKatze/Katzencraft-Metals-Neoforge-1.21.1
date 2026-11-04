@@ -781,29 +781,12 @@ final class FoundryControllerAlloysRenderer {
         boolean mainButtonEnabled =
                 alloying || startEnabled;
 
-        graphics.blit(
-                EDITBAR_TEXTURE,
-                screen.guiLeft()
-                        + FoundryControllerUiLayout.QUANTITY_EDITBAR_X,
-                screen.guiTop()
-                        + FoundryControllerUiLayout.QUANTITY_EDITBAR_Y,
-                0.0f,
-                0.0f,
-                FoundryControllerUiLayout.QUANTITY_EDITBAR_WIDTH,
-                FoundryControllerUiLayout.QUANTITY_EDITBAR_HEIGHT,
-                FoundryControllerUiLayout.QUANTITY_EDITBAR_WIDTH,
-                FoundryControllerUiLayout.QUANTITY_EDITBAR_HEIGHT
-        );
-
-        FoundryControllerUiDrawing.drawControlFrame(graphics,
-                screen.guiLeft() + FoundryControllerUiLayout.QUANTITY_EDITBAR_X,
-                screen.guiTop() + FoundryControllerUiLayout.QUANTITY_EDITBAR_Y,
-                FoundryControllerUiLayout.QUANTITY_EDITBAR_WIDTH,
-                FoundryControllerUiLayout.QUANTITY_EDITBAR_HEIGHT, startEnabled,
+        FoundryQuantityDrawing.field(graphics,
+                screen.guiLeft()+FoundryControllerUiLayout.QUANTITY_EDITBAR_X,
+                screen.guiTop()+FoundryControllerUiLayout.QUANTITY_EDITBAR_Y, startEnabled,
                 startEnabled && FoundryControllerUiLayout.contains(mouseX, mouseY, screen.guiLeft(), screen.guiTop(),
                         FoundryControllerUiLayout.QUANTITY_EDITBAR_X, FoundryControllerUiLayout.QUANTITY_EDITBAR_Y,
-                        FoundryControllerUiLayout.QUANTITY_EDITBAR_WIDTH, FoundryControllerUiLayout.QUANTITY_EDITBAR_HEIGHT),
-                false, true);
+                        FoundryControllerUiLayout.QUANTITY_EDITBAR_WIDTH, FoundryControllerUiLayout.QUANTITY_EDITBAR_HEIGHT));
 
         drawControlButton(
                 graphics,
@@ -871,34 +854,8 @@ final class FoundryControllerAlloysRenderer {
             boolean enabled,
             boolean hovered
     ) {
-        ResourceLocation texture = hovered && enabled ? hoverTexture : normalTexture;
-
-        int left = screen.guiLeft() + relativeX;
-        int top = screen.guiTop() + relativeY;
-
-        graphics.blit(
-                texture,
-                left,
-                top,
-                0.0f,
-                0.0f,
-                width,
-                height,
-                width,
-                height
-        );
-
-        if (!enabled) {
-            graphics.fill(
-                    left + 1,
-                    top + 1,
-                    left + width - 1,
-                    top + height - 1,
-                    0x66000000
-            );
-        }
-        FoundryControllerUiDrawing.drawControlFrame(graphics, left, top, width, height,
-                enabled, hovered && enabled, false, false);
+        FoundryQuantityDrawing.button(graphics, normalTexture, hoverTexture,
+                screen.guiLeft()+relativeX, screen.guiTop()+relativeY, width, height, enabled, hovered);
     }
 
     private void configureControls(

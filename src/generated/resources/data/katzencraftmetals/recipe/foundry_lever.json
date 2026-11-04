@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "minecraft:lever"
+    },
+    {
+      "tag": "katzencraftmetals:foundry_deepslate"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "katzencraftmetals:foundry_lever"
+  }
+}

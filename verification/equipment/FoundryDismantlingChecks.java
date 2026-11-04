@@ -33,6 +33,7 @@ public final class FoundryDismantlingChecks {
         Map<BlockPos,BlockState> blocks;Map<BlockPos,BlockEntity> entities;Map<BlockPos,Integer> drops;Map<BlockPos,Block> scheduled;DimensionDataStorage data;long time;int lightTransitions;Set<BlockPos> unloaded;
         private World(){super(null,null,null,null,null,null,null,false,0,List.of(),false,null);}
         int waterTicks;int lastBlockDelay;
+        @Override public net.minecraft.world.flag.FeatureFlagSet enabledFeatures(){return net.minecraft.world.flag.FeatureFlags.VANILLA_SET;}
         @Override public int getMinBuildHeight(){return -64;}
         @Override public int getHeight(){return 384;}
         @Override public void levelEvent(net.minecraft.world.entity.player.Player player,int event,BlockPos pos,int data){}
@@ -77,6 +78,29 @@ public final class FoundryDismantlingChecks {
     static void tanks(World w,Set<BlockPos> positions){for(var p:positions){var state=ModBlocks.FOUNDRY_TANK.get().defaultBlockState();for(var d:Direction.values())state=state.setValue(FoundryTankBlock.connectionProperty(d),positions.contains(p.relative(d)));w.blocks.put(p,state);}}
     static Controller controller(World w){var c=new Controller(new BlockPos(-1,0,0));c.setLevel(w);w.blocks.put(c.getBlockPos(),c.getBlockState());w.entities.put(c.getBlockPos(),c);check(c.ensureTankNetwork(),"Controller attaches actual structure");return c;}
     public static void run(HolderLookup.Provider lookup) throws Exception {
+        // Native BlockState neighbor dispatch, independent of attached/detached ownership.
+        for(boolean attached:List.of(false,true)) {
+            var hatchWorld=world(lookup);tanks(hatchWorld,Set.of(BlockPos.ZERO));
+            if(attached)controller(hatchWorld);
+            var open=hatchWorld.getBlockState(BlockPos.ZERO).setValue(FoundryTankBlock.HATCH_OPEN,true);
+            for(var obstruction:List.of(Blocks.STONE,Blocks.GLASS,Blocks.OAK_SLAB,Blocks.PISTON,ModBlocks.FOUNDRY_TANK.get())) {
+                var above=obstruction.defaultBlockState();hatchWorld.blocks.put(BlockPos.ZERO.above(),above);
+                check(FoundryTankBlock.isHatchObstructed(above,hatchWorld,BlockPos.ZERO.above()),"Initial attachment rejects obstruction");
+                var closed=open.updateShape(Direction.UP,above,hatchWorld,BlockPos.ZERO,BlockPos.ZERO.above());
+                check(!closed.getValue(FoundryTankBlock.HATCH_OPEN),"Neighbor change closes obstructed hatch");
+                check(closed.updateShape(Direction.UP,Blocks.AIR.defaultBlockState(),hatchWorld,BlockPos.ZERO,BlockPos.ZERO.above()).getValue(FoundryTankBlock.HATCH_OPEN)==false,"Removing obstruction never recreates hatch");
+                check(closed.is(ModBlocks.FOUNDRY_TANK.get())&&hatchWorld.drops.isEmpty(),"Tank retained; no invented attachment drops");
+                var restored=net.minecraft.nbt.NbtUtils.readBlockState(lookup.lookupOrThrow(Registries.BLOCK),net.minecraft.nbt.NbtUtils.writeBlockState(closed));
+                check(!restored.getValue(FoundryTankBlock.HATCH_OPEN),"Closed hatch survives blockstate save/reload");
+            }
+            for(var allowed:List.of(Blocks.AIR,Blocks.HOPPER,Blocks.WATER,Blocks.SHORT_GRASS)) {
+                var above=allowed.defaultBlockState();hatchWorld.blocks.put(BlockPos.ZERO.above(),above);
+                check(!FoundryTankBlock.isHatchObstructed(above,hatchWorld,BlockPos.ZERO.above()),"Hopper/air/non-colliding state allows initial attachment");
+                check(open.updateShape(Direction.UP,above,hatchWorld,BlockPos.ZERO,BlockPos.ZERO.above()).getValue(FoundryTankBlock.HATCH_OPEN),"Hopper and non-obstructions preserve hatch");
+            }
+        }
+        System.out.println("PASS: hatch obstruction neighbor dispatch, initial attachment predicate, Hopper/non-colliding exceptions, no recreation/drops, attached/detached and blockstate persistence.");
+
         var iron=id("iron");var gold=id("gold");
         var p0=BlockPos.ZERO;var p1=p0.east();var p2=p1.east();var line=Set.of(p0,p1,p2);
         for(int fill:List.of(0,1,53,108,109,215,216,323,324)) {

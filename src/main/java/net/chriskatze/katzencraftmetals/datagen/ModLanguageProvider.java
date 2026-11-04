@@ -18,6 +18,20 @@ public class ModLanguageProvider extends LanguageProvider {
     @Override
     protected void addTranslations() {
         add("creativetab.katzencraftmetals.foundry", locale.equals("de_de") ? "Gie\u00dferei" : "Foundry");
+        add(ModBlocks.FOUNDRY_LEVER.get(),locale.equals("de_de")?"Gießerei-Hebel":"Foundry Lever");
+        add(ModBlocks.FOUNDRY_BUTTON.get(),locale.equals("de_de")?"Gießerei-Knopf":"Foundry Button");
+        add("gui.katzencraftmetals.foundry_control","FOUNDRY CONTROL");
+        add("gui.katzencraftmetals.control.unassigned",locale.equals("de_de")?"Nicht zugewiesen":"Unassigned");
+        add("gui.katzencraftmetals.control.all",locale.equals("de_de")?"Alle":"All");
+        add("gui.katzencraftmetals.control.full",locale.equals("de_de")?"Nur bei voller Gießerei":"Only pour when Foundry is full");
+        add("gui.katzencraftmetals.control.complete",locale.equals("de_de")?"Metall für vollständigen Guss erforderlich":"Require metal for a complete casting");
+        add("gui.katzencraftmetals.control.auto_off",locale.equals("de_de")?"Bei Metallmangel ausschalten":"Turn OFF when selected metal is depleted");
+        add("gui.katzencraftmetals.control.reserve",locale.equals("de_de")?"Mindestreserve":"Minimum metal reserve");
+        add("gui.katzencraftmetals.control.unassociated",locale.equals("de_de")?"Keine eindeutige Gießerei in der Nähe":"No unique Foundry nearby");
+        add("gui.katzencraftmetals.control.together",locale.equals("de_de")?"Warten, bis alle passenden Gussformen bereit sind, dann gemeinsam starten":"Wait until all matching casting targets are ready, then start together");
+        add("gui.katzencraftmetals.control.limit",locale.equals("de_de")?"Gemeinsames verbleibendes Gießlimit":"Shared remaining pour limit");
+        add("gui.katzencraftmetals.control.unlimited_hint",locale.equals("de_de")?"Leeres Feld = unbegrenzt; 0 = erschöpft":"Empty field = unlimited; 0 = exhausted");
+        add("gui.katzencraftmetals.control.units",locale.equals("de_de")?"1 Einheit = 1 Barren (6 Schmelzeinheiten)":"1 unit = 1 ingot (6 molten units)");
         MetalLanguageEntries.entries(net.chriskatze.katzencraftmetals.metal.MetalCatalog.values(), locale).forEach(this::add);
         add("tooltip.katzencraftmetals.foundry_recovery", locale.equals("de_de")
                 ? "Gießerei-Rückgewinnung: %s %s-Erz" : "Foundry Recovery: %s %s Ore");

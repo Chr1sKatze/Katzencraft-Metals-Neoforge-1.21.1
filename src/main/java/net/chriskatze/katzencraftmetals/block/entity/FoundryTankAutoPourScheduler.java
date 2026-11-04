@@ -5,20 +5,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.WeakHashMap;
 
 /**
- * Network-level scheduler for lever-controlled automatic pouring.
+ * Shared metal and height reservation calculations for dedicated Foundry controls.
  *
  * The scheduler draws the selected metal from the complete connected network,
  * but the physical liquid height must still be able to sustain a full scheduled
@@ -26,256 +20,7 @@ import java.util.WeakHashMap;
  */
 final class FoundryTankAutoPourScheduler {
 
-    /* One reservation plan per unchanged Controller state/tick. */
-    private static final Map<FoundryControllerBlockEntity, CachedPlan>
-            PLAN_CACHE = new WeakHashMap<>();
-
-    private static final Comparator<BlockPos> POSITION_ORDER =
-            Comparator
-                    .comparingInt((BlockPos pos) -> pos.getY())
-                    .thenComparingInt(pos -> pos.getX())
-                    .thenComparingInt(pos -> pos.getZ());
-
-    private FoundryTankAutoPourScheduler() {
-    }
-
-    static boolean mayAutoStartFaucet(
-            Level level,
-            BlockPos faucetPos,
-            BlockState faucetState,
-            FoundryFaucetBlockEntity faucet
-    ) {
-        if (
-                level == null
-                        || level.isClientSide()
-                        || faucet == null
-        ) {
-            return false;
-        }
-
-        FoundryTankNetwork network =
-                findNetworkForFaucet(
-                        faucet,
-                        faucetPos,
-                        faucetState
-                );
-
-        if (
-                network == null
-                        || !FoundryTankLeverAutoPourControl
-                        .isAutoPourEnabled(
-                                level,
-                                network
-                        )
-        ) {
-            return false;
-        }
-
-        Set<BlockPos> allowedStarts =
-                getAllowedStartsCached(
-                        level,
-                        network
-                );
-
-        return allowedStarts.contains(
-                faucetPos.immutable()
-        );
-    }
-
-    @Nullable
-    private static FoundryTankNetwork findNetworkForFaucet(
-            FoundryFaucetBlockEntity faucet,
-            BlockPos faucetPos,
-            BlockState faucetState
-    ) {
-        if (
-                faucetState == null
-                        || !faucetState.hasProperty(
-                        FoundryFaucetBlock.FACING
-                )
-        ) {
-            return null;
-        }
-
-        Direction facing =
-                faucetState.getValue(
-                        FoundryFaucetBlock.FACING
-                );
-
-        BlockPos tankPos =
-                faucetPos.relative(
-                        facing.getOpposite()
-                );
-
-        return faucet.resolveOwnedNetworkForTank(
-                tankPos
-        );
-    }
-
-    private static Set<BlockPos> getAllowedStartsCached(
-            Level level,
-            FoundryTankNetwork network
-    ) {
-        FoundryControllerBlockEntity controller =
-                network.getAttachedController();
-
-        if (controller == null) {
-            return planAllowedStarts(level, network);
-        }
-
-        long gameTime = level.getGameTime();
-        long structureRevision = network.getStructureRevision();
-        long storageRevision = network.getStorageRevision();
-        CachedPlan cached = PLAN_CACHE.get(controller);
-
-        if (
-                cached != null
-                        && cached.gameTime() == gameTime
-                        && cached.structureRevision() == structureRevision
-                        && cached.storageRevision() == storageRevision
-        ) {
-            return cached.allowedStarts();
-        }
-
-        Set<BlockPos> allowedStarts =
-                Set.copyOf(
-                        planAllowedStarts(
-                                level,
-                                network
-                        )
-                );
-
-        PLAN_CACHE.put(
-                controller,
-                new CachedPlan(
-                        gameTime,
-                        structureRevision,
-                        storageRevision,
-                        allowedStarts
-                )
-        );
-
-        return allowedStarts;
-    }
-
-    private static Set<BlockPos> planAllowedStarts(
-            Level level,
-            FoundryTankNetwork network
-    ) {
-        Set<BlockPos> allowedStarts =
-                new HashSet<>();
-
-        network.ensureMoltenContentsMigrated();
-
-        Map<ResourceLocation, Integer> availableByMetal =
-                new HashMap<>(
-                        network.getMoltenContents()
-                );
-
-        Map<Integer, Integer> availableVolumeAtOrAboveY =
-                createHeightAvailabilityMap(
-                        network
-                );
-
-        List<BlockPos> faucetPositions =
-                FoundryTankNetwork.findAttachedFaucets(
-                        level,
-                        network.getTankPositions()
-                );
-
-        faucetPositions.sort(
-                POSITION_ORDER
-        );
-
-        /*
-         * First reserve for pours that are already running, manual or automatic.
-         * This prevents a newly scheduled auto-pour from stealing metal that an
-         * active stream is already visually committed to using.
-         */
-        for (BlockPos faucetPos : faucetPositions) {
-            BlockEntity blockEntity =
-                    level.getBlockEntity(
-                            faucetPos
-                    );
-
-            if (!(blockEntity instanceof FoundryFaucetBlockEntity faucet)) {
-                continue;
-            }
-
-            if (!faucet.isPouring()) {
-                continue;
-            }
-
-            FaucetPlanCandidate candidate =
-                    createCandidate(
-                            level,
-                            network,
-                            faucetPos,
-                            faucet,
-                            true
-                    );
-
-            if (candidate != null) {
-                reserveActivePour(
-                        candidate,
-                        availableByMetal,
-                        availableVolumeAtOrAboveY
-                );
-            }
-        }
-
-        /*
-         * Then schedule new automatic starts. Every accepted Faucet reserves
-         * enough molten metal to completely fill its current target basin.
-         */
-        for (BlockPos faucetPos : faucetPositions) {
-            BlockEntity blockEntity =
-                    level.getBlockEntity(
-                            faucetPos
-                    );
-
-            if (!(blockEntity instanceof FoundryFaucetBlockEntity faucet)) {
-                continue;
-            }
-
-            if (
-                    faucet.isPouring()
-                            || faucet.isDraining()
-            ) {
-                continue;
-            }
-
-            FaucetPlanCandidate candidate =
-                    createCandidate(
-                            level,
-                            network,
-                            faucetPos,
-                            faucet,
-                            false
-                    );
-
-            if (
-                    candidate != null
-                            && canReserve(
-                            candidate,
-                            availableByMetal,
-                            availableVolumeAtOrAboveY
-                    )
-            ) {
-                reserve(
-                        candidate,
-                        availableByMetal,
-                        availableVolumeAtOrAboveY
-                );
-
-                allowedStarts.add(
-                        faucetPos.immutable()
-                );
-            }
-        }
-
-        return allowedStarts;
-    }
+    private FoundryTankAutoPourScheduler() {}
 
     /**
      * For each tank Y-level, count how much total molten volume exists at or
@@ -290,7 +35,7 @@ final class FoundryTankAutoPourScheduler {
      * This avoids the old mistake of requiring one single local tank column to
      * contain the whole basin amount.
      */
-    private static Map<Integer, Integer> createHeightAvailabilityMap(
+    static Map<Integer, Integer> createHeightAvailabilityMap(
             FoundryTankNetwork network
     ) {
         Map<Integer, Integer> tanksPerY =
@@ -337,7 +82,7 @@ final class FoundryTankAutoPourScheduler {
     }
 
     @Nullable
-    private static FaucetPlanCandidate createCandidate(
+    static FaucetPlanCandidate createCandidate(
             Level level,
             FoundryTankNetwork network,
             BlockPos faucetPos,
@@ -425,7 +170,7 @@ final class FoundryTankAutoPourScheduler {
         );
     }
 
-    private static boolean canReserve(
+    static boolean canReserve(
             FaucetPlanCandidate candidate,
             Map<ResourceLocation, Integer> availableByMetal,
             Map<Integer, Integer> availableVolumeAtOrAboveY
@@ -440,7 +185,7 @@ final class FoundryTankAutoPourScheduler {
         ) >= candidate.requiredAmount();
     }
 
-    private static void reserveActivePour(
+    static void reserveActivePour(
             FaucetPlanCandidate candidate,
             Map<ResourceLocation, Integer> availableByMetal,
             Map<Integer, Integer> availableVolumeAtOrAboveY
@@ -475,7 +220,7 @@ final class FoundryTankAutoPourScheduler {
         );
     }
 
-    private static void reserve(
+    static void reserve(
             FaucetPlanCandidate candidate,
             Map<ResourceLocation, Integer> availableByMetal,
             Map<Integer, Integer> availableVolumeAtOrAboveY
@@ -516,20 +261,12 @@ final class FoundryTankAutoPourScheduler {
         }
     }
 
-    private record FaucetPlanCandidate(
+    record FaucetPlanCandidate(
             BlockPos faucetPos,
             BlockPos tankPos,
             int tankY,
             ResourceLocation metal,
             int requiredAmount
-    ) {
-    }
-
-    private record CachedPlan(
-            long gameTime,
-            long structureRevision,
-            long storageRevision,
-            Set<BlockPos> allowedStarts
     ) {
     }
 

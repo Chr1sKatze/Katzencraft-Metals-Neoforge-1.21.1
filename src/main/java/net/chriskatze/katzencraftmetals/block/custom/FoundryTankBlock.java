@@ -14,6 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -299,6 +300,12 @@ public class FoundryTankBlock extends Block {
         return placementState;
     }
 
+    /** Shared by attachment and neighbor updates; Hoppers retain their intake access. */
+    public static boolean isHatchObstructed(BlockState above, BlockGetter level, BlockPos abovePos) {
+        return !(above.getBlock() instanceof HopperBlock)
+                && !above.getCollisionShape(level, abovePos).isEmpty();
+    }
+
     @Override
     protected BlockState updateShape(
             BlockState state,
@@ -347,14 +354,11 @@ public class FoundryTankBlock extends Block {
                         connected
                 );
 
-        /*
-         * A Tank physically occupying the block above obstructs the intake
-         * hatch even if the two Tanks belong to separate logical vessels.
-         */
+        // The physical obstruction rule is independent of Controller ownership.
         if (
                 direction == Direction.UP
-                        && tankNeighbor
                         && updated.getValue(HATCH_OPEN)
+                        && isHatchObstructed(neighborState, level, neighborPos)
         ) {
             updated =
                     updated.setValue(

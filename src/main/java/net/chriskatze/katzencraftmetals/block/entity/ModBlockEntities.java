@@ -61,6 +61,10 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("foundry_table", () -> BlockEntityType.Builder.of(
                     FoundryTableBlockEntity::new, ModBlocks.FOUNDRY_TABLE.get()).build(null));
 
+    public static final Supplier<BlockEntityType<FoundryControlBlockEntity>> FOUNDRY_CONTROL =
+            BLOCK_ENTITIES.register("foundry_control", () -> BlockEntityType.Builder.of(
+                    FoundryControlBlockEntity::new, ModBlocks.FOUNDRY_LEVER.get(), ModBlocks.FOUNDRY_BUTTON.get()).build(null));
+
     public static void register(IEventBus modEventBus) {
         BLOCK_ENTITIES.register(modEventBus);
     }

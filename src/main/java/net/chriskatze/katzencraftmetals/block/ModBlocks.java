@@ -111,6 +111,11 @@ public class ModBlocks {
                     )
             );
 
+    public static final DeferredBlock<FoundryLeverBlock> FOUNDRY_LEVER = registerBlock("foundry_lever",
+            () -> new FoundryLeverBlock(Block.Properties.ofFullCopy(Blocks.LEVER).sound(SoundType.COPPER)));
+    public static final DeferredBlock<FoundryButtonBlock> FOUNDRY_BUTTON = registerBlock("foundry_button",
+            () -> new FoundryButtonBlock(Block.Properties.ofFullCopy(Blocks.STONE_BUTTON).sound(SoundType.COPPER)));
+
     public static final DeferredBlock<Block> STEEL_LEVER =
             BLOCKS.register(
                     "steel_lever",

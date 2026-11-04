@@ -50,6 +50,7 @@ public class FoundryFaucetBlockEntity
 
     private boolean pouring;
     private boolean automaticPouring;
+    FoundryControlAutomation.Job controlJob;
     private int transferTimer;
     private int streamAnimationStep;
     private int streamAnimationTimer;
@@ -136,14 +137,13 @@ public class FoundryFaucetBlockEntity
             return;
         }
 
-        boolean automaticPourSignal =
-                FoundryTankLeverAutoPourControl
-                        .isAutoPourEnabledForFaucet(
-                                level,
-                                pos,
-                                state,
-                                faucet
-                        );
+        FoundryControlAutomation.tick(faucet);
+
+        // Retire an in-flight legacy automatic pour loaded from an older save.
+        if (faucet.automaticPouring) {
+            faucet.stopPouring();
+            return;
+        }
 
         if (!faucet.pouring) {
             if (faucet.streamAnimationStep > 0) {
@@ -172,26 +172,6 @@ public class FoundryFaucetBlockEntity
                 faucet.syncToClient();
             }
 
-            if (
-                    FoundryTankAutoPourScheduler
-                            .mayAutoStartFaucet(
-                                    level,
-                                    pos,
-                                    state,
-                                    faucet
-                            )
-            ) {
-                faucet.startAutomaticPouring();
-            }
-
-            return;
-        }
-
-        if (
-                faucet.automaticPouring
-                        && !automaticPourSignal
-        ) {
-            faucet.stopPouring();
             return;
         }
 
@@ -206,6 +186,10 @@ public class FoundryFaucetBlockEntity
         if (context == null) {
             faucet.stopPouring();
             return;
+        }
+
+        if (!FoundryControlAutomation.valid(faucet,context.network(),context.basin(),context.metal())) {
+            faucet.stopPouring();return;
         }
 
         /*
@@ -251,6 +235,10 @@ public class FoundryFaucetBlockEntity
 
         faucet.transferTimer = 0;
 
+        if (!FoundryControlAutomation.canTransfer(faucet,context.network(),context.metal())) {
+            faucet.stopPouring();return;
+        }
+
         int extracted =
                 context.network()
                         .extract(
@@ -280,6 +268,8 @@ public class FoundryFaucetBlockEntity
             faucet.stopPouring();
             return;
         }
+
+        FoundryControlAutomation.transferred(faucet,inserted);
 
         /*
          * A Faucet draws the selected metal from the complete connected Tank
@@ -821,6 +811,7 @@ public class FoundryFaucetBlockEntity
             return;
         }
 
+        clearControlJob();
         automaticPouring = false;
         pouringMetal =
                 metal;
@@ -848,6 +839,7 @@ public class FoundryFaucetBlockEntity
             return;
         }
 
+        clearControlJob();
         automaticPouring = false;
         pouringMetal =
                 context.metal();
@@ -855,32 +847,8 @@ public class FoundryFaucetBlockEntity
         setPouring(true);
     }
 
-    private void startAutomaticPouring() {
-        if (
-                level == null
-                        || level.isClientSide()
-        ) {
-            return;
-        }
-
-        PouringContext context =
-                resolvePouringContext(
-                        level,
-                        worldPosition,
-                        getBlockState(),
-                        this
-                );
-
-        if (context == null) {
-            return;
-        }
-
-        pouringMetal =
-                context.metal();
-
-        automaticPouring = true;
-
-        setPouring(true);
+    private void clearControlJob() {
+        if(controlJob!=null){FoundryControlAutomation.released(this);controlJob=null;setChanged();FoundryControlAutomation.changed(level);}
     }
 
     public void stopPouring() {
@@ -897,6 +865,7 @@ public class FoundryFaucetBlockEntity
         this.pouring = pouring;
 
         if (!pouring) {
+            clearControlJob();
             this.automaticPouring = false;
         }
 
@@ -941,6 +910,8 @@ public class FoundryFaucetBlockEntity
                 registries
         );
 
+        // Jobs are server-only persistence; animation clients need only the existing visual state.
+        tag.remove("ControlJob");
         return tag;
     }
 
@@ -981,6 +952,8 @@ public class FoundryFaucetBlockEntity
                 tag,
                 registries
         );
+
+        if(controlJob!=null)tag.put("ControlJob",controlJob.save());
 
         tag.putBoolean(
                 "Pouring",
@@ -1031,6 +1004,9 @@ public class FoundryFaucetBlockEntity
                 tag.getBoolean(
                         "AutomaticPouring"
                 );
+
+        controlJob=pouring&&tag.contains("ControlJob")?FoundryControlAutomation.Job.load(tag.getCompound("ControlJob")):null;
+        if(pouring&&tag.contains("ControlJob")&&controlJob==null){pouring=false;automaticPouring=false;}
 
         transferTimer = 0;
 
@@ -1097,6 +1073,7 @@ public class FoundryFaucetBlockEntity
         }
 
         if (!pouring) {
+            controlJob = null;
             automaticPouring = false;
         }
     }

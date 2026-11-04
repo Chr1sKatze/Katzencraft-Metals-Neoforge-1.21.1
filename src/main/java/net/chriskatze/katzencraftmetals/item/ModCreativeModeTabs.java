@@ -22,6 +22,8 @@ public final class ModCreativeModeTabs {
                         output.accept(ModBlocks.FOUNDRY_TANK.get());
                         output.accept(ModBlocks.FOUNDRY_BASIN.get());
                         output.accept(ModBlocks.FOUNDRY_TABLE.get());
+                        output.accept(ModBlocks.FOUNDRY_LEVER.get());
+                        output.accept(ModBlocks.FOUNDRY_BUTTON.get());
                     })
                     .build());
 

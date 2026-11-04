@@ -13,6 +13,9 @@ public class ModMenuTypes {
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, KatzencraftMetalsMod.MODID);
 
+    public static final Supplier<MenuType<FoundryControlMenu>> FOUNDRY_CONTROL_MENU =
+            MENUS.register("foundry_control", () -> IMenuTypeExtension.create(FoundryControlMenu::new));
+
     public static final Supplier<MenuType<FuelChamberMenu>> FUEL_CHAMBER_MENU =
             MENUS.register(
                     "fuel_chamber_menu",

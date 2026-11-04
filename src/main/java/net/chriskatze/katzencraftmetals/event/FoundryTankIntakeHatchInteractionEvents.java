@@ -89,13 +89,13 @@ public final class FoundryTankIntakeHatchInteractionEvents {
             Player player
     ) {
         if (
-                level.getBlockState(pos.above())
-                        .getBlock()
-                        instanceof FoundryTankBlock
+                !tankState.getValue(FoundryTankBlock.HATCH_OPEN)
+                        && FoundryTankBlock.isHatchObstructed(
+                        level.getBlockState(pos.above()), level, pos.above())
         ) {
             player.displayClientMessage(
                     Component.literal(
-                            "Only a top Tank can be opened as an intake hatch."
+                            "The space above this Tank is blocked."
                     ),
                     true
             );

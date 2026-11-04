@@ -110,6 +110,7 @@ public class ModClientEvents {
     public static void registerScreens(
             RegisterMenuScreensEvent event
     ) {
+        event.register(ModMenuTypes.FOUNDRY_CONTROL_MENU.get(), FoundryControlScreen::new);
         event.register(
                 ModMenuTypes.FUEL_CHAMBER_MENU.get(),
                 FuelChamberScreen::new

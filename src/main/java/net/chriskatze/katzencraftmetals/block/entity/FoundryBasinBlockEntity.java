@@ -47,6 +47,8 @@ public class FoundryBasinBlockEntity
     private ResourceLocation storedMetal;
 
     private int moltenAmount;
+    private java.util.UUID castingIdentity=java.util.UUID.randomUUID();
+    public java.util.UUID getCastingIdentity(){return castingIdentity;}
     private int coolingProgress;
     private int coolingDuration = MAX_COOLING_PROGRESS;
     private boolean cooled;
@@ -509,6 +511,7 @@ public class FoundryBasinBlockEntity
                 registries
         );
 
+        tag.putUUID("CastingIdentity",castingIdentity);
         if (storedMetal != null) {
             tag.putString(
                     "StoredMetal",
@@ -544,6 +547,7 @@ public class FoundryBasinBlockEntity
                 registries
         );
 
+        if(tag.hasUUID("CastingIdentity"))castingIdentity=tag.getUUID("CastingIdentity");
         storedMetal = null;
         coolingDuration = MAX_COOLING_PROGRESS;
         moltenAmount = 0;

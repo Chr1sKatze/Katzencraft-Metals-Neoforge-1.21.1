@@ -50,6 +50,8 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                         ModBlocks.STEEL_PRESSURE_PLATE.get(),
                         ModBlocks.STEEL_BUTTON.get(),
                         ModBlocks.STEEL_LEVER.get(),
+                        ModBlocks.FOUNDRY_LEVER.get(),
+                        ModBlocks.FOUNDRY_BUTTON.get(),
                         ModBlocks.STEEL_DOOR.get(),
                         ModBlocks.STEEL_TRAPDOOR.get(),
 
