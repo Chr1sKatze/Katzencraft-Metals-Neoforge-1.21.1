@@ -145,7 +145,7 @@ final class FoundryControllerAlloying {
                     FoundryControllerProcessing.STATUS_ALLOYING;
 
             job.progress++;
-            controller.setChanged();
+            controller.markDataDirty();
 
             if (job.progress < job.maxProgress) {
                 return;
@@ -164,6 +164,7 @@ final class FoundryControllerAlloying {
         if (job.completedBatches >= job.batchCount) {
             job.clear();
             controller.setChanged();
+            controller.syncToClient();
             return;
         }
 
@@ -189,6 +190,7 @@ final class FoundryControllerAlloying {
          */
         job.clear();
         controller.setChanged();
+        controller.syncToClient();
         return true;
     }
 
@@ -203,6 +205,7 @@ final class FoundryControllerAlloying {
          */
         job.clear();
         controller.setChanged();
+        controller.syncToClient();
     }
 
     private boolean completeCurrentBatch(

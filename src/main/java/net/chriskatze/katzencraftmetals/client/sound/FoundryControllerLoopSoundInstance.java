@@ -20,20 +20,25 @@ import net.minecraft.world.level.block.state.BlockState;
 final class FoundryControllerLoopSoundInstance
         extends AbstractTickableSoundInstance {
 
-    private static final float MAX_VOLUME =
-            0.55F;
+    private static final float BASE_VOLUME =
+            0.30F;
+
+    private static final float ALLOY_VOLUME =
+            0.34F;
 
     private static final float FADE_IN_PER_TICK =
-            0.050F;
+            0.025F;
 
     /*
-     * 0.55 / 0.018 ~= 31 ticks, or roughly 1.55 seconds.
+     * ~1.1s smooth cooldown fade-out.
      */
     private static final float FADE_OUT_PER_TICK =
-            0.018F;
+            0.014F;
 
     private final ClientLevel level;
     private final BlockPos pos;
+    private int ageTicks;
+    private boolean alloying;
 
     FoundryControllerLoopSoundInstance(
             ClientLevel level,
@@ -61,6 +66,10 @@ final class FoundryControllerLoopSoundInstance
         this.relative = false;
     }
 
+    void setAlloying(boolean alloying) {
+        this.alloying = alloying;
+    }
+
     @Override
     public boolean canStartSilent() {
         return true;
@@ -69,11 +78,20 @@ final class FoundryControllerLoopSoundInstance
     @Override
     public void tick() {
         if (isStillMelting()) {
-            volume =
-                    Math.min(
-                            MAX_VOLUME,
-                            volume + FADE_IN_PER_TICK
-                    );
+            ageTicks++;
+
+            float breath = (float) (Math.sin(ageTicks * 0.055D) * 0.010D);
+            float shimmer = (float) (Math.sin(ageTicks * 0.045D) * 0.008D);
+
+            float targetVolume = (alloying ? ALLOY_VOLUME : BASE_VOLUME) + breath;
+            float targetPitch = (alloying ? 0.95F : 1.00F) + shimmer;
+
+            if (volume < targetVolume) {
+                volume = Math.min(targetVolume, volume + Math.min(FADE_IN_PER_TICK, (targetVolume - volume) * 0.16F + 0.015F));
+            } else {
+                volume += (targetVolume - volume) * 0.08F;
+            }
+            pitch += (targetPitch - pitch) * 0.08F;
             return;
         }
 

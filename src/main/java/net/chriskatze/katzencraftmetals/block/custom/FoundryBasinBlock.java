@@ -360,7 +360,7 @@ public class FoundryBasinBlock extends BaseEntityBlock {
             BlockState newState,
             boolean movedByPiston
     ) {
-        if (!state.is(newState.getBlock())) {
+        if (!level.isClientSide() && !state.is(newState.getBlock())) {
             BlockEntity blockEntity =
                     level.getBlockEntity(
                             pos
@@ -372,7 +372,7 @@ public class FoundryBasinBlock extends BaseEntityBlock {
                             && basin.isCooled()
             ) {
                 ItemStack result =
-                        basin.getResultCopy();
+                        basin.takeResult();
 
                 if (!result.isEmpty()) {
                     Containers.dropItemStack(

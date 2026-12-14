@@ -83,11 +83,16 @@ final class FoundryControllerMenuData
         }
 
         if (index == FoundryControllerBlockEntity.BURN_TIME_DATA_INDEX) {
-            return controller.getBurnTimeRemaining();
+            int burn = controller.getBurnTimeRemaining();
+            int max = controller.getMaxBurnTime();
+            if (max > 32767) {
+                return burn <= 0 ? 0 : (int) Math.max(1L, ((long) burn * 32767L) / max);
+            }
+            return burn;
         }
 
         if (index == FoundryControllerBlockEntity.MAX_BURN_TIME_DATA_INDEX) {
-            return controller.getMaxBurnTime();
+            return Math.min(controller.getMaxBurnTime(), 32767);
         }
 
         if (index == FoundryControllerBlockEntity.ACTIVE_INPUT_SLOT_DATA_INDEX) {

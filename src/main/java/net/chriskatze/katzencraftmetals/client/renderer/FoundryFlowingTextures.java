@@ -16,7 +16,11 @@ public final class FoundryFlowingTextures extends SimplePreparableReloadListener
     private static volatile Map<ResourceLocation, ResourceLocation> textures = Map.of();
 
     static ResourceLocation get(MoltenMetalDefinition metal) {
-        return textures.getOrDefault(metal.id(), optional(metal.id()) ? metal.animatedTexture() : metal.flowingTexture());
+        ResourceLocation resolved = textures.get(metal.id());
+        if (resolved != null) {
+            return resolved;
+        }
+        return optional(metal.id()) ? metal.animatedTexture() : metal.flowingTexture();
     }
 
     private static boolean optional(ResourceLocation id) {

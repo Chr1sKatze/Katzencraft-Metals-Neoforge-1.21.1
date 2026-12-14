@@ -43,6 +43,17 @@ public final class FoundryFaucetInteractionEvents {
         BlockPos pos =
                 event.getPos();
 
+        if (player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) {
+            return;
+        }
+
+        if (level instanceof net.minecraft.server.level.ServerLevel server
+                && server.getServer() != null
+                && server.getWorldBorder() != null
+                && !server.mayInteract(player, pos)) {
+            return;
+        }
+
         if (!(
                 level.getBlockState(pos)
                         .getBlock()

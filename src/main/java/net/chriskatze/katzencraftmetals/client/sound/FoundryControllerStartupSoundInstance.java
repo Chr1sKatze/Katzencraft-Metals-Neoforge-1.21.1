@@ -21,7 +21,7 @@ final class FoundryControllerStartupSoundInstance
         extends AbstractTickableSoundInstance {
 
     private static final float START_VOLUME =
-            0.65F;
+            0.36F;
 
     private static final float FADE_OUT_PER_TICK =
             0.055F;

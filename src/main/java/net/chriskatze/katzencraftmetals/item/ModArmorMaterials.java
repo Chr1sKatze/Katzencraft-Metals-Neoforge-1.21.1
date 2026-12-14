@@ -16,6 +16,7 @@ public final class ModArmorMaterials {
     public static final Holder<ArmorMaterial> STEEL = register("steel", "katzencraftmetals:steel");
     public static final Holder<ArmorMaterial> MYTHRIL = register("mythril", "katzencraftmetals:mythril");
     public static final Holder<ArmorMaterial> COPPER = register("copper", "minecraft:copper");
+    public static final Holder<ArmorMaterial> SILVER = register("silver", "katzencraftmetals:silver");
 
     private static Holder<ArmorMaterial> register(String id, String metalId) {
         return ARMOR_MATERIALS.register(id, () -> MetalEquipmentProfiles.forMetal(metalId).armorMaterial());

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "N": {
+      "item": "katzencraftmetals:mandervillium_nugget"
+    }
+  },
+  "pattern": [
+    "NN"
+  ],
+  "result": {
+    "count": 1,
+    "id": "katzencraftmetals:mandervillium_button"
+  }
+}

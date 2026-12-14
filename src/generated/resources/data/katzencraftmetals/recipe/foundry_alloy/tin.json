@@ -1,0 +1,15 @@
+{
+  "type": "katzencraftmetals:foundry_alloy",
+  "ingredients": [
+    {
+      "amount": 6,
+      "metal": "minecraft:iron"
+    },
+    {
+      "amount": 6,
+      "metal": "minecraft:copper"
+    }
+  ],
+  "output_amount": 6,
+  "output_metal": "katzencraftmetals:tin"
+}

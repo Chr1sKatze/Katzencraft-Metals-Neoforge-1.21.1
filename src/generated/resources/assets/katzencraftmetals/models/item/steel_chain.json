@@ -1,3 +1,6 @@
 {
-  "parent": "katzencraftmetals:block/steel_chain"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "katzencraftmetals:item/steel_chain"
+  }
 }

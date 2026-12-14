@@ -143,13 +143,12 @@ final class FoundryControllerNetwork {
          * claiming these Tank positions while this Controller existed. Give it
          * one event-driven rebuild now that the reservation is gone.
          */
-        if (controller.getLevel() != null) {
-            for (BlockPos releasedPos : releasedPositions) {
-                FoundryControllerTankStructure.markNearbyControllersDirty(
-                        controller.getLevel(),
-                        releasedPos
-                );
-            }
+        if (controller.getLevel() != null && !releasedPositions.isEmpty()) {
+            FoundryControllerTankStructure.markNearbyControllersDirty(
+                    controller.getLevel(),
+                    releasedPositions,
+                    controller
+            );
         }
 
         /*

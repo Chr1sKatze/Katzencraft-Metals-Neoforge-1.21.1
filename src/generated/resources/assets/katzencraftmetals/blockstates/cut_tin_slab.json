@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "katzencraftmetals:block/cut_tin_slab"
+    },
+    "type=double": {
+      "model": "katzencraftmetals:block/cut_tin_block"
+    },
+    "type=top": {
+      "model": "katzencraftmetals:block/cut_tin_slab_top"
+    }
+  }
+}

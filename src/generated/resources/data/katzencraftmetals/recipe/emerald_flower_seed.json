@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "katzencraftmetals:wild_emerald_seed"
+    },
+    {
+      "item": "katzencraftmetals:emerald_crystal_core"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "katzencraftmetals:emerald_flower_seed"
+  }
+}

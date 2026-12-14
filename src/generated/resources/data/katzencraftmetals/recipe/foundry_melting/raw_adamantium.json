@@ -1,0 +1,8 @@
+{
+  "type": "katzencraftmetals:foundry_melting",
+  "ingredient": {
+    "item": "katzencraftmetals:raw_adamantium"
+  },
+  "molten_amount": 6,
+  "molten_metal": "katzencraftmetals:adamantium"
+}

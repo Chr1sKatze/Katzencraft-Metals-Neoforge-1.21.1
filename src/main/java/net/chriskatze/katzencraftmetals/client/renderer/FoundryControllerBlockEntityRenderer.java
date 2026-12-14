@@ -2,6 +2,7 @@ package net.chriskatze.katzencraftmetals.client.renderer;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.chriskatze.katzencraftmetals.block.ModBlocks;
+import net.chriskatze.katzencraftmetals.block.custom.FoundryControllerBlock;
 import net.chriskatze.katzencraftmetals.block.custom.FoundryTankBlock;
 import net.chriskatze.katzencraftmetals.block.entity.FoundryControllerBlockEntity;
 import net.chriskatze.katzencraftmetals.block.entity.FoundryTankNetwork;
@@ -14,6 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -39,6 +41,8 @@ public final class FoundryControllerBlockEntityRenderer
 
     private final Map<FoundryControllerBlockEntity, CachedBounds> boundsCache =
             new WeakHashMap<>();
+    private final Map<BlockPos, BlockState> openHatchScratch =
+            new HashMap<>();
 
     private record CachedBounds(
             FoundryTankNetwork network,
@@ -74,14 +78,19 @@ public final class FoundryControllerBlockEntityRenderer
         Set<BlockPos> physicalStructure =
                 getPhysicalClientStructure(
                         controller,
-                        network
+                        network,
+                        openHatchScratch
                 );
 
         if (physicalStructure.isEmpty()) {
+            openHatchScratch.clear();
             return;
         }
 
         if(!network.getMoltenContents().isEmpty())FoundryDetachedTankRenderer.markActive(physicalStructure);
+        boolean hasLiquid = !network.getMoltenContents().isEmpty();
+        boolean controllerLit = controller.getBlockState().hasProperty(FoundryControllerBlock.LIT)
+                && controller.getBlockState().getValue(FoundryControllerBlock.LIT);
         liquidRenderer.render(
                 controller,
                 network,
@@ -91,9 +100,24 @@ public final class FoundryControllerBlockEntityRenderer
                 bufferSource,
                 packedOverlay
         );
+        if (controllerLit || hasLiquid) {
+            float hazeIntensity = controllerLit
+                    ? (hasLiquid ? 1.00F : 0.78F)
+                    : 0.68F;
+            FoundryTankHeatHazeRenderer.enqueue(
+                    controller,
+                    physicalStructure,
+                    hasLiquid ? liquidRenderer.getCachedLayers(controller, controller.getLevel()) : null,
+                    hasLiquid ? FoundryTankHeatHazeRenderer.resolveTopMetal(network.getMoltenContents()) : null,
+                    hazeIntensity
+            );
+        }
         // Draw the depth-writing translucent hatch after all liquid behind it.
-        renderOpenIntakeHatches(controller.getLevel(), controller.getBlockPos(), physicalStructure,
-                poseStack, bufferSource, packedOverlay);
+        if (!openHatchScratch.isEmpty()) {
+            renderOpenIntakeHatches(controller.getLevel(), controller.getBlockPos(), physicalStructure,
+                    poseStack, bufferSource, packedOverlay, openHatchScratch);
+            openHatchScratch.clear();
+        }
     }
 
     /**
@@ -112,6 +136,18 @@ public final class FoundryControllerBlockEntityRenderer
             MultiBufferSource bufferSource,
             int packedOverlay
     ) {
+        renderOpenIntakeHatches(level, renderOrigin, physicalStructure, poseStack, bufferSource, packedOverlay, null);
+    }
+
+    private static void renderOpenIntakeHatches(
+            Level level,
+            BlockPos renderOrigin,
+            Set<BlockPos> physicalStructure,
+            PoseStack poseStack,
+            MultiBufferSource bufferSource,
+            int packedOverlay,
+            Map<BlockPos, BlockState> openHatchStates
+    ) {
         if (level == null) {
             return;
         }
@@ -127,18 +163,25 @@ public final class FoundryControllerBlockEntityRenderer
                 continue;
             }
 
-            BlockState tankState = level.getBlockState(tankPos);
-
-            if (
-                    !(tankState.getBlock() instanceof FoundryTankBlock)
-                            || !tankState.hasProperty(
-                            FoundryTankBlock.HATCH_OPEN
-                    )
-                            || !tankState.getValue(
-                            FoundryTankBlock.HATCH_OPEN
-                    )
-            ) {
-                continue;
+            BlockState tankState;
+            if (openHatchStates != null) {
+                tankState = openHatchStates.get(tankPos);
+                if (tankState == null) {
+                    continue;
+                }
+            } else {
+                tankState = level.getBlockState(tankPos);
+                if (
+                        !(tankState.getBlock() instanceof FoundryTankBlock)
+                                || !tankState.hasProperty(
+                                FoundryTankBlock.HATCH_OPEN
+                        )
+                                || !tankState.getValue(
+                                FoundryTankBlock.HATCH_OPEN
+                        )
+                ) {
+                    continue;
+                }
             }
 
             poseStack.pushPose();
@@ -170,6 +213,17 @@ public final class FoundryControllerBlockEntityRenderer
             FoundryControllerBlockEntity controller,
             FoundryTankNetwork network
     ) {
+        return getPhysicalClientStructure(controller, network, null);
+    }
+
+    private static Set<BlockPos> getPhysicalClientStructure(
+            FoundryControllerBlockEntity controller,
+            FoundryTankNetwork network,
+            Map<BlockPos, BlockState> openHatches
+    ) {
+        if (openHatches != null) {
+            openHatches.clear();
+        }
         Level level = controller.getLevel();
 
         if (level == null) {
@@ -180,13 +234,15 @@ public final class FoundryControllerBlockEntityRenderer
         Set<BlockPos> physical = null;
 
         for (BlockPos tankPos : positions) {
-            if (
-                    !level.getBlockState(tankPos)
-                            .is(ModBlocks.FOUNDRY_TANK.get())
-            ) {
+            BlockState state = level.getBlockState(tankPos);
+            if (!state.is(ModBlocks.FOUNDRY_TANK.get())) {
                 // Keep live block checks. Only allocate a filtered set when a snapshot is stale.
                 if (physical == null) physical = new HashSet<>(positions);
                 physical.remove(tankPos);
+            } else if (openHatches != null
+                    && state.hasProperty(FoundryTankBlock.HATCH_OPEN)
+                    && state.getValue(FoundryTankBlock.HATCH_OPEN)) {
+                openHatches.put(tankPos, state);
             }
         }
 

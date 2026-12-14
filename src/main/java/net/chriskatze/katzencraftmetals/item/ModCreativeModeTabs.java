@@ -2,6 +2,8 @@ package net.chriskatze.katzencraftmetals.item;
 
 import net.chriskatze.katzencraftmetals.KatzencraftMetalsMod;
 import net.chriskatze.katzencraftmetals.block.ModBlocks;
+import net.chriskatze.katzencraftmetals.gem.GemType;
+import net.chriskatze.katzencraftmetals.gem.ModGems;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -24,6 +26,29 @@ public final class ModCreativeModeTabs {
                         output.accept(ModBlocks.FOUNDRY_TABLE.get());
                         output.accept(ModBlocks.FOUNDRY_LEVER.get());
                         output.accept(ModBlocks.FOUNDRY_BUTTON.get());
+                    })
+                    .build());
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> GEMSTONES =
+            TABS.register("gemstones", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("creativetab.katzencraftmetals.gemstones"))
+                    .icon(() -> ModItems.SAPPHIRE_GEM.get().getDefaultInstance())
+                    .displayItems((parameters, output) -> {
+                        for (GemType gem : GemType.values()) {
+                            output.accept(gem.gemItem());
+                        }
+                        for (GemType gem : GemType.values()) {
+                            output.accept(ModGems.crystal(gem));
+                        }
+                        for (GemType gem : GemType.values()) {
+                            output.accept(ModGems.crystalCore(gem));
+                        }
+                        for (GemType gem : GemType.values()) {
+                            output.accept(ModGems.wildSeed(gem));
+                        }
+                        for (GemType gem : GemType.values()) {
+                            output.accept(ModGems.cultivatedSeed(gem));
+                        }
                     })
                     .build());
 

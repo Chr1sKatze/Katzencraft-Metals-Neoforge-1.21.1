@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "katzencraftmetals:whitegold_trapdoor"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_whitegold_ingot": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:whitegold_ingot"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_whitegold_ingot"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "katzencraftmetals:whitegold_trapdoor"
+    ]
+  }
+}

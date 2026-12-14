@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_silver_block": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:silver_block"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "katzencraftmetals:cut_silver_slab_from_silver_block_stonecutting"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_silver_block"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "katzencraftmetals:cut_silver_slab_from_silver_block_stonecutting"
+    ]
+  }
+}

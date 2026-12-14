@@ -1,0 +1,18 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#c:is_overworld",
+  "features": [
+    "katzencraftmetals:diamond_crystal_placed",
+    "katzencraftmetals:emerald_crystal_placed",
+    "katzencraftmetals:jade_crystal_placed",
+    "katzencraftmetals:aquamarine_crystal_placed",
+    "katzencraftmetals:sapphire_crystal_placed",
+    "katzencraftmetals:topaz_crystal_placed",
+    "katzencraftmetals:opal_crystal_placed",
+    "katzencraftmetals:onyx_crystal_placed",
+    "katzencraftmetals:citrine_crystal_placed",
+    "katzencraftmetals:tourmaline_crystal_placed",
+    "katzencraftmetals:amethyst_crystal_placed"
+  ],
+  "step": "underground_decoration"
+}

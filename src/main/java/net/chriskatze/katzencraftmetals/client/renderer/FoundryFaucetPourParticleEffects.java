@@ -442,7 +442,11 @@ final class FoundryFaucetPourParticleEffects {
                 rotatedX = localX;
                 rotatedZ = localZ + FoundryFaucetRenderConstants.DOWN_STREAM_Z_OFFSET;
                 float x = rotatedX, z = rotatedZ;
-                switch (faucet.getBlockState().getValue(FoundryFaucetBlock.DOWN_ROTATION)) {
+                var state = faucet.getBlockState();
+                Direction downRot = state.hasProperty(FoundryFaucetBlock.DOWN_ROTATION)
+                        ? state.getValue(FoundryFaucetBlock.DOWN_ROTATION)
+                        : Direction.NORTH;
+                switch (downRot) {
                     case EAST -> { rotatedX=1-z; rotatedZ=x; }
                     case SOUTH -> { rotatedX=1-x; rotatedZ=1-z; }
                     case WEST -> { rotatedX=z; rotatedZ=1-x; }

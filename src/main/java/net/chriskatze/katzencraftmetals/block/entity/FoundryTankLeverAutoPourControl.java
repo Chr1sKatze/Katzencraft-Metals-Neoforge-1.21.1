@@ -78,6 +78,45 @@ final class FoundryTankLeverAutoPourControl {
 
     private static final Direction[] DIRECTIONS = Direction.values();
 
+    static Set<BlockPos> findAcceptedTankAnchors(Level level, BlockPos control, BlockState state) {
+        BlockPos anchor = getLeverAttachedBlockPos(control, state);
+        if (level == null || anchor == null) {
+            return Set.of();
+        }
+        Set<BlockPos> matched = new java.util.HashSet<>();
+        checkAcceptedOrigin(level, anchor, matched);
+        for (Direction d1 : DIRECTIONS) {
+            BlockPos mid = anchor.relative(d1);
+            checkAcceptedOrigin(level, mid, matched);
+            if (canExtendLeverAnchorsThroughSupportBlock(level, mid)) {
+                for (Direction d2 : DIRECTIONS) {
+                    checkAcceptedOrigin(level, mid.relative(d2), matched);
+                }
+            }
+        }
+        return matched.isEmpty() ? Set.of() : Set.copyOf(matched);
+    }
+
+    private static void checkAcceptedOrigin(Level level, BlockPos originPos, Set<BlockPos> matched) {
+        if (!level.hasChunkAt(originPos)) {
+            return;
+        }
+        BlockState state = level.getBlockState(originPos);
+        if (state.is(net.chriskatze.katzencraftmetals.block.ModBlocks.FOUNDRY_TANK.get())) {
+            matched.add(originPos.immutable());
+            return;
+        }
+        if (state.getBlock() instanceof FoundryFaucetBlock && state.hasProperty(FoundryFaucetBlock.FACING)) {
+            Direction facing = state.getValue(FoundryFaucetBlock.FACING);
+            if (facing != Direction.UP) {
+                BlockPos backing = originPos.relative(facing.getOpposite());
+                if (level.hasChunkAt(backing) && level.getBlockState(backing).is(net.chriskatze.katzencraftmetals.block.ModBlocks.FOUNDRY_TANK.get())) {
+                    matched.add(backing.immutable());
+                }
+            }
+        }
+    }
+
     private static boolean canExtendLeverAnchorsThroughSupportBlock(
             Level level,
             BlockPos supportPos

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "item": "katzencraftmetals:platinum_ingot"
+    },
+    "N": {
+      "item": "katzencraftmetals:platinum_nugget"
+    }
+  },
+  "pattern": [
+    "N",
+    "I",
+    "N"
+  ],
+  "result": {
+    "count": 1,
+    "id": "katzencraftmetals:platinum_chain"
+  }
+}

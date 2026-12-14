@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_opal_crystal_core": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:opal_crystal_core"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_opal_wild_seed": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:wild_opal_seed"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "katzencraftmetals:opal_flower_seed"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_opal_wild_seed",
+      "has_opal_crystal_core"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "katzencraftmetals:opal_flower_seed"
+    ]
+  }
+}

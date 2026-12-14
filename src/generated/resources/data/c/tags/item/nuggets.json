@@ -1,8 +1,15 @@
 {
   "values": [
+    "#c:nuggets/copper",
     "#c:nuggets/steel",
     "#c:nuggets/mythril",
     "#c:nuggets/platinum",
-    "#c:nuggets/netherite"
+    "#c:nuggets/netherite",
+    "#c:nuggets/bronze",
+    "#c:nuggets/adamantium",
+    "#c:nuggets/mandervillium",
+    "#c:nuggets/tin",
+    "#c:nuggets/silver",
+    "#c:nuggets/whitegold"
   ]
 }

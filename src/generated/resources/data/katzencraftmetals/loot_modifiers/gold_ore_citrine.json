@@ -1,0 +1,10 @@
+{
+  "type": "katzencraftmetals:add_bonus_gem",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:blocks/gold_ore"
+    }
+  ],
+  "gem": "katzencraftmetals:citrine_gem"
+}

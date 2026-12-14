@@ -30,25 +30,56 @@ public class ModItemModelProvider extends ItemModelProvider {
 
         basicItem(ModItems.RAW_MYTHRIL.get());
 
+        basicItem(ModItems.RAW_ADAMANTIUM.get());
+        basicItem(ModItems.RAW_MANDERVILLIUM.get());
+        basicItem(ModItems.RAW_SILVER.get());
+
         basicItem(ModItems.SAPPHIRE_GEM.get());
         basicItem(ModItems.AMETHYST_GEM.get());
+        basicItem(ModItems.JADE_GEM.get());
+        basicItem(ModItems.AQUAMARINE_GEM.get());
+        basicItem(ModItems.TOPAZ_GEM.get());
+        basicItem(ModItems.OPAL_GEM.get());
+        basicItem(ModItems.ONYX_GEM.get());
+        basicItem(ModItems.CITRINE_GEM.get());
+        basicItem(ModItems.TOURMALINE_GEM.get());
+        for (var gem : net.chriskatze.katzencraftmetals.gem.GemType.values()) {
+            basicItem(net.chriskatze.katzencraftmetals.gem.ModGems.crystalCore(gem));
+            basicItem(net.chriskatze.katzencraftmetals.gem.ModGems.wildSeed(gem));
+            basicItem(net.chriskatze.katzencraftmetals.gem.ModGems.cultivatedSeed(gem));
+        }
 
-        // Explicitly approved temporary iron artwork; no authored texture files are changed.
-        withExistingParent("copper_sword",mcLoc("item/handheld")).texture("layer0",mcLoc("item/iron_sword"));
-        withExistingParent("copper_pickaxe",mcLoc("item/handheld")).texture("layer0",mcLoc("item/iron_pickaxe"));
-        withExistingParent("copper_axe",mcLoc("item/handheld")).texture("layer0",mcLoc("item/iron_axe"));
-        withExistingParent("copper_shovel",mcLoc("item/handheld")).texture("layer0",mcLoc("item/iron_shovel"));
-        withExistingParent("copper_hoe",mcLoc("item/handheld")).texture("layer0",mcLoc("item/iron_hoe"));
-        withExistingParent("copper_helmet",mcLoc("item/generated")).texture("layer0",mcLoc("item/iron_helmet"));
-        withExistingParent("copper_chestplate",mcLoc("item/generated")).texture("layer0",mcLoc("item/iron_chestplate"));
-        withExistingParent("copper_leggings",mcLoc("item/generated")).texture("layer0",mcLoc("item/iron_leggings"));
-        withExistingParent("copper_boots",mcLoc("item/generated")).texture("layer0",mcLoc("item/iron_boots"));
+        handheldItem(ModItems.COPPER_SWORD);
+        handheldItem(ModItems.COPPER_PICKAXE);
+        handheldItem(ModItems.COPPER_AXE);
+        handheldItem(ModItems.COPPER_SHOVEL);
+        handheldItem(ModItems.COPPER_HOE);
+        basicItem(ModItems.COPPER_HELMET.get());
+        basicItem(ModItems.COPPER_CHESTPLATE.get());
+        basicItem(ModItems.COPPER_LEGGINGS.get());
+        basicItem(ModItems.COPPER_BOOTS.get());
+        basicItem(ModItems.COPPER_HORSE_ARMOR.get());
+
+        handheldItem(ModItems.SILVER_SWORD);
+        handheldItem(ModItems.SILVER_PICKAXE);
+        handheldItem(ModItems.SILVER_AXE);
+        handheldItem(ModItems.SILVER_SHOVEL);
+        handheldItem(ModItems.SILVER_HOE);
+        basicItem(ModItems.SILVER_HELMET.get());
+        basicItem(ModItems.SILVER_CHESTPLATE.get());
+        basicItem(ModItems.SILVER_LEGGINGS.get());
+        basicItem(ModItems.SILVER_BOOTS.get());
 
         handheldItem(ModItems.STEEL_PICKAXE);
         handheldItem(ModItems.STEEL_AXE);
         handheldItem(ModItems.STEEL_SHOVEL);
         handheldItem(ModItems.STEEL_HOE);
         handheldItem(ModItems.STEEL_SWORD);
+        handheldItem(ModItems.DIAMOND_STEEL_PICKAXE);
+        handheldItem(ModItems.DIAMOND_STEEL_AXE);
+        handheldItem(ModItems.DIAMOND_STEEL_SHOVEL);
+        handheldItem(ModItems.DIAMOND_STEEL_HOE);
+        handheldItem(ModItems.DIAMOND_STEEL_SWORD);
         basicItem(ModItems.STEEL_HELMET.get());
         basicItem(ModItems.STEEL_CHESTPLATE.get());
         basicItem(ModItems.STEEL_LEGGINGS.get());

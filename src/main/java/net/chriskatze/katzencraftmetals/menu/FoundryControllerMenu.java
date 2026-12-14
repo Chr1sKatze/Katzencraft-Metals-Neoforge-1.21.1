@@ -2,6 +2,7 @@ package net.chriskatze.katzencraftmetals.menu;
 
 import net.chriskatze.katzencraftmetals.block.ModBlocks;
 import net.chriskatze.katzencraftmetals.block.entity.FoundryControllerBlockEntity;
+import net.chriskatze.katzencraftmetals.block.entity.FoundryMeltingRecipes;
 import net.chriskatze.katzencraftmetals.block.entity.FoundryTankNetwork;
 import net.chriskatze.katzencraftmetals.fuel.FoundryFuelCatalog;
 import net.chriskatze.katzencraftmetals.metal.ModMoltenMetals;
@@ -11,6 +12,7 @@ import net.chriskatze.katzencraftmetals.recipe.FoundryAlloyRecipe;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -20,6 +22,8 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -80,11 +84,13 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
     public static final int PLAYER_INVENTORY_Y = 141;
     private static final int PLAYER_HOTBAR_Y = PLAYER_INVENTORY_Y + 54;
 
+    @Nullable
     private final FoundryControllerBlockEntity blockEntity;
     private final Container inputContainer;
     private final Container fuelContainer;
     private final ContainerData data;
     private final ContainerLevelAccess access;
+    private final Level level;
 
     public FoundryControllerMenu(
             int containerId,
@@ -94,8 +100,12 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
         this(
                 containerId,
                 playerInventory,
-                getBlockEntity(playerInventory, extraData),
-                new SimpleContainerData(DATA_COUNT)
+                consumeBlockPos(extraData),
+                new SimpleContainer(INPUT_SLOT_COUNT),
+                new SimpleContainer(FUEL_SLOT_COUNT),
+                new SimpleContainerData(DATA_COUNT),
+                ContainerLevelAccess.NULL,
+                playerInventory.player.level()
         );
     }
 
@@ -108,15 +118,26 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
                 containerId,
                 playerInventory,
                 blockEntity,
-                blockEntity.getData()
+                blockEntity.getInputInventory(),
+                blockEntity.getFuelInventory(),
+                blockEntity.getData(),
+                ContainerLevelAccess.create(
+                        blockEntity.getLevel(),
+                        blockEntity.getBlockPos()
+                ),
+                blockEntity.getLevel()
         );
     }
 
     private FoundryControllerMenu(
             int containerId,
             Inventory playerInventory,
-            FoundryControllerBlockEntity blockEntity,
-            ContainerData data
+            @Nullable FoundryControllerBlockEntity blockEntity,
+            Container inputContainer,
+            Container fuelContainer,
+            ContainerData data,
+            ContainerLevelAccess access,
+            Level level
     ) {
         super(
                 ModMenuTypes.FOUNDRY_CONTROLLER_MENU.get(),
@@ -124,13 +145,11 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
         );
 
         this.blockEntity = blockEntity;
-        this.inputContainer = blockEntity.getInputInventory();
-        this.fuelContainer = blockEntity.getFuelInventory();
+        this.inputContainer = inputContainer;
+        this.fuelContainer = fuelContainer;
         this.data = data;
-        this.access = ContainerLevelAccess.create(
-                blockEntity.getLevel(),
-                blockEntity.getBlockPos()
-        );
+        this.access = access;
+        this.level = level;
 
         checkContainerSize(inputContainer, INPUT_SLOT_COUNT);
         checkContainerSize(fuelContainer, FUEL_SLOT_COUNT);
@@ -159,7 +178,7 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
                         @Override
                         public boolean mayPlace(ItemStack stack) {
                             return isInputSlotUnlocked(inputSlot)
-                                    && blockEntity.canMelt(stack);
+                                    && FoundryMeltingRecipes.canMelt(level, stack);
                         }
 
                         @Override
@@ -207,23 +226,10 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
         }
     }
 
-    private static FoundryControllerBlockEntity getBlockEntity(
-            Inventory playerInventory,
-            FriendlyByteBuf extraData
-    ) {
-        var pos = extraData.readBlockPos();
-
-        var blockEntity = playerInventory.player
-                .level()
-                .getBlockEntity(pos);
-
-        if (blockEntity instanceof FoundryControllerBlockEntity controller) {
-            return controller;
-        }
-
-        throw new IllegalStateException(
-                "FoundryControllerBlockEntity missing at " + pos
-        );
+    @Nullable
+    private static FoundryControllerBlockEntity consumeBlockPos(FriendlyByteBuf extraData) {
+        extraData.readBlockPos();
+        return null;
     }
 
     public int getProgress() {
@@ -361,11 +367,11 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
     public Optional<MoltenMetalDefinition> getInputMoltenMetalDefinition() {
         ItemStack input = getInputStack();
 
-        if (input.isEmpty() || blockEntity.getLevel() == null) {
+        if (input.isEmpty() || level == null) {
             return Optional.empty();
         }
 
-        return net.chriskatze.katzencraftmetals.block.entity.FoundryMeltingRecipes.find(blockEntity.getLevel(), input)
+        return FoundryMeltingRecipes.find(level, input)
                 .flatMap(recipe -> ModMoltenMetals.get(recipe.moltenMetal()));
     }
 
@@ -417,9 +423,9 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
     }
 
     public List<RecipeHolder<FoundryAlloyRecipe>> getAlloyRecipes() {
-        return blockEntity.getLevel() == null
+        return level == null
                 ? List.of()
-                : FoundryAlloyCatalog.getRecipes(blockEntity.getLevel());
+                : FoundryAlloyCatalog.getRecipes(level);
     }
 
     public boolean hasDiscoveredMetal(
@@ -456,7 +462,7 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
         if (
                 recipe == null
                         || !isAlloyRecipeUnlocked(recipe)
-                        || blockEntity.getLevel() == null
+                        || level == null
                         || ModMoltenMetals.get(recipe.outputMetal()).isEmpty()
         ) {
             return 0;
@@ -562,7 +568,7 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
             Player player,
             int buttonId
     ) {
-        if (player.isSpectator() || !stillValid(player)) return false;
+        if (blockEntity == null || player.isSpectator() || !stillValid(player)) return false;
 
         if (buttonId == STOP_ALLOY_BUTTON_ID) {
 
@@ -630,6 +636,12 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
     public boolean stillValid(Player player) {
         if (player.isSpectator()) return false;
 
+        if (blockEntity != null && (blockEntity.isRemoved()
+                || blockEntity.getLevel() != player.level()
+                || player.level().getBlockEntity(blockEntity.getBlockPos()) != blockEntity)) {
+            return false;
+        }
+
         return stillValid(
                 access,
                 player,
@@ -642,7 +654,7 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
             Player player,
             int index
     ) {
-        if (player.isSpectator()) return ItemStack.EMPTY;
+        if (player.isSpectator() || index < 0 || index >= slots.size()) return ItemStack.EMPTY;
 
         Slot slot = slots.get(index);
 
@@ -664,56 +676,53 @@ public class FoundryControllerMenu extends AbstractContainerMenu {
             ) {
                 return ItemStack.EMPTY;
             }
-        } else if (FoundryFuelCatalog.isFuel(stack)) {
-            if (
-                    !moveItemStackTo(
-                            stack,
-                            FUEL_MENU_START,
-                            FUEL_MENU_START
-                                    + getUnlockedFuelSlotCount(),
-                            false
-                    )
-            ) {
-                return ItemStack.EMPTY;
-            }
-        } else if (blockEntity.canMelt(stack)) {
-            if (
-                    !moveItemStackTo(
-                            stack,
-                            INPUT_MENU_START,
-                            INPUT_MENU_START
-                                    + getUnlockedInputSlotCount(),
-                            false
-                    )
-            ) {
-                return ItemStack.EMPTY;
-            }
-        } else if (index >= PLAYER_MAIN_INVENTORY_START
-                && index < PLAYER_MAIN_INVENTORY_END) {
-            if (
-                    !moveItemStackTo(
-                            stack,
-                            PLAYER_HOTBAR_START,
-                            PLAYER_INVENTORY_END,
-                            false
-                    )
-            ) {
-                return ItemStack.EMPTY;
-            }
-        } else if (index >= PLAYER_HOTBAR_START
-                && index < PLAYER_INVENTORY_END) {
-            if (
-                    !moveItemStackTo(
-                            stack,
-                            PLAYER_MAIN_INVENTORY_START,
-                            PLAYER_MAIN_INVENTORY_END,
-                            false
-                    )
-            ) {
-                return ItemStack.EMPTY;
-            }
         } else {
-            return ItemStack.EMPTY;
+            boolean moved = false;
+            if (FoundryFuelCatalog.isFuel(stack)) {
+                moved = moveItemStackTo(
+                        stack,
+                        FUEL_MENU_START,
+                        FUEL_MENU_START + getUnlockedFuelSlotCount(),
+                        false
+                );
+            }
+            if (!moved && FoundryMeltingRecipes.canMelt(level, stack)) {
+                moved = moveItemStackTo(
+                        stack,
+                        INPUT_MENU_START,
+                        INPUT_MENU_START + getUnlockedInputSlotCount(),
+                        false
+                );
+            }
+            if (!moved) {
+                if (index >= PLAYER_MAIN_INVENTORY_START
+                        && index < PLAYER_MAIN_INVENTORY_END) {
+                    if (
+                            !moveItemStackTo(
+                                    stack,
+                                    PLAYER_HOTBAR_START,
+                                    PLAYER_INVENTORY_END,
+                                    false
+                            )
+                    ) {
+                        return ItemStack.EMPTY;
+                    }
+                } else if (index >= PLAYER_HOTBAR_START
+                        && index < PLAYER_INVENTORY_END) {
+                    if (
+                            !moveItemStackTo(
+                                    stack,
+                                    PLAYER_MAIN_INVENTORY_START,
+                                    PLAYER_MAIN_INVENTORY_END,
+                                    false
+                            )
+                    ) {
+                        return ItemStack.EMPTY;
+                    }
+                } else {
+                    return ItemStack.EMPTY;
+                }
+            }
         }
 
         if (stack.isEmpty()) {

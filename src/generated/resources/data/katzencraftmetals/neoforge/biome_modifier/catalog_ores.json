@@ -72,6 +72,96 @@
         ],
         "dimension": "minecraft:the_end"
       }
+    },
+    {
+      "feature": "katzencraftmetals:catalog/katzencraftmetals/adamantium/0",
+      "scope": {
+        "biomes": [
+          "#minecraft:is_overworld"
+        ],
+        "dimension": "minecraft:overworld"
+      }
+    },
+    {
+      "feature": "katzencraftmetals:catalog/katzencraftmetals/adamantium/1",
+      "scope": {
+        "biomes": [
+          "#minecraft:is_overworld"
+        ],
+        "dimension": "minecraft:overworld"
+      }
+    },
+    {
+      "feature": "katzencraftmetals:catalog/katzencraftmetals/adamantium/2",
+      "scope": {
+        "biomes": [
+          "#minecraft:is_nether"
+        ],
+        "dimension": "minecraft:the_nether"
+      }
+    },
+    {
+      "feature": "katzencraftmetals:catalog/katzencraftmetals/adamantium/3",
+      "scope": {
+        "biomes": [
+          "#minecraft:is_end"
+        ],
+        "dimension": "minecraft:the_end"
+      }
+    },
+    {
+      "feature": "katzencraftmetals:catalog/katzencraftmetals/mandervillium/0",
+      "scope": {
+        "biomes": [
+          "#minecraft:is_overworld"
+        ],
+        "dimension": "minecraft:overworld"
+      }
+    },
+    {
+      "feature": "katzencraftmetals:catalog/katzencraftmetals/mandervillium/1",
+      "scope": {
+        "biomes": [
+          "#minecraft:is_overworld"
+        ],
+        "dimension": "minecraft:overworld"
+      }
+    },
+    {
+      "feature": "katzencraftmetals:catalog/katzencraftmetals/mandervillium/2",
+      "scope": {
+        "biomes": [
+          "#minecraft:is_nether"
+        ],
+        "dimension": "minecraft:the_nether"
+      }
+    },
+    {
+      "feature": "katzencraftmetals:catalog/katzencraftmetals/mandervillium/3",
+      "scope": {
+        "biomes": [
+          "#minecraft:is_end"
+        ],
+        "dimension": "minecraft:the_end"
+      }
+    },
+    {
+      "feature": "katzencraftmetals:catalog/katzencraftmetals/silver/0",
+      "scope": {
+        "biomes": [
+          "#minecraft:is_overworld"
+        ],
+        "dimension": "minecraft:overworld"
+      }
+    },
+    {
+      "feature": "katzencraftmetals:catalog/katzencraftmetals/silver/1",
+      "scope": {
+        "biomes": [
+          "#minecraft:is_overworld"
+        ],
+        "dimension": "minecraft:overworld"
+      }
     }
   ],
   "replacements": []

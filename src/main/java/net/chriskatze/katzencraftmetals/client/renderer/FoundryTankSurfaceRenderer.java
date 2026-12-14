@@ -45,13 +45,21 @@ final class FoundryTankSurfaceRenderer {
     static void renderToConsumer(VertexConsumer out, PoseStack.Pose pose,
                                  FoundryTankLiquidGeometry g, BlockPos pos, Set<BlockPos> cells,
                                  MoltenMetalDefinition metal, int surfaceCells, float minV, float maxV) {
-        int tint = FoundryMetalEffectPalette.baseTint(metal.id());
+        renderToConsumer(out, pose, g, edgeMask(pos, cells),
+                FoundryMetalEffectPalette.baseTint(metal.id()),
+                FoundryMetalEffectPalette.rimMaxAlpha(metal.id()),
+                surfaceCells, minV, maxV);
+    }
+
+    static void renderToConsumer(VertexConsumer out, PoseStack.Pose pose,
+                                 FoundryTankLiquidGeometry g, int edgeMask, int tint, float rimMaxAlpha,
+                                 int surfaceCells, float minV, float maxV) {
         float fade = Mth.lerp(Mth.clamp((LIQUID_MAX_INSET - g.surfaceY())
                 / CONTACT_RIM_GLASS_FADE_DISTANCE, 0, 1), 0.60f, 1.0f);
-        int alpha = Math.round(255 * FoundryMetalEffectPalette.rimMaxAlpha(metal.id()) * fade);
+        int alpha = Math.round(255 * rimMaxAlpha * fade);
         // UV1 stores local X/Z. UV2 low bytes retain full light; high bytes carry
         // edge flags and the width-curve cell count. Shader masks signed shorts.
-        int light = (240 | (edgeMask(pos, cells) << 8))
+        int light = (240 | (edgeMask << 8))
                 | ((240 | (Math.min(surfaceCells, CONTACT_RIM_LARGE_SURFACE_CELLS) << 8)) << 16);
         emitQuad(out, pose, g, minV, maxV, tint, alpha, light);
     }
@@ -117,25 +125,40 @@ final class FoundryTankSurfaceRenderer {
         return metal.equals(IRON) || metal.equals(STEEL) ? 8.0f / 16.0f : 4.0f / 16.0f;
     }
 
-    private static final class SideConsumer implements VertexConsumer {
-        private final VertexConsumer out;
-        private final float top, fadeDistance, minV, maxV;
-        private final int tint, alpha, upperTint, upperAlpha;
-        private final boolean interfaceBand;
+    static final class SideConsumer implements VertexConsumer {
+        private VertexConsumer out;
+        private float top, fadeDistance, minV, maxV;
+        private int tint, alpha, upperTint, upperAlpha;
+        private boolean interfaceBand;
         private float depth;
+
+        SideConsumer() {}
 
         private SideConsumer(VertexConsumer out, SideGlow glow, float minV, float maxV,
                              MoltenMetalDefinition metal, MoltenMetalDefinition upper) {
+            reset(out, glow, minV, maxV,
+                    FoundryMetalEffectPalette.baseTint(metal.id()),
+                    FoundryMetalEffectPalette.rimMaxAlpha(metal.id()),
+                    upper == null ? 0 : FoundryMetalEffectPalette.baseTint(upper.id()),
+                    upper == null ? 0.0f : FoundryMetalEffectPalette.rimMaxAlpha(upper.id()),
+                    upper != null);
+        }
+
+        VertexConsumer reset(VertexConsumer out, SideGlow glow, float minV, float maxV,
+                             int tint, float rimMaxAlpha,
+                             int upperTint, float upperRimMaxAlpha, boolean interfaceBand) {
+            if (glow == null) return out;
             this.out = out;
             this.top = glow.top();
             this.fadeDistance = glow.distance();
             this.minV = minV;
             this.maxV = maxV;
-            this.tint = FoundryMetalEffectPalette.baseTint(metal.id());
-            this.alpha = Math.round(255 * FoundryMetalEffectPalette.rimMaxAlpha(metal.id()) * glow.glassFade());
-            this.interfaceBand = upper != null;
-            this.upperTint = upper == null ? tint : FoundryMetalEffectPalette.baseTint(upper.id());
-            this.upperAlpha = upper == null ? alpha : Math.round(255 * FoundryMetalEffectPalette.rimMaxAlpha(upper.id()) * glow.glassFade());
+            this.tint = tint;
+            this.alpha = Math.round(255 * rimMaxAlpha * glow.glassFade());
+            this.interfaceBand = interfaceBand;
+            this.upperTint = interfaceBand ? upperTint : tint;
+            this.upperAlpha = interfaceBand ? Math.round(255 * upperRimMaxAlpha * glow.glassFade()) : this.alpha;
+            return this;
         }
 
         @Override public VertexConsumer addVertex(float x, float y, float z) {

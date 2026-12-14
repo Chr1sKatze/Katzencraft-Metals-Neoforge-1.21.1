@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "katzencraftmetals:wild_opal_seed"
+    },
+    {
+      "item": "katzencraftmetals:opal_crystal_core"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "katzencraftmetals:opal_flower_seed"
+  }
+}

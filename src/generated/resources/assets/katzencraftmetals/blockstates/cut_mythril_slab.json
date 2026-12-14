@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "katzencraftmetals:block/cut_mythril_slab"
+    },
+    "type=double": {
+      "model": "katzencraftmetals:block/cut_mythril_block"
+    },
+    "type=top": {
+      "model": "katzencraftmetals:block/cut_mythril_slab_top"
+    }
+  }
+}

@@ -183,6 +183,35 @@ final class FoundryControllerPersistence {
                 );
     }
 
+    static void saveClientUpdate(
+            FoundryControllerBlockEntity controller,
+            CompoundTag tag,
+            HolderLookup.Provider registries
+    ) {
+        tag.putString(
+                CONTROLLER_ID_TAG,
+                controller.getControllerId().toString()
+        );
+        controller.getTankStructureForPersistence().save(tag);
+        controller.getTankStorageForPersistence().saveClientUpdate(tag);
+        controller.getFuelSystem().save(tag, registries);
+        controller.getProcessingForPersistence().save(tag, registries);
+        controller.getAlloyingForPersistence().save(tag);
+    }
+
+    static void loadClientUpdate(
+            FoundryControllerBlockEntity controller,
+            CompoundTag tag,
+            HolderLookup.Provider registries
+    ) {
+        controller.setControllerIdForPersistence(readControllerId(tag));
+        controller.getTankStructureForPersistence().load(tag);
+        controller.getTankStorageForPersistence().load(tag);
+        controller.getFuelSystem().load(tag, registries);
+        controller.getProcessingForPersistence().load(tag, registries);
+        controller.getAlloyingForPersistence().load(tag);
+    }
+
     private static UUID readControllerId(
             CompoundTag tag
     ) {

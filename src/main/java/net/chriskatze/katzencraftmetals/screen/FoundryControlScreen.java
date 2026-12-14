@@ -18,7 +18,7 @@ public final class FoundryControlScreen extends FoundryMetalCardsScreen<FoundryC
     private Quantity reserve, limit;
     private Button full, complete, autoOff, together;
     private int reserveWidth;
-    private static final int GRID_SIZE=17, GRID_STRIDE=19;
+    private static final int GRID_SIZE=17, GRID_STRIDE=19, PENDING_TIMEOUT_TICKS=30;
     private static ResourceLocation texture(String name) { return FoundryQuantityDrawing.texture(name); }
     private net.minecraft.network.chat.MutableComponent text(String key) {
         return key.startsWith("reserved")?Component.literal("Reserved"):Component.translatable("gui.katzencraftmetals.control."+key);
@@ -48,7 +48,7 @@ public final class FoundryControlScreen extends FoundryMetalCardsScreen<FoundryC
             FoundryControllerUiDrawing.drawControlFrame(g,getX(),getY(),width,height,enabled,isHoveredOrFocused(),false,false);
             ResourceLocation icon=checked?on:off;
             if(checked?hasOn:hasOff)
-                {g.blit(icon,getX()+2,getY()+2,13,13,0,0,18,18,18,18);
+                {g.blit(icon,getX()+2,getY()+2,0,0,13,13,13,13);
                 if(!enabled)g.fill(getX()+2,getY()+2,getX()+15,getY()+15,0x66000000);}
             else g.drawCenteredString(font,placeholder,getX()+width/2,getY()+5,enabled?(checked?0xFFFFBD65:0xFFBBBBBB):0xFF666666);
         }
@@ -95,6 +95,7 @@ public final class FoundryControlScreen extends FoundryMetalCardsScreen<FoundryC
         int x,y;
         Integer pending;
         Integer pendingRevision;
+        int pendingTicks;
         boolean syncing;
         final FoundryControlQuantityInput input=new FoundryControlQuantityInput();
         Quantity(boolean pourLimit) {
@@ -104,12 +105,12 @@ public final class FoundryControlScreen extends FoundryMetalCardsScreen<FoundryC
             editor.setCentered(true);editor.setDimWhenDisabled(true);
             editor.setMaxLength(12); // Non-editing countdown may contain an exact fractional sixth.
             editor.setFilter(value->syncing||value.isEmpty()||value.matches("[0-9]{1,3}"));
-            Tooltip tooltip=Tooltip.create(Component.literal(pourLimit?"Set pour amount untl deactivation":"minimum ore amount to reserve"));
+            Tooltip tooltip=Tooltip.create(Component.literal(pourLimit?"Set pour amount until deactivation":"minimum ore amount to reserve"));
             editor.setTooltip(tooltip);
             editor.setResponder(value->{
                 var changed=input.changed(value);
                 if(!syncing&&editor.active&&enabled()&&changed.isPresent()) {
-                    int amount=changed.getAsInt();pending=pourLimit?amount*6:amount;
+                    int amount=changed.getAsInt();pending=pourLimit?amount*6:amount;pendingTicks=0;
                     if(pourLimit)expectEdit();
                     sendButton((pourLimit?FoundryControlMenu.LIMIT_BASE:FoundryControlMenu.RESERVE_BASE)+amount);
                     updateAvailability();
@@ -122,21 +123,26 @@ public final class FoundryControlScreen extends FoundryMetalCardsScreen<FoundryC
             sync();
         }
         boolean enabled(){return menu.canEdit(pourLimit?FoundryControlMenu.LIMIT_BASE:FoundryControlMenu.RESERVE_BASE);}
+        void tickPending() {
+            if (pending != null && ++pendingTicks >= PENDING_TIMEOUT_TICKS) {
+                pending = null; pendingRevision = null; pendingTicks = 0;
+            }
+        }
         void availability() {
             boolean enabled=enabled();
             editor.active=enabled;editor.setEditable(enabled);minus.active=enabled;plus.active=enabled;
             if(!enabled) {
                 // Context changes must not commit an empty draft or send a disabled edit.
                 editor.setFocused(false);if(getFocused()==editor)setFocused(null);
-                pending=null;pendingRevision=null;
+                pending=null;pendingRevision=null;pendingTicks=0;
             }
         }
         void expectEdit(){pendingRevision=((pendingRevision==null?menu.limitEditRevision():pendingRevision)+1)&32767;}
         int current(){return pourLimit?menu.pourRemaining():menu.reserve();}
         void value(String value){syncing=true;input.displayed(value);try{editor.setValue(value);}finally{syncing=false;}}
         void sync() {
-            if(pourLimit&&pendingRevision!=null&&((menu.limitEditRevision()-pendingRevision)&32767)<16384) {pending=null;pendingRevision=null;}
-            if(!pourLimit&&pending!=null&&pending==current())pending=null;
+            if(pourLimit&&pendingRevision!=null&&((menu.limitEditRevision()-pendingRevision)&32767)<16384) {pending=null;pendingRevision=null;pendingTicks=0;}
+            if(!pourLimit&&pending!=null&&pending==current()){pending=null;pendingTicks=0;}
             if(editor.isFocused()||pending!=null)return;
             int amount=current();
             String value;
@@ -151,7 +157,7 @@ public final class FoundryControlScreen extends FoundryMetalCardsScreen<FoundryC
             int next=FoundryControlQuantityInput.adjusted(editor.isFocused()?editor.getValue():null,
                     pending==null?current():pending,pourLimit,delta);
             // Explicit button edits replace the allowance; synchronization never resets it.
-            pending=pourLimit?(next<0?-1:next*6):next;
+            pending=pourLimit?(next<0?-1:next*6):next;pendingTicks=0;
             if(pourLimit)expectEdit();
             if(pourLimit&&next<0)sendButton(FoundryControlMenu.UNLIMITED);
             else sendButton((pourLimit?FoundryControlMenu.LIMIT_BASE:FoundryControlMenu.RESERVE_BASE)+next);
@@ -163,7 +169,7 @@ public final class FoundryControlScreen extends FoundryMetalCardsScreen<FoundryC
             if(!editor.isFocused())return;
             if(!enabled()){availability();return;}
             if(pourLimit&&editor.getValue().isEmpty()) {
-                pending=-1;expectEdit();sendButton(FoundryControlMenu.UNLIMITED);
+                pending=-1;pendingTicks=0;expectEdit();sendButton(FoundryControlMenu.UNLIMITED);
                 updateAvailability();
             }
             editor.setFocused(false);if(getFocused()==editor)setFocused(null);
@@ -206,7 +212,10 @@ public final class FoundryControlScreen extends FoundryMetalCardsScreen<FoundryC
         limit.availability();reserve.availability();
     }
     @Override protected void containerTick() {
-        super.containerTick();updateAvailability();
+        super.containerTick();
+        if (limit != null) limit.tickPending();
+        if (reserve != null) reserve.tickPending();
+        updateAvailability();
     }
     @Override protected void renderFooter(GuiGraphics g,int mx,int my) {
         if(reserve==null)return;

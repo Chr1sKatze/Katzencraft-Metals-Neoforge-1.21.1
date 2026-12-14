@@ -54,6 +54,43 @@ public class ModBlockTagProvider extends BlockTagsProvider {
                         ModBlocks.FOUNDRY_BUTTON.get(),
                         ModBlocks.STEEL_DOOR.get(),
                         ModBlocks.STEEL_TRAPDOOR.get(),
+                        ModBlocks.STEEL_LANTERN.get(),
+
+                        ModBlocks.COPPER_CHAIN.get(),
+                        ModBlocks.EXPOSED_COPPER_CHAIN.get(),
+                        ModBlocks.WEATHERED_COPPER_CHAIN.get(),
+                        ModBlocks.OXIDIZED_COPPER_CHAIN.get(),
+                        ModBlocks.WAXED_COPPER_CHAIN.get(),
+                        ModBlocks.WAXED_EXPOSED_COPPER_CHAIN.get(),
+                        ModBlocks.WAXED_WEATHERED_COPPER_CHAIN.get(),
+                        ModBlocks.WAXED_OXIDIZED_COPPER_CHAIN.get(),
+
+                        ModBlocks.COPPER_BARS.get(),
+                        ModBlocks.EXPOSED_COPPER_BARS.get(),
+                        ModBlocks.WEATHERED_COPPER_BARS.get(),
+                        ModBlocks.OXIDIZED_COPPER_BARS.get(),
+                        ModBlocks.WAXED_COPPER_BARS.get(),
+                        ModBlocks.WAXED_EXPOSED_COPPER_BARS.get(),
+                        ModBlocks.WAXED_WEATHERED_COPPER_BARS.get(),
+                        ModBlocks.WAXED_OXIDIZED_COPPER_BARS.get(),
+
+                        ModBlocks.COPPER_LANTERN.get(),
+                        ModBlocks.EXPOSED_COPPER_LANTERN.get(),
+                        ModBlocks.WEATHERED_COPPER_LANTERN.get(),
+                        ModBlocks.OXIDIZED_COPPER_LANTERN.get(),
+                        ModBlocks.WAXED_COPPER_LANTERN.get(),
+                        ModBlocks.WAXED_EXPOSED_COPPER_LANTERN.get(),
+                        ModBlocks.WAXED_WEATHERED_COPPER_LANTERN.get(),
+                        ModBlocks.WAXED_OXIDIZED_COPPER_LANTERN.get(),
+
+                        ModBlocks.COPPER_LADDER.get(),
+                        ModBlocks.EXPOSED_COPPER_LADDER.get(),
+                        ModBlocks.WEATHERED_COPPER_LADDER.get(),
+                        ModBlocks.OXIDIZED_COPPER_LADDER.get(),
+                        ModBlocks.WAXED_COPPER_LADDER.get(),
+                        ModBlocks.WAXED_EXPOSED_COPPER_LADDER.get(),
+                        ModBlocks.WAXED_WEATHERED_COPPER_LADDER.get(),
+                        ModBlocks.WAXED_OXIDIZED_COPPER_LADDER.get(),
 
                         ModBlocks.FUEL_CHAMBER.get(),
                         ModBlocks.FOUNDRY_CONTROLLER.get(),
@@ -75,7 +112,28 @@ public class ModBlockTagProvider extends BlockTagsProvider {
         }
 
         tag(BlockTags.MINEABLE_WITH_PICKAXE).add(pickaxeBlocks.toArray(net.minecraft.world.level.block.Block[]::new));
+        tag(BlockTags.NEEDS_STONE_TOOL).add(
+                net.chriskatze.katzencraftmetals.gem.ModGems.allCrystalBlocks().toArray(net.minecraft.world.level.block.Block[]::new)
+        );
         tag(BlockTags.CLIMBABLE)
-                .add(ModBlocks.STEEL_LADDER.get());
+                .add(ModBlocks.STEEL_LADDER.get())
+                .add(ModBlocks.COPPER_LADDER.get())
+                .add(ModBlocks.EXPOSED_COPPER_LADDER.get())
+                .add(ModBlocks.WEATHERED_COPPER_LADDER.get())
+                .add(ModBlocks.OXIDIZED_COPPER_LADDER.get())
+                .add(ModBlocks.WAXED_COPPER_LADDER.get())
+                .add(ModBlocks.WAXED_EXPOSED_COPPER_LADDER.get())
+                .add(ModBlocks.WAXED_WEATHERED_COPPER_LADDER.get())
+                .add(ModBlocks.WAXED_OXIDIZED_COPPER_LADDER.get())
+                .add(ModBlocks.GOLD_LADDER.get())
+                .add(ModBlocks.PLATINUM_LADDER.get())
+                .add(ModBlocks.NETHERITE_LADDER.get())
+                .add(ModBlocks.MYTHRIL_LADDER.get())
+                .add(ModBlocks.BRONZE_LADDER.get())
+                .add(ModBlocks.ADAMANTIUM_LADDER.get())
+                .add(ModBlocks.MANDERVILLIUM_LADDER.get())
+                .add(ModBlocks.TIN_LADDER.get())
+                .add(ModBlocks.SILVER_LADDER.get())
+                .add(ModBlocks.WHITEGOLD_LADDER.get());
     }
 }

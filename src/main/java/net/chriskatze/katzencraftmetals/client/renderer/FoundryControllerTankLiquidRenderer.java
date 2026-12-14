@@ -66,12 +66,18 @@ final class FoundryControllerTankLiquidRenderer {
     private static final double INTERFACE_SECONDARY_WAVELENGTH = 3.25D;
     private static final double INTERFACE_PRIMARY_SPEED = 0.88D;
     private static final double INTERFACE_SECONDARY_SPEED = -0.50D;
+    private static final ResourceLocation FRAME_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "textures/block/foundry_tank_frame.png");
 
     private final FoundryControllerLiquidSmoother smoother =
             new FoundryControllerLiquidSmoother();
 
     private final FoundryControllerSurfaceEffectsRenderer surfaceEffects =
             new FoundryControllerSurfaceEffectsRenderer();
+
+    private final FoundryTankJunctionMaterial junctionScratch = new FoundryTankJunctionMaterial();
+    private final FoundryTankSurfaceRenderer.SideConsumer sideGlowScratch = new FoundryTankSurfaceRenderer.SideConsumer();
+    private final BlockPos.MutableBlockPos scratchPos = new BlockPos.MutableBlockPos();
 
     // A BER is shared by Controllers. Never share one vessel's layout with another.
     private final Map<Object, LayerCache> layerCaches = new java.util.WeakHashMap<>();
@@ -88,6 +94,15 @@ final class FoundryControllerTankLiquidRenderer {
         return cache;
     }
 
+    @javax.annotation.Nullable
+    Map<BlockPos, List<FoundryTankRenderedMetalLayer>> getCachedLayers(Object identity, Object world) {
+        if (cacheWorld.get() != world) {
+            return null;
+        }
+        LayerCache cache = layerCaches.get(identity);
+        return cache == null ? null : cache.layers;
+    }
+
     /** Cache only deterministic layout data, keyed by the exact SMOOTHED amounts.
      * Texture frames, waves, partial ticks, colors/light and hotspots stay live.
      */
@@ -101,6 +116,25 @@ final class FoundryControllerTankLiquidRenderer {
         final List<FoundryTankJunctionMaterial.Face> junctionFrames = new ArrayList<>();
         final Map<MoltenMetalDefinition, List<LayerJob>> layersByMetal = new LinkedHashMap<>();
         final Map<MetalPair, List<InterfaceJob>> interfacesByPair = new LinkedHashMap<>();
+        private long waveOriginLong;
+        private boolean hasWaveOrigin;
+        private final Map<MetalPair, WavePhases> wavePhases = new LinkedHashMap<>();
+
+        WavePhases wavePhases(BlockPos origin, MetalPair pair) {
+            long originLong = origin.asLong();
+            if (!hasWaveOrigin || waveOriginLong != originLong) {
+                waveOriginLong = originLong;
+                hasWaveOrigin = true;
+                wavePhases.clear();
+            }
+            return wavePhases.computeIfAbsent(pair, key -> {
+                long seed = createInterfaceSeed(origin, key.lower().id(), key.upper().id());
+                return new WavePhases(
+                        unit(mix64(seed ^ 0x9E3779B97F4A7C15L)) * Math.PI * 2.0D,
+                        unit(mix64(seed ^ 0xC2B2AE3D27D4EB4FL)) * Math.PI * 2.0D
+                );
+            });
+        }
 
         void update(Set<BlockPos> currentStructure, Map<ResourceLocation, Float> currentAmounts) {
             boolean changedStructure = !structure.equals(currentStructure);
@@ -134,7 +168,14 @@ final class FoundryControllerTankLiquidRenderer {
                             layer.minY(), layer.maxY(), minZ, maxZ, layer.renderTop(), layer.renderBottom()));
                     routes.add(FoundryTankJunctionMaterial.route(pos, layer, layers));
                 }
-                cells.put(pos, new Cell(minX, maxX, minZ, maxZ, List.copyOf(geometry),
+                int edgeMask = FoundryTankSurfaceRenderer.edgeMask(pos, currentStructure);
+                int exteriorSideMask = 0;
+                for (Direction side : Direction.Plane.HORIZONTAL) {
+                    if (!currentStructure.contains(pos.relative(side))) {
+                        exteriorSideMask |= 1 << side.get2DDataValue();
+                    }
+                }
+                cells.put(pos, new Cell(minX, maxX, minZ, maxZ, edgeMask, exteriorSideMask, List.copyOf(geometry),
                         java.util.Collections.unmodifiableList(routes),
                         FoundryTankSurfaceRenderer.sideGlow(pos, layers)));
             }
@@ -293,8 +334,11 @@ final class FoundryControllerTankLiquidRenderer {
     }
 
     private record Cell(float minX, float maxX, float minZ, float maxZ,
+                        int edgeMask, int exteriorSideMask,
                         List<FoundryTankLiquidGeometry> geometry, List<FoundryTankJunctionMaterial.Route> routes,
                         FoundryTankSurfaceRenderer.SideGlow sideGlow) {}
+
+    private record WavePhases(double primaryPhase, double secondaryPhase) {}
 
     void render(
             FoundryControllerBlockEntity controller,
@@ -388,12 +432,12 @@ final class FoundryControllerTankLiquidRenderer {
                     );
                 }
 
-                VertexConsumer junctionConsumer = FoundryTankJunctionMaterial.wrap(
+                VertexConsumer junctionConsumer = junctionScratch.reuse(
                         depthConsumer, junctionFrames, job.route(), level, tankPos
                 );
 
                 renderLayerBottom(tankPos, job.layer(), job.geometry(), renderedLayers,
-                        junctionConsumer, pose, packedOverlay, animationFrame.minV(), animationFrame.maxV());
+                        junctionConsumer, pose, packedOverlay, animationFrame.minV(), animationFrame.maxV(), scratchPos);
 
                 if (emitDepthSides) {
                     for (Direction side : Direction.Plane.HORIZONTAL) {
@@ -416,6 +460,8 @@ final class FoundryControllerTankLiquidRenderer {
             if (surfaceType == null) continue;
 
             List<LayerJob> jobs = metalEntry.getValue();
+            int tint = FoundryMetalEffectPalette.baseTint(definition.id());
+            float rimMaxAlpha = FoundryMetalEffectPalette.rimMaxAlpha(definition.id());
             VertexConsumer surfaceConsumer = null;
 
             for (int i = 0; i < jobs.size(); i++) {
@@ -438,18 +484,19 @@ final class FoundryControllerTankLiquidRenderer {
 
                 if (job.renderTop()) {
                     FoundryTankSurfaceRenderer.renderToConsumer(
-                            surfaceConsumer, pose, job.geometry(), tankPos, structure,
-                            definition, surfaceCellCounts.getOrDefault(tankPos.getY(), 1),
+                            surfaceConsumer, pose, job.geometry(), job.cell().edgeMask(), tint, rimMaxAlpha,
+                            surfaceCellCounts.getOrDefault(tankPos.getY(), 1),
                             animationFrame.minV(), animationFrame.maxV()
                     );
                 }
 
                 if (job.hasSideGlow()) {
-                    VertexConsumer glowConsumer = FoundryTankSurfaceRenderer.wrapSideConsumer(
-                            surfaceConsumer, job.cell().sideGlow(), definition,
-                            animationFrame.minV(), animationFrame.maxV()
+                    VertexConsumer glowConsumer = sideGlowScratch.reset(
+                            surfaceConsumer, job.cell().sideGlow(),
+                            animationFrame.minV(), animationFrame.maxV(),
+                            tint, rimMaxAlpha, tint, rimMaxAlpha, false
                     );
-                    VertexConsumer junctionConsumer = FoundryTankJunctionMaterial.wrap(
+                    VertexConsumer junctionConsumer = junctionScratch.reuse(
                             glowConsumer, junctionFrames, job.route(), level, tankPos
                     );
                     for (Direction side : Direction.Plane.HORIZONTAL) {
@@ -467,15 +514,22 @@ final class FoundryControllerTankLiquidRenderer {
 
         // Pass 1C: Metal-to-metal wavy interface bands grouped per ordered metal pair.
         long gameTime = level.getGameTime();
+        double seconds = (gameTime + partialTick) / 20.0D;
         for (var pairEntry : cached.interfacesByPair.entrySet()) {
             MetalPair pair = pairEntry.getKey();
             List<InterfaceJob> jobs = pairEntry.getValue();
-            long interfaceSeed = createInterfaceSeed(controllerPos, pair.lower().id(), pair.upper().id());
+            WavePhases phases = cached.wavePhases(controllerPos, pair);
+            double primaryOffset = phases.primaryPhase() + seconds * INTERFACE_PRIMARY_SPEED;
+            double secondaryOffset = phases.secondaryPhase() + seconds * INTERFACE_SECONDARY_SPEED;
             RenderType blendRenderType = FoundryMetalBlendRenderType.get(
                     pair.lower().animatedTexture(), pair.upper().animatedTexture()
             );
 
             if (blendRenderType != null) {
+                int lowerTint = FoundryMetalEffectPalette.baseTint(pair.lower().id());
+                float lowerRimAlpha = FoundryMetalEffectPalette.rimMaxAlpha(pair.lower().id());
+                int upperTint = FoundryMetalEffectPalette.baseTint(pair.upper().id());
+                float upperRimAlpha = FoundryMetalEffectPalette.rimMaxAlpha(pair.upper().id());
                 VertexConsumer blendBaseConsumer = null;
                 for (int i = 0; i < jobs.size(); i++) {
                     InterfaceJob job = jobs.get(i);
@@ -486,11 +540,13 @@ final class FoundryControllerTankLiquidRenderer {
                         blendBaseConsumer = bufferSource.getBuffer(blendRenderType);
                     }
 
-                    VertexConsumer blendConsumer = FoundryTankSurfaceRenderer.interfaceConsumer(
-                            blendBaseConsumer, job.cell().sideGlow(),
-                            pair.lower(), pair.upper(),
-                            animationFrame.minV(), animationFrame.maxV()
-                    );
+                    VertexConsumer blendConsumer = job.cell().sideGlow() == null
+                            ? blendBaseConsumer
+                            : sideGlowScratch.reset(
+                                    blendBaseConsumer, job.cell().sideGlow(),
+                                    animationFrame.minV(), animationFrame.maxV(),
+                                    lowerTint, lowerRimAlpha, upperTint, upperRimAlpha, true
+                            );
 
                     poseStack.pushPose();
                     poseStack.translate(
@@ -501,12 +557,12 @@ final class FoundryControllerTankLiquidRenderer {
                     PoseStack.Pose pose = poseStack.last();
 
                     for (Direction side : Direction.Plane.HORIZONTAL) {
-                        if (structure.contains(tankPos.relative(side))) continue;
+                        if ((job.cell().exteriorSideMask() & (1 << side.get2DDataValue())) == 0) continue;
                         renderInterfaceShaderBand(
                                 side, blendConsumer, pose, tankPos,
                                 job.cell().minX(), job.cell().maxX(), job.cell().minZ(), job.cell().maxZ(),
                                 job.boundaryLocalY(), job.subBottomY(), job.subTopY(), job.metrics(),
-                                interfaceSeed, gameTime, partialTick,
+                                primaryOffset, secondaryOffset,
                                 animationFrame.minV(), animationFrame.maxV()
                         );
                     }
@@ -537,12 +593,12 @@ final class FoundryControllerTankLiquidRenderer {
                     PoseStack.Pose pose = poseStack.last();
 
                     for (Direction side : Direction.Plane.HORIZONTAL) {
-                        if (structure.contains(tankPos.relative(side))) continue;
+                        if ((job.cell().exteriorSideMask() & (1 << side.get2DDataValue())) == 0) continue;
                         renderInterfaceCorrection(
                                 side, true, lowerConsumer, pose, tankPos,
                                 job.cell().minX(), job.cell().maxX(), job.cell().minZ(), job.cell().maxZ(),
                                 job.boundaryLocalY(), job.metrics().waveAmplitude(),
-                                interfaceSeed, gameTime, partialTick, packedOverlay,
+                                primaryOffset, secondaryOffset, packedOverlay,
                                 animationFrame.minV(), animationFrame.maxV()
                         );
                     }
@@ -572,12 +628,12 @@ final class FoundryControllerTankLiquidRenderer {
                     PoseStack.Pose pose = poseStack.last();
 
                     for (Direction side : Direction.Plane.HORIZONTAL) {
-                        if (structure.contains(tankPos.relative(side))) continue;
+                        if ((job.cell().exteriorSideMask() & (1 << side.get2DDataValue())) == 0) continue;
                         renderInterfaceCorrection(
                                 side, false, upperConsumer, pose, tankPos,
                                 job.cell().minX(), job.cell().maxX(), job.cell().minZ(), job.cell().maxZ(),
                                 job.boundaryLocalY(), job.metrics().waveAmplitude(),
-                                interfaceSeed, gameTime, partialTick, packedOverlay,
+                                primaryOffset, secondaryOffset, packedOverlay,
                                 animationFrame.minV(), animationFrame.maxV()
                         );
                     }
@@ -595,8 +651,7 @@ final class FoundryControllerTankLiquidRenderer {
             boolean present = false;
             for (var face : junctionFrames) if (face.bottom() == bottom) { present = true; break; }
             if (!present) continue;
-            ResourceLocation texture = bottom ? FoundryTankRenderConstants.TOP_TEXTURE
-                    : ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "textures/block/foundry_tank_frame.png");
+            ResourceLocation texture = bottom ? FoundryTankRenderConstants.TOP_TEXTURE : FRAME_TEXTURE;
             VertexConsumer frameConsumer = bufferSource.getBuffer(RenderType.entityCutout(texture));
             for (FoundryTankJunctionMaterial.Face face : junctionFrames) {
                 if (face.bottom() == bottom) FoundryTankJunctionMaterial.emitFrame(frameConsumer, face);
@@ -606,7 +661,8 @@ final class FoundryControllerTankLiquidRenderer {
         for (BlockPos tankPos : structure) {
             if(!allVisible && !visibleCells.contains(tankPos))continue;
             List<FoundryTankRenderedMetalLayer> layers = renderedLayers.getOrDefault(tankPos, List.of());
-            if (layers.isEmpty() || !allLayersEmpty(renderedLayers.get(tankPos.above()))) continue;
+            scratchPos.set(tankPos.getX(), tankPos.getY() + 1, tankPos.getZ());
+            if (layers.isEmpty() || !allLayersEmpty(renderedLayers.get(scratchPos))) continue;
             FoundryTankRenderedMetalLayer layer = layers.getLast();
             if (!layer.renderTop()) continue;
             MoltenMetalDefinition definition = ModMoltenMetals.get(layer.metal()).orElse(null);
@@ -782,6 +838,15 @@ final class FoundryControllerTankLiquidRenderer {
             Map<BlockPos, List<FoundryTankRenderedMetalLayer>> allLayers,
             VertexConsumer consumer, PoseStack.Pose pose, int overlay, float minV, float maxV
     ) {
+        renderLayerBottom(tankPos, layer, geometry, allLayers, consumer, pose, overlay, minV, maxV, new BlockPos.MutableBlockPos());
+    }
+
+    private static void renderLayerBottom(
+            BlockPos tankPos, FoundryTankRenderedMetalLayer layer, FoundryTankLiquidGeometry geometry,
+            Map<BlockPos, List<FoundryTankRenderedMetalLayer>> allLayers,
+            VertexConsumer consumer, PoseStack.Pose pose, int overlay, float minV, float maxV,
+            BlockPos.MutableBlockPos scratch
+    ) {
         if (layer.renderBottom()) {
             bottomRect(consumer, pose, geometry.minX(), geometry.maxX(), layer.minY(),
                     geometry.minZ(), geometry.maxZ(), overlay, minV, maxV);
@@ -789,17 +854,24 @@ final class FoundryControllerTankLiquidRenderer {
         }
         // Higher local layers are enclosed metal-to-metal interfaces, not vessel bottoms.
         if (layer.minY() > LIQUID_EPSILON) return;
-        BlockPos below = tankPos.below();
-        List<FoundryTankRenderedMetalLayer> belowLayers = allLayers.getOrDefault(below, List.of());
+        int bx = tankPos.getX();
+        int by = tankPos.getY() - 1;
+        int bz = tankPos.getZ();
+        scratch.set(bx, by, bz);
+        List<FoundryTankRenderedMetalLayer> belowLayers = allLayers.getOrDefault(scratch, List.of());
         if (belowLayers.isEmpty() || belowLayers.getLast().maxY() < 1.0f - LIQUID_EPSILON) {
             bottomRect(consumer, pose, geometry.minX(), geometry.maxX(), layer.minY(),
                     geometry.minZ(), geometry.maxZ(), overlay, minV, maxV);
             return;
         }
-        float coveredMinX = Math.max(geometry.minX(), allLayers.containsKey(below.west()) ? 0 : LIQUID_SIDE_INSET);
-        float coveredMaxX = Math.min(geometry.maxX(), allLayers.containsKey(below.east()) ? 1 : LIQUID_SIDE_MAX);
-        float coveredMinZ = Math.max(geometry.minZ(), allLayers.containsKey(below.north()) ? 0 : LIQUID_SIDE_INSET);
-        float coveredMaxZ = Math.min(geometry.maxZ(), allLayers.containsKey(below.south()) ? 1 : LIQUID_SIDE_MAX);
+        scratch.set(bx - 1, by, bz);
+        float coveredMinX = Math.max(geometry.minX(), allLayers.containsKey(scratch) ? 0 : LIQUID_SIDE_INSET);
+        scratch.set(bx + 1, by, bz);
+        float coveredMaxX = Math.min(geometry.maxX(), allLayers.containsKey(scratch) ? 1 : LIQUID_SIDE_MAX);
+        scratch.set(bx, by, bz - 1);
+        float coveredMinZ = Math.max(geometry.minZ(), allLayers.containsKey(scratch) ? 0 : LIQUID_SIDE_INSET);
+        scratch.set(bx, by, bz + 1);
+        float coveredMaxZ = Math.min(geometry.maxZ(), allLayers.containsKey(scratch) ? 1 : LIQUID_SIDE_MAX);
         // Four disjoint rectangles, so corner pixels have one coverage only.
         bottomRect(consumer, pose, geometry.minX(), coveredMinX, layer.minY(),
                 geometry.minZ(), geometry.maxZ(), overlay, minV, maxV);
@@ -1003,9 +1075,8 @@ final class FoundryControllerTankLiquidRenderer {
             float maxZ,
             float boundaryY,
             float waveAmplitude,
-            long interfaceSeed,
-            long gameTime,
-            float partialTick,
+            double primaryOffset,
+            double secondaryOffset,
             int packedOverlay,
             float frameMinV,
             float frameMaxV
@@ -1028,6 +1099,24 @@ final class FoundryControllerTankLiquidRenderer {
                     );
                 };
 
+        boolean alongX = side == Direction.NORTH || side == Direction.SOUTH;
+        double fixedCoord = switch (side) {
+            case NORTH -> tankPos.getZ() + minZ;
+            case SOUTH -> tankPos.getZ() + maxZ;
+            case WEST -> tankPos.getX() + minX;
+            case EAST -> tankPos.getX() + maxX;
+            default -> throw new IllegalArgumentException("Interface side must be horizontal.");
+        };
+        int originAxis = alongX ? tankPos.getX() : tankPos.getZ();
+        double prevAxis = originAxis + horizontalMin;
+        float prevWave = sampleInterfaceWavePhased(
+                alongX ? prevAxis : fixedCoord,
+                alongX ? fixedCoord : prevAxis,
+                primaryOffset,
+                secondaryOffset,
+                waveAmplitude
+        );
+
         for (int segment = 0; segment < INTERFACE_SEGMENTS_PER_BLOCK; segment++) {
             float start =
                     Mth.lerp(
@@ -1043,60 +1132,18 @@ final class FoundryControllerTankLiquidRenderer {
                             horizontalMax
                     );
 
-            double worldXStart;
-            double worldZStart;
-            double worldXEnd;
-            double worldZEnd;
+            double nextAxis = originAxis + end;
+            float nextWave = sampleInterfaceWavePhased(
+                    alongX ? nextAxis : fixedCoord,
+                    alongX ? fixedCoord : nextAxis,
+                    primaryOffset,
+                    secondaryOffset,
+                    waveAmplitude
+            );
 
-            switch (side) {
-                case NORTH -> {
-                    worldXStart = tankPos.getX() + start;
-                    worldZStart = tankPos.getZ() + minZ;
-                    worldXEnd = tankPos.getX() + end;
-                    worldZEnd = tankPos.getZ() + minZ;
-                }
-                case SOUTH -> {
-                    worldXStart = tankPos.getX() + start;
-                    worldZStart = tankPos.getZ() + maxZ;
-                    worldXEnd = tankPos.getX() + end;
-                    worldZEnd = tankPos.getZ() + maxZ;
-                }
-                case WEST -> {
-                    worldXStart = tankPos.getX() + minX;
-                    worldZStart = tankPos.getZ() + start;
-                    worldXEnd = tankPos.getX() + minX;
-                    worldZEnd = tankPos.getZ() + end;
-                }
-                case EAST -> {
-                    worldXStart = tankPos.getX() + maxX;
-                    worldZStart = tankPos.getZ() + start;
-                    worldXEnd = tankPos.getX() + maxX;
-                    worldZEnd = tankPos.getZ() + end;
-                }
-                default -> throw new IllegalArgumentException(
-                        "Interface side must be horizontal."
-                );
-            }
-
-            float waveStart =
-                    sampleInterfaceWave(
-                            worldXStart,
-                            worldZStart,
-                            interfaceSeed,
-                            gameTime,
-                            partialTick,
-                            waveAmplitude
-                    );
-
-            float waveEnd =
-                    sampleInterfaceWave(
-                            worldXEnd,
-                            worldZEnd,
-                            interfaceSeed,
-                            gameTime,
-                            partialTick,
-                            waveAmplitude
-                    );
+            float waveStart = prevWave;
+            float waveEnd = nextWave;
+            prevWave = nextWave;
 
             if (lowerMetal) {
                 waveStart = Math.max(0.0f, waveStart);
@@ -1195,6 +1242,33 @@ final class FoundryControllerTankLiquidRenderer {
             float frameMinV,
             float frameMaxV
     ) {
+        double seconds = (gameTime + partialTick) / 20.0D;
+        double primaryOffset = unit(mix64(interfaceSeed ^ 0x9E3779B97F4A7C15L)) * Math.PI * 2.0D
+                + seconds * INTERFACE_PRIMARY_SPEED;
+        double secondaryOffset = unit(mix64(interfaceSeed ^ 0xC2B2AE3D27D4EB4FL)) * Math.PI * 2.0D
+                + seconds * INTERFACE_SECONDARY_SPEED;
+        renderInterfaceShaderBand(side, consumer, pose, tankPos, minX, maxX, minZ, maxZ,
+                boundaryY, bottomY, topY, metrics, primaryOffset, secondaryOffset, frameMinV, frameMaxV);
+    }
+
+    private static void renderInterfaceShaderBand(
+            Direction side,
+            VertexConsumer consumer,
+            PoseStack.Pose pose,
+            BlockPos tankPos,
+            float minX,
+            float maxX,
+            float minZ,
+            float maxZ,
+            float boundaryY,
+            float bottomY,
+            float topY,
+            InterfaceMetrics metrics,
+            double primaryOffset,
+            double secondaryOffset,
+            float frameMinV,
+            float frameMaxV
+    ) {
         if (topY - bottomY <= LIQUID_EPSILON) {
             return;
         }
@@ -1216,6 +1290,24 @@ final class FoundryControllerTankLiquidRenderer {
                     );
                 };
 
+        boolean alongX = side == Direction.NORTH || side == Direction.SOUTH;
+        double fixedCoord = switch (side) {
+            case NORTH -> tankPos.getZ() + minZ;
+            case SOUTH -> tankPos.getZ() + maxZ;
+            case WEST -> tankPos.getX() + minX;
+            case EAST -> tankPos.getX() + maxX;
+            default -> throw new IllegalArgumentException("Interface side must be horizontal.");
+        };
+        int originAxis = alongX ? tankPos.getX() : tankPos.getZ();
+        double prevAxis = originAxis + horizontalMin;
+        float prevWave = sampleInterfaceWavePhased(
+                alongX ? prevAxis : fixedCoord,
+                alongX ? fixedCoord : prevAxis,
+                primaryOffset,
+                secondaryOffset,
+                metrics.waveAmplitude()
+        );
+
         for (int segment = 0; segment < INTERFACE_SEGMENTS_PER_BLOCK; segment++) {
             float start =
                     Mth.lerp(
@@ -1231,62 +1323,18 @@ final class FoundryControllerTankLiquidRenderer {
                             horizontalMax
                     );
 
-            double worldXStart;
-            double worldZStart;
-            double worldXEnd;
-            double worldZEnd;
+            double nextAxis = originAxis + end;
+            float nextWave = sampleInterfaceWavePhased(
+                    alongX ? nextAxis : fixedCoord,
+                    alongX ? fixedCoord : nextAxis,
+                    primaryOffset,
+                    secondaryOffset,
+                    metrics.waveAmplitude()
+            );
 
-            switch (side) {
-                case NORTH -> {
-                    worldXStart = tankPos.getX() + start;
-                    worldZStart = tankPos.getZ() + minZ;
-                    worldXEnd = tankPos.getX() + end;
-                    worldZEnd = tankPos.getZ() + minZ;
-                }
-                case SOUTH -> {
-                    worldXStart = tankPos.getX() + start;
-                    worldZStart = tankPos.getZ() + maxZ;
-                    worldXEnd = tankPos.getX() + end;
-                    worldZEnd = tankPos.getZ() + maxZ;
-                }
-                case WEST -> {
-                    worldXStart = tankPos.getX() + minX;
-                    worldZStart = tankPos.getZ() + start;
-                    worldXEnd = tankPos.getX() + minX;
-                    worldZEnd = tankPos.getZ() + end;
-                }
-                case EAST -> {
-                    worldXStart = tankPos.getX() + maxX;
-                    worldZStart = tankPos.getZ() + start;
-                    worldXEnd = tankPos.getX() + maxX;
-                    worldZEnd = tankPos.getZ() + end;
-                }
-                default -> throw new IllegalArgumentException(
-                        "Interface side must be horizontal."
-                );
-            }
-
-            float centerStart =
-                    boundaryY
-                            + sampleInterfaceWave(
-                            worldXStart,
-                            worldZStart,
-                            interfaceSeed,
-                            gameTime,
-                            partialTick,
-                            metrics.waveAmplitude()
-                    );
-
-            float centerEnd =
-                    boundaryY
-                            + sampleInterfaceWave(
-                            worldXEnd,
-                            worldZEnd,
-                            interfaceSeed,
-                            gameTime,
-                            partialTick,
-                            metrics.waveAmplitude()
-                    );
+            float centerStart = boundaryY + prevWave;
+            float centerEnd = boundaryY + nextWave;
+            prevWave = nextWave;
 
             float bottomDistanceStart =
                     (bottomY - centerStart)
@@ -1983,6 +2031,22 @@ final class FoundryControllerTankLiquidRenderer {
                         * Math.PI
                         * 2.0D;
 
+        return sampleInterfaceWavePhased(
+                worldX,
+                worldZ,
+                primaryPhase + seconds * INTERFACE_PRIMARY_SPEED,
+                secondaryPhase + seconds * INTERFACE_SECONDARY_SPEED,
+                amplitude
+        );
+    }
+
+    private static float sampleInterfaceWavePhased(
+            double worldX,
+            double worldZ,
+            double primaryOffset,
+            double secondaryOffset,
+            float amplitude
+    ) {
         double primary =
                 Math.sin(
                         (
@@ -1990,8 +2054,7 @@ final class FoundryControllerTankLiquidRenderer {
                                         + worldZ * 0.57D
                         )
                                 * (Math.PI * 2.0D / INTERFACE_PRIMARY_WAVELENGTH)
-                                + primaryPhase
-                                + seconds * INTERFACE_PRIMARY_SPEED
+                                + primaryOffset
                 );
 
         double secondary =
@@ -2001,8 +2064,7 @@ final class FoundryControllerTankLiquidRenderer {
                                         + worldZ * 0.89D
                         )
                                 * (Math.PI * 2.0D / INTERFACE_SECONDARY_WAVELENGTH)
-                                + secondaryPhase
-                                + seconds * INTERFACE_SECONDARY_SPEED
+                                + secondaryOffset
                 );
 
         return (float) (

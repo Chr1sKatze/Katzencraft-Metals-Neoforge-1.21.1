@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "N": {
+      "item": "katzencraftmetals:silver_nugget"
+    }
+  },
+  "pattern": [
+    "NN"
+  ],
+  "result": {
+    "count": 1,
+    "id": "katzencraftmetals:silver_button"
+  }
+}

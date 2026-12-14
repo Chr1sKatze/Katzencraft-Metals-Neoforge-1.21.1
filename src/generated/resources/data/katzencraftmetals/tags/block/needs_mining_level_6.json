@@ -1,11 +1,16 @@
 {
   "values": [
-    "katzencraftmetals:platinum_block",
-    "katzencraftmetals:platinum_ore",
-    "katzencraftmetals:deepslate_platinum_ore",
-    "katzencraftmetals:nether_platinum_ore",
-    "katzencraftmetals:end_platinum_ore",
     "minecraft:netherite_block",
-    "minecraft:ancient_debris"
+    "minecraft:ancient_debris",
+    "katzencraftmetals:cut_netherite_block",
+    "katzencraftmetals:cut_netherite_stairs",
+    "katzencraftmetals:cut_netherite_slab",
+    "katzencraftmetals:netherite_door",
+    "katzencraftmetals:netherite_trapdoor",
+    "katzencraftmetals:netherite_chain",
+    "katzencraftmetals:netherite_lantern",
+    "katzencraftmetals:netherite_ladder",
+    "katzencraftmetals:netherite_button",
+    "katzencraftmetals:netherite_lever"
   ]
 }

@@ -4,6 +4,16 @@
     "katzencraftmetals:mythril_ore",
     "katzencraftmetals:deepslate_mythril_ore",
     "katzencraftmetals:nether_mythril_ore",
-    "katzencraftmetals:end_mythril_ore"
+    "katzencraftmetals:end_mythril_ore",
+    "katzencraftmetals:cut_mythril_block",
+    "katzencraftmetals:cut_mythril_stairs",
+    "katzencraftmetals:cut_mythril_slab",
+    "katzencraftmetals:mythril_door",
+    "katzencraftmetals:mythril_trapdoor",
+    "katzencraftmetals:mythril_chain",
+    "katzencraftmetals:mythril_lantern",
+    "katzencraftmetals:mythril_ladder",
+    "katzencraftmetals:mythril_button",
+    "katzencraftmetals:mythril_lever"
   ]
 }

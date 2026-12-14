@@ -1,0 +1,13 @@
+{
+  "type": "katzencraftmetals:foundry_melting",
+  "ingredient": {
+    "item": "katzencraftmetals:silver_hoe"
+  },
+  "molten_amount": 12,
+  "molten_metal": "katzencraftmetals:silver",
+  "processing_time": 200,
+  "recycling": {
+    "durability_scaling": true,
+    "minimum_ore": 1
+  }
+}

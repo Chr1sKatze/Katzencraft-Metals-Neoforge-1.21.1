@@ -1,0 +1,18 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#c:is_overworld",
+  "features": [
+    "katzencraftmetals:wild_diamond_flower_placed",
+    "katzencraftmetals:wild_emerald_flower_placed",
+    "katzencraftmetals:wild_jade_flower_placed",
+    "katzencraftmetals:wild_aquamarine_flower_placed",
+    "katzencraftmetals:wild_sapphire_flower_placed",
+    "katzencraftmetals:wild_topaz_flower_placed",
+    "katzencraftmetals:wild_opal_flower_placed",
+    "katzencraftmetals:wild_onyx_flower_placed",
+    "katzencraftmetals:wild_citrine_flower_placed",
+    "katzencraftmetals:wild_tourmaline_flower_placed",
+    "katzencraftmetals:wild_amethyst_flower_placed"
+  ],
+  "step": "vegetal_decoration"
+}

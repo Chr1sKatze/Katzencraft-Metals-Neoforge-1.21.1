@@ -48,6 +48,8 @@ public final class ModFoundryRecipeProvider {
                 recipeOutput
         );
 
+        buildFiveNewOreMeltingRecipes(recipeOutput);
+
         FoundryMeltingRecipeSet.forMetal(ModMoltenMetals.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace("netherite")).orElseThrow())
                 .raw(Items.NETHERITE_SCRAP, "raw_netherite")
                 .ore(Items.ANCIENT_DEBRIS, "netherite_ore")
@@ -233,6 +235,30 @@ public final class ModFoundryRecipeProvider {
                 .save(
                         recipeOutput
                 );
+    }
+
+    private static void buildFiveNewOreMeltingRecipes(RecipeOutput recipeOutput) {
+        FoundryMeltingRecipeSet.forMetal(ModMoltenMetals.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "adamantium")).orElseThrow())
+                .raw(ModItems.RAW_ADAMANTIUM.get(), "raw_adamantium")
+                .ore(ModBlocks.ADAMANTIUM_ORE.get().asItem(), "adamantium_ore")
+                .ore(ModBlocks.DEEPSLATE_ADAMANTIUM_ORE.get().asItem(), "deepslate_adamantium_ore")
+                .ore(ModBlocks.NETHER_ADAMANTIUM_ORE.get().asItem(), "nether_adamantium_ore")
+                .ore(ModBlocks.END_ADAMANTIUM_ORE.get().asItem(), "end_adamantium_ore")
+                .save(recipeOutput);
+
+        FoundryMeltingRecipeSet.forMetal(ModMoltenMetals.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "mandervillium")).orElseThrow())
+                .raw(ModItems.RAW_MANDERVILLIUM.get(), "raw_mandervillium")
+                .ore(ModBlocks.MANDERVILLIUM_ORE.get().asItem(), "mandervillium_ore")
+                .ore(ModBlocks.DEEPSLATE_MANDERVILLIUM_ORE.get().asItem(), "deepslate_mandervillium_ore")
+                .ore(ModBlocks.NETHER_MANDERVILLIUM_ORE.get().asItem(), "nether_mandervillium_ore")
+                .ore(ModBlocks.END_MANDERVILLIUM_ORE.get().asItem(), "end_mandervillium_ore")
+                .save(recipeOutput);
+
+        FoundryMeltingRecipeSet.forMetal(ModMoltenMetals.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "silver")).orElseThrow())
+                .raw(ModItems.RAW_SILVER.get(), "raw_silver")
+                .ore(ModBlocks.SILVER_ORE.get().asItem(), "silver_ore")
+                .ore(ModBlocks.DEEPSLATE_SILVER_ORE.get().asItem(), "deepslate_silver_ore")
+                .save(recipeOutput);
     }
 
     private static void buildAlloyRecipes(

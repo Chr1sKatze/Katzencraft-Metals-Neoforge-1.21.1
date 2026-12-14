@@ -76,7 +76,7 @@ This document classifies observed behaviors across the codebase into confirmed d
 - **P3 Rendering Optimization, UI & Control Artwork**: Split cross-block molten interface seams cleanly at `Y = 1.0`, grouped `FoundryControllerTankLiquidRenderer` vertex emission by pass (`Depth`, `Surface`, `Interface`, `JunctionFrame`, `SurfaceEffects`) and metal/pair via `LayerCache`, cached `ControllerBER` AABB per network revision, enabled `FaucetBER` frustum culling (`shouldRenderOffScreen=false`) + fixed `DOWN` bounds, eliminated smoother/hotspot/surface-count per-frame allocations, added 64-bit `CorrectionPart` guard, guarded `E` (`keyInventory`) in `FoundryControllerScreen` while editing `alloyQuantityBox`, and upgraded `foundry_lever.png` + `foundry_button.png` + custom button models (`!uvlock`) to match `foundry_controller` and `foundry_table`.
 
 ### Remaining Open Bugs / Planned Extensions
-- **JEI recipe viewer integration**, **per-metal Table ingots / Control GUI icons / Copper sprites**, and **incomplete `ModVanilla*LootTableProvider` drops** (pending planned loot redesign) — see [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md).
+- **Per-metal Table ingots / Control GUI icons / Copper sprites**, **P4 metallurgy & gem socketing**, and **incomplete `ModVanilla*LootTableProvider` drops** (pending planned loot redesign) — see [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md). *(P3.3 optional JEI recipe viewer integration is now implemented under `compat/jei/`.)*
 
 ## 6. Abandoned / Removed Concepts
 

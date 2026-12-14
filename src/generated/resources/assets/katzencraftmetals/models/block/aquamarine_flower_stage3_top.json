@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "cross": "katzencraftmetals:block/aquamarine_flower_stage3_top"
+  }
+}

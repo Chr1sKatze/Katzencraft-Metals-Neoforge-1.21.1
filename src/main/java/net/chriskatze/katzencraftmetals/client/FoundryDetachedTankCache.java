@@ -16,8 +16,15 @@ public final class FoundryDetachedTankCache {
     public void apply(FoundryDetachedPayload payload) {
         var key=new Key(payload.dimension(),payload.chunk());var old=chunks.get(key);
         if(old!=null&&old.revision>payload.revision())return;
-        if(payload.unwatch())chunks.remove(key);else chunks.put(key,new ChunkView(payload.revision(),payload.vessels()));
-        resolved.remove(payload.dimension());
+        if(payload.unwatch()) {
+            if(chunks.remove(key)!=null)resolved.remove(payload.dimension());
+            return;
+        }
+        var next=new ChunkView(payload.revision(),payload.vessels());
+        chunks.put(key,next);
+        boolean hadVessels=old!=null&&!old.vessels.isEmpty();
+        boolean hasVessels=!payload.vessels().isEmpty();
+        if((hadVessels||hasVessels)&&!next.equals(old))resolved.remove(payload.dimension());
     }
     public Map<UUID,FoundryVesselSnapshot> views(ResourceLocation dimension) {
         return resolved.computeIfAbsent(dimension,this::resolve);

@@ -14,6 +14,7 @@ import net.chriskatze.katzencraftmetals.client.renderer.FoundryMetalEffectPalett
 import net.chriskatze.katzencraftmetals.client.renderer.FoundryIngotTextures;
 import net.chriskatze.katzencraftmetals.client.renderer.FoundryFlowingTextures;
 import net.chriskatze.katzencraftmetals.client.renderer.FoundryTankSurfaceRenderType;
+import net.chriskatze.katzencraftmetals.client.renderer.FoundryTankHeatHazeRenderer;
 import net.chriskatze.katzencraftmetals.client.renderer.FoundryTankConnectedFrameModel;
 import net.chriskatze.katzencraftmetals.client.renderer.FoundryTankIntakeHatchRenderer;
 import net.chriskatze.katzencraftmetals.menu.ModMenuTypes;
@@ -71,6 +72,60 @@ public class ModClientEvents {
                     ModBlocks.STEEL_CHAIN.get(),
                     RenderType.cutout()
             );
+
+            ItemBlockRenderTypes.setRenderLayer(
+                    ModBlocks.STEEL_LADDER.get(),
+                    RenderType.cutout()
+            );
+
+            ItemBlockRenderTypes.setRenderLayer(
+                    ModBlocks.STEEL_LANTERN.get(),
+                    RenderType.cutout()
+            );
+
+            for (var block : java.util.List.of(
+                    ModBlocks.COPPER_CHAIN.get(), ModBlocks.EXPOSED_COPPER_CHAIN.get(),
+                    ModBlocks.WEATHERED_COPPER_CHAIN.get(), ModBlocks.OXIDIZED_COPPER_CHAIN.get(),
+                    ModBlocks.WAXED_COPPER_CHAIN.get(), ModBlocks.WAXED_EXPOSED_COPPER_CHAIN.get(),
+                    ModBlocks.WAXED_WEATHERED_COPPER_CHAIN.get(), ModBlocks.WAXED_OXIDIZED_COPPER_CHAIN.get(),
+                    ModBlocks.COPPER_BARS.get(), ModBlocks.EXPOSED_COPPER_BARS.get(),
+                    ModBlocks.WEATHERED_COPPER_BARS.get(), ModBlocks.OXIDIZED_COPPER_BARS.get(),
+                    ModBlocks.WAXED_COPPER_BARS.get(), ModBlocks.WAXED_EXPOSED_COPPER_BARS.get(),
+                    ModBlocks.WAXED_WEATHERED_COPPER_BARS.get(), ModBlocks.WAXED_OXIDIZED_COPPER_BARS.get(),
+                    ModBlocks.COPPER_LANTERN.get(), ModBlocks.EXPOSED_COPPER_LANTERN.get(),
+                    ModBlocks.WEATHERED_COPPER_LANTERN.get(), ModBlocks.OXIDIZED_COPPER_LANTERN.get(),
+                    ModBlocks.WAXED_COPPER_LANTERN.get(), ModBlocks.WAXED_EXPOSED_COPPER_LANTERN.get(),
+                    ModBlocks.WAXED_WEATHERED_COPPER_LANTERN.get(), ModBlocks.WAXED_OXIDIZED_COPPER_LANTERN.get(),
+                    ModBlocks.COPPER_LADDER.get(), ModBlocks.EXPOSED_COPPER_LADDER.get(),
+                    ModBlocks.WEATHERED_COPPER_LADDER.get(), ModBlocks.OXIDIZED_COPPER_LADDER.get(),
+                    ModBlocks.WAXED_COPPER_LADDER.get(), ModBlocks.WAXED_EXPOSED_COPPER_LADDER.get(),
+                    ModBlocks.WAXED_WEATHERED_COPPER_LADDER.get(), ModBlocks.WAXED_OXIDIZED_COPPER_LADDER.get(),
+                    ModBlocks.GOLD_DOOR.get(), ModBlocks.GOLD_TRAPDOOR.get(), ModBlocks.GOLD_CHAIN.get(),
+                    ModBlocks.GOLD_LANTERN.get(), ModBlocks.GOLD_LADDER.get(),
+                    ModBlocks.PLATINUM_DOOR.get(), ModBlocks.PLATINUM_TRAPDOOR.get(), ModBlocks.PLATINUM_CHAIN.get(),
+                    ModBlocks.PLATINUM_LANTERN.get(), ModBlocks.PLATINUM_LADDER.get(),
+                    ModBlocks.NETHERITE_DOOR.get(), ModBlocks.NETHERITE_TRAPDOOR.get(), ModBlocks.NETHERITE_CHAIN.get(),
+                    ModBlocks.NETHERITE_LANTERN.get(), ModBlocks.NETHERITE_LADDER.get(),
+                    ModBlocks.MYTHRIL_DOOR.get(), ModBlocks.MYTHRIL_TRAPDOOR.get(), ModBlocks.MYTHRIL_CHAIN.get(),
+                    ModBlocks.MYTHRIL_LANTERN.get(), ModBlocks.MYTHRIL_LADDER.get(),
+                    ModBlocks.BRONZE_DOOR.get(), ModBlocks.BRONZE_TRAPDOOR.get(), ModBlocks.BRONZE_CHAIN.get(),
+                    ModBlocks.BRONZE_LANTERN.get(), ModBlocks.BRONZE_LADDER.get(),
+                    ModBlocks.ADAMANTIUM_DOOR.get(), ModBlocks.ADAMANTIUM_TRAPDOOR.get(), ModBlocks.ADAMANTIUM_CHAIN.get(),
+                    ModBlocks.ADAMANTIUM_LANTERN.get(), ModBlocks.ADAMANTIUM_LADDER.get(),
+                    ModBlocks.MANDERVILLIUM_DOOR.get(), ModBlocks.MANDERVILLIUM_TRAPDOOR.get(), ModBlocks.MANDERVILLIUM_CHAIN.get(),
+                    ModBlocks.MANDERVILLIUM_LANTERN.get(), ModBlocks.MANDERVILLIUM_LADDER.get(),
+                    ModBlocks.TIN_DOOR.get(), ModBlocks.TIN_TRAPDOOR.get(), ModBlocks.TIN_CHAIN.get(),
+                    ModBlocks.TIN_LANTERN.get(), ModBlocks.TIN_LADDER.get(),
+                    ModBlocks.SILVER_DOOR.get(), ModBlocks.SILVER_TRAPDOOR.get(), ModBlocks.SILVER_CHAIN.get(),
+                    ModBlocks.SILVER_LANTERN.get(), ModBlocks.SILVER_LADDER.get(),
+                    ModBlocks.WHITEGOLD_DOOR.get(), ModBlocks.WHITEGOLD_TRAPDOOR.get(), ModBlocks.WHITEGOLD_CHAIN.get(),
+                    ModBlocks.WHITEGOLD_LANTERN.get(), ModBlocks.WHITEGOLD_LADDER.get()
+            )) {
+                ItemBlockRenderTypes.setRenderLayer(block, RenderType.cutout());
+            }
+            for (var block : net.chriskatze.katzencraftmetals.gem.ModGems.allBlocks()) {
+                ItemBlockRenderTypes.setRenderLayer(block, RenderType.cutout());
+            }
         });
     }
 
@@ -88,6 +143,7 @@ public class ModClientEvents {
         FoundryMetalBlendRenderType.registerShader(event);
         FoundryTankSurfaceRenderType.registerShader(event);
         FoundryCastingRenderType.registerShader(event);
+        FoundryTankHeatHazeRenderer.registerShader(event);
     }
 
     @SubscribeEvent

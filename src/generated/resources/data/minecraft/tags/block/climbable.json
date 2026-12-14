@@ -1,5 +1,23 @@
 {
   "values": [
-    "katzencraftmetals:steel_ladder"
+    "katzencraftmetals:steel_ladder",
+    "katzencraftmetals:copper_ladder",
+    "katzencraftmetals:exposed_copper_ladder",
+    "katzencraftmetals:weathered_copper_ladder",
+    "katzencraftmetals:oxidized_copper_ladder",
+    "katzencraftmetals:waxed_copper_ladder",
+    "katzencraftmetals:waxed_exposed_copper_ladder",
+    "katzencraftmetals:waxed_weathered_copper_ladder",
+    "katzencraftmetals:waxed_oxidized_copper_ladder",
+    "katzencraftmetals:gold_ladder",
+    "katzencraftmetals:platinum_ladder",
+    "katzencraftmetals:netherite_ladder",
+    "katzencraftmetals:mythril_ladder",
+    "katzencraftmetals:bronze_ladder",
+    "katzencraftmetals:adamantium_ladder",
+    "katzencraftmetals:mandervillium_ladder",
+    "katzencraftmetals:tin_ladder",
+    "katzencraftmetals:silver_ladder",
+    "katzencraftmetals:whitegold_ladder"
   ]
 }

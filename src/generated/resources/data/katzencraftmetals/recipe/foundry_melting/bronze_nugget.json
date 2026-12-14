@@ -1,0 +1,9 @@
+{
+  "type": "katzencraftmetals:foundry_melting",
+  "ingredient": {
+    "item": "katzencraftmetals:bronze_nugget"
+  },
+  "molten_amount": 1,
+  "molten_metal": "katzencraftmetals:bronze",
+  "processing_time": 17
+}

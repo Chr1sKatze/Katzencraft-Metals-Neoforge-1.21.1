@@ -31,7 +31,9 @@ record FoundryFaucetRenderContext(
     }
 
     static AABB tableMold(FoundryTableBlockEntity table) {
-        boolean swapped = table.getBlockState().getValue(FoundryTableBlock.FACING).getAxis() == Direction.Axis.X;
+        var state = table.getBlockState();
+        boolean swapped = state.hasProperty(FoundryTableBlock.FACING)
+                && state.getValue(FoundryTableBlock.FACING).getAxis() == Direction.Axis.X;
         var pos = table.getBlockPos();
         return new AABB(swapped ? FoundryTableBlockEntity.MOLD_MIN_Z : FoundryTableBlockEntity.MOLD_MIN_X,
                 FoundryTableBlockEntity.MOLD_BOTTOM,
@@ -46,6 +48,9 @@ record FoundryFaucetRenderContext(
             FoundryFaucetBlockEntity faucet,
             float partialTick
     ) {
+        if (faucet.getLevel() == null) {
+            return null;
+        }
         FoundryFaucetBlockEntity.BasinTarget basinTarget =
                 FoundryFaucetBlockEntity.findBasinTarget(
                         faucet.getLevel(),

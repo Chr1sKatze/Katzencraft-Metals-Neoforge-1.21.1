@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "katzencraftmetals:wild_topaz_seed"
+    },
+    {
+      "item": "katzencraftmetals:topaz_crystal_core"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "katzencraftmetals:topaz_flower_seed"
+  }
+}

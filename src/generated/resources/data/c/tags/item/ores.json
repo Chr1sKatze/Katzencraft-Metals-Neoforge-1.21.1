@@ -1,6 +1,9 @@
 {
   "values": [
     "#c:ores/platinum",
-    "#c:ores/mythril"
+    "#c:ores/mythril",
+    "#c:ores/adamantium",
+    "#c:ores/mandervillium",
+    "#c:ores/silver"
   ]
 }

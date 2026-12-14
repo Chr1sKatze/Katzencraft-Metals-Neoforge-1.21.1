@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_diamond_crystal_core": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:diamond_crystal_core"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_diamond_wild_seed": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:wild_diamond_seed"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "katzencraftmetals:diamond_flower_seed"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_diamond_wild_seed",
+      "has_diamond_crystal_core"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "katzencraftmetals:diamond_flower_seed"
+    ]
+  }
+}

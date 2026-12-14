@@ -1,6 +1,7 @@
 package net.chriskatze.katzencraftmetals.client.sound;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;
 import java.util.function.Consumer;
@@ -8,20 +9,49 @@ import java.util.function.Predicate;
 
 /** Client-only reconciliation: vessel footprints survive attached/detached ownership changes. */
 final class FoundryTankSoundTracker {
-    record Source(Set<BlockPos> cells, boolean molten) {
-        Source { cells = Set.copyOf(cells); }
+    record Source(Set<BlockPos> cells, boolean molten, float fillRatio, int tankCount) {
+        Source {
+            cells = Set.copyOf(cells);
+            fillRatio = molten ? Mth.clamp(fillRatio, 0.0F, 1.0F) : 0.0F;
+            tankCount = Math.max(1, tankCount);
+        }
+        Source(Set<BlockPos> cells, boolean molten) {
+            this(cells, molten, molten ? 1.0F : 0.0F, Math.max(1, cells.size()));
+        }
+        Source(Set<BlockPos> cells, boolean molten, float fillRatio) {
+            this(cells, molten, fillRatio, Math.max(1, cells.size()));
+        }
     }
+
     private static final class Binding {
         Set<BlockPos> cells;
+        float fillRatio;
+        int minY;
+        int maxY;
         final FoundryTankLoopSoundInstance sound;
         Binding(Source source) {
             cells = source.cells();
-            sound = new FoundryTankLoopSoundInstance(center(cells));
+            fillRatio = source.fillRatio();
+            recomputeYBounds();
+            sound = new FoundryTankLoopSoundInstance(center(cells), source.fillRatio(), source.tankCount());
         }
         void updateLayout(Source source) {
+            fillRatio = source.fillRatio();
+            sound.updateFill(source.fillRatio(), source.tankCount());
             if (cells.equals(source.cells())) return;
             cells = source.cells();
+            recomputeYBounds();
             sound.moveTo(center(cells));
+        }
+        private void recomputeYBounds() {
+            int lo = Integer.MAX_VALUE;
+            int hi = Integer.MIN_VALUE;
+            for (BlockPos pos : cells) {
+                if (pos.getY() < lo) lo = pos.getY();
+                if (pos.getY() > hi) hi = pos.getY();
+            }
+            minY = lo;
+            maxY = hi;
         }
     }
 
@@ -64,8 +94,69 @@ final class FoundryTankSoundTracker {
             boolean merged = used.stream().anyMatch(b -> !Collections.disjoint(b.cells, binding.cells));
             if (merged || binding.cells.stream().noneMatch(loadedTank)) {
                 binding.sound.cancel(); stop.accept(binding.sound); iterator.remove();
-            } else binding.sound.setMolten(false);
+            } else {
+                binding.fillRatio = 0.0F;
+                binding.sound.setMolten(false);
+            }
         }
+    }
+
+    void updateListener(Vec3 listenerPos) {
+        for (Binding binding : bindings) {
+            if (binding.sound.isStopped() || binding.fillRatio <= 0.0F || binding.cells.isEmpty()) {
+                continue;
+            }
+            binding.sound.updateEmitterPosition(closestMoltenPoint(binding, listenerPos));
+        }
+    }
+
+    private static Vec3 closestMoltenPoint(Binding binding, Vec3 listenerPos) {
+        double liquidTopY = binding.minY + Math.max(0.15D, (binding.maxY - binding.minY + 1) * (double) binding.fillRatio);
+        double bestDistSq = Double.POSITIVE_INFINITY;
+        double bestX = listenerPos.x;
+        double bestY = listenerPos.y;
+        double bestZ = listenerPos.z;
+        boolean found = false;
+
+        for (BlockPos cell : binding.cells) {
+            if (cell.getY() >= liquidTopY) continue;
+            double cellTop = Math.min(cell.getY() + 1.0D, liquidTopY);
+            double cx = Mth.clamp(listenerPos.x, cell.getX(), cell.getX() + 1.0D);
+            double cy = Mth.clamp(listenerPos.y, cell.getY(), cellTop);
+            double cz = Mth.clamp(listenerPos.z, cell.getZ(), cell.getZ() + 1.0D);
+            double dx = cx - listenerPos.x;
+            double dy = cy - listenerPos.y;
+            double dz = cz - listenerPos.z;
+            double distSq = dx * dx + dy * dy + dz * dz;
+            if (distSq < bestDistSq) {
+                bestDistSq = distSq;
+                bestX = cx;
+                bestY = cy;
+                bestZ = cz;
+                found = true;
+            }
+        }
+
+        if (found) {
+            return new Vec3(bestX, bestY, bestZ);
+        }
+
+        for (BlockPos cell : binding.cells) {
+            double cx = Mth.clamp(listenerPos.x, cell.getX(), cell.getX() + 1.0D);
+            double cy = Mth.clamp(listenerPos.y, cell.getY(), cell.getY() + 1.0D);
+            double cz = Mth.clamp(listenerPos.z, cell.getZ(), cell.getZ() + 1.0D);
+            double dx = cx - listenerPos.x;
+            double dy = cy - listenerPos.y;
+            double dz = cz - listenerPos.z;
+            double distSq = dx * dx + dy * dy + dz * dz;
+            if (distSq < bestDistSq) {
+                bestDistSq = distSq;
+                bestX = cx;
+                bestY = cy;
+                bestZ = cz;
+            }
+        }
+        return new Vec3(bestX, bestY, bestZ);
     }
 
     void clear(Consumer<FoundryTankLoopSoundInstance> stop) {

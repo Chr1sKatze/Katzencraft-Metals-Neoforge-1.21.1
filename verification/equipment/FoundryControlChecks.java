@@ -222,7 +222,7 @@ public final class FoundryControlChecks {
         check(screen.contains("extends FoundryMetalCardsScreen<FoundryControlMenu>")&&faucet.contains("extends FoundryMetalCardsScreen<FoundryFaucetOutputMenu>"),"Actual shared Faucet presentation");
         for(String contract:List.of("imageWidth = 110", "ROW_X = 8", "ROW_Y = 28", "ROW_WIDTH = 86", "ROW_HEIGHT = 19", "ROW_STRIDE = 21", "SCROLL_X = 96", "THUMB_HEIGHT = 17", "thumbGrabOffset"))check(cards.contains(contract),"Native card layout "+contract);
         for(String contract:List.of("limit=new Quantity(true);reserve=new Quantity(false)", "new FoundryQuantityEditBox", "FoundryQuantityDrawing.field", "quantity.blur()", "pending==current()", "FoundryControlQuantityInput.adjusted", "menu.flag(16)", "FoundryControlMenu.TOGETHER", "FoundryControlMenu.UNLIMITED"))check(screen.contains(contract),"Two-editor GUI contract "+contract);
-        for(String contract:List.of("menu.lever()?\"FOUNDRY LEVER\":\"FOUNDRY BUTTON\"", "Set pour amount untl deactivation", "minimum ore amount to reserve", "editor.setCentered(true)", "editor.setX(x)", "input.changed(value)"))
+        for(String contract:List.of("menu.lever()?\"FOUNDRY LEVER\":\"FOUNDRY BUTTON\"", "Set pour amount until deactivation", "minimum ore amount to reserve", "editor.setCentered(true)", "editor.setX(x)", "input.changed(value)"))
             check(screen.contains(contract),"Compact control GUI contract: "+contract);
         check(!screen.contains("Integer.parseInt")&&!screen.contains("limit_label")&&!screen.contains("reserve_label"),"No unsafe display parsing or visible numeric labels");
         check(buttonMenu.clickMenuButton(player,FoundryControlMenu.UNLIMITED)&&buttonMenu.pourRemaining()==-1,"Button menu unlimited edit");

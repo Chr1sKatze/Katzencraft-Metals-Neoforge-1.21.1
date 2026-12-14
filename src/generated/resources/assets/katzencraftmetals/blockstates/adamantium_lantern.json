@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "katzencraftmetals:block/adamantium_lantern"
+    },
+    "hanging=true": {
+      "model": "katzencraftmetals:block/adamantium_lantern_hanging"
+    }
+  }
+}

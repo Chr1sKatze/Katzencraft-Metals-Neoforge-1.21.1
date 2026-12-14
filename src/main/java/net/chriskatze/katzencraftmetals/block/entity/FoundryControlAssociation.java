@@ -15,13 +15,13 @@ final class FoundryControlAssociation {
     }
     static final View NONE=new View(Set.of(),Set.of(),Set.of());
     static View resolve(ServerLevel level,BlockPos pos,BlockState state) {
+        var acceptedAnchors=FoundryTankLeverAutoPourControl.findAcceptedTankAnchors(level,pos,state);
+        if(acceptedAnchors.isEmpty())return NONE;
         var seen=new HashSet<BlockPos>();var matches=new ArrayList<View>();
-        for(var candidate:BlockPos.betweenClosed(pos.offset(-4,-4,-4),pos.offset(4,4,4))) {
-            if(!level.hasChunkAt(candidate)||seen.contains(candidate)||!level.getBlockState(candidate).is(ModBlocks.FOUNDRY_TANK.get()))continue;
+        for(var candidate:acceptedAnchors) {
+            if(seen.contains(candidate)||!level.hasChunkAt(candidate)||!level.getBlockState(candidate).is(ModBlocks.FOUNDRY_TANK.get()))continue;
             var cells=FoundryControllerTankStructure.collectLogicalComponent(level,candidate,true);seen.addAll(cells);
             if(!FoundryTankStructureValidation.validate(cells).valid())continue;
-            var search=new FoundryTankLeverAutoPourControl.LeverSearch(cells);
-            if(!search.accepts(level,pos,state))continue;
             var metals=new HashSet<ResourceLocation>();var owner=FoundryControllerTankStructure.findControllerForTank(level,candidate,true);
             var network=owner==null?null:owner.getOwnedTankNetwork();
             if(network!=null) {
@@ -30,7 +30,10 @@ final class FoundryControlAssociation {
                 for(var metal:ModMoltenMetals.heaviestFirst())if(controller.hasDiscoveredMoltenMetal(metal.id()))metals.add(metal.id());
             } else for(var snapshot:FoundryDetachedVessels.get(level).snapshots().values())
                 if(snapshot.positions().equals(cells))metals.addAll(snapshot.contents().keySet());
-            matches.add(new View(cells,metals,search.matchedTanks(level,pos,state)));
+            var anchors=new HashSet<BlockPos>();
+            for(var anchor:acceptedAnchors)if(cells.contains(anchor))anchors.add(anchor);
+            if(anchors.isEmpty())continue;
+            matches.add(new View(cells,metals,anchors));
         }
         return matches.size()==1?matches.getFirst():NONE;
     }

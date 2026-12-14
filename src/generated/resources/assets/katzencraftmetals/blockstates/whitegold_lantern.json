@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "katzencraftmetals:block/whitegold_lantern"
+    },
+    "hanging=true": {
+      "model": "katzencraftmetals:block/whitegold_lantern_hanging"
+    }
+  }
+}

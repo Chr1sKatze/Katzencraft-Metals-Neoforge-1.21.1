@@ -51,8 +51,7 @@ public final class FoundryTankConnectedFrameModel
             new ModelProperty<>();
 
     private static final ModelProperty<Integer> INTERIOR_JOINS = new ModelProperty<>();
-    private final java.util.concurrent.ConcurrentMap<Integer, List<BakedQuad>> interiorQuads =
-            new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentMap<Integer, List<BakedQuad>> interiorQuads;
     private record MeshKey(long corrections, int joins) {}
     private final java.util.concurrent.ConcurrentMap<MeshKey, List<BakedQuad>> cutoutMeshes =
             new java.util.concurrent.ConcurrentHashMap<>();
@@ -60,16 +59,18 @@ public final class FoundryTankConnectedFrameModel
 
     private FoundryTankConnectedFrameModel(
             BakedModel originalModel,
-            EnumMap<CorrectionPart, BakedModel> correctionModels
+            EnumMap<CorrectionPart, BakedModel> correctionModels,
+            java.util.concurrent.ConcurrentMap<Integer, List<BakedQuad>> interiorQuads
     ) {
         super(originalModel);
         this.correctionModels = correctionModels;
+        this.interiorQuads = interiorQuads;
     }
 
     public static void registerAdditionalModels(
             ModelEvent.RegisterAdditional event
     ) {
-        for (CorrectionPart part : CorrectionPart.values()) {
+        for (CorrectionPart part : CorrectionPart.VALUES) {
             event.register(part.location());
         }
     }
@@ -80,7 +81,7 @@ public final class FoundryTankConnectedFrameModel
         EnumMap<CorrectionPart, BakedModel> correctionModels =
                 new EnumMap<>(CorrectionPart.class);
 
-        for (CorrectionPart part : CorrectionPart.values()) {
+        for (CorrectionPart part : CorrectionPart.VALUES) {
             BakedModel model =
                     event.getModels().get(part.location());
 
@@ -94,6 +95,9 @@ public final class FoundryTankConnectedFrameModel
 
             correctionModels.put(part, model);
         }
+
+        java.util.concurrent.ConcurrentMap<Integer, List<BakedQuad>> sharedInteriorQuads =
+                new java.util.concurrent.ConcurrentHashMap<>();
 
         for (BlockState state :
                 ModBlocks.FOUNDRY_TANK.get()
@@ -114,7 +118,8 @@ public final class FoundryTankConnectedFrameModel
                     location,
                     new FoundryTankConnectedFrameModel(
                             original,
-                            correctionModels
+                            correctionModels,
+                            sharedInteriorQuads
                     )
             );
         }
@@ -166,7 +171,7 @@ public final class FoundryTankConnectedFrameModel
         }
         ArrayList<BakedQuad> result = new ArrayList<>(base);
 
-        for (CorrectionPart part : CorrectionPart.values()) {
+        for (CorrectionPart part : CorrectionPart.VALUES) {
             if ((mask & part.bit()) == 0L) {
                 continue;
             }
@@ -960,6 +965,8 @@ public final class FoundryTankConnectedFrameModel
         CAP_DOWN_NORTH_EAST("foundry_tank_correction_cap_down_north_east"),
         CAP_DOWN_SOUTH_WEST("foundry_tank_correction_cap_down_south_west"),
         CAP_DOWN_SOUTH_EAST("foundry_tank_correction_cap_down_south_east");
+
+        static final CorrectionPart[] VALUES = values();
 
         private final ModelResourceLocation location;
         private final long bit;

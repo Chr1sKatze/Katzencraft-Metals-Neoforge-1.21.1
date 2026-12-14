@@ -19,6 +19,8 @@ public final class FoundryControlInteractionEvents {
         if(!event.getEntity().isShiftKeyDown())return;
         var block=event.getLevel().getBlockState(event.getPos()).getBlock();
         if(!(block instanceof FoundryLeverBlock)&&!(block instanceof FoundryButtonBlock))return;
+        if(event.getLevel() instanceof net.minecraft.server.level.ServerLevel server&&server.getServer()!=null
+                &&server.getWorldBorder()!=null&&!server.mayInteract(event.getEntity(),event.getPos()))return;
         // Both hands are supported. SUCCESS on the client ends its hand fallback;
         // cancellation prevents held-item use, native activation and duplicate opens.
         event.setCanceled(true);

@@ -153,5 +153,15 @@ public class DataGenerators {
                         )
                 )
         );
+
+        generator.addProvider(
+                event.includeServer(),
+                new ModDataMapProvider(output, lookupProvider)
+        );
+
+        generator.addProvider(
+                event.includeServer(),
+                new ModGlobalLootModifierProvider(output, lookupProvider)
+        );
     }
 }

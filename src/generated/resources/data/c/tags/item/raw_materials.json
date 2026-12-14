@@ -1,6 +1,9 @@
 {
   "values": [
     "#c:raw_materials/platinum",
-    "#c:raw_materials/mythril"
+    "#c:raw_materials/mythril",
+    "#c:raw_materials/adamantium",
+    "#c:raw_materials/mandervillium",
+    "#c:raw_materials/silver"
   ]
 }

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "katzencraftmetals:wild_tourmaline_seed"
+    },
+    {
+      "item": "katzencraftmetals:tourmaline_crystal_core"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "katzencraftmetals:tourmaline_flower_seed"
+  }
+}

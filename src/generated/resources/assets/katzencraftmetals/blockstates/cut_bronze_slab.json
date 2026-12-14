@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "katzencraftmetals:block/cut_bronze_slab"
+    },
+    "type=double": {
+      "model": "katzencraftmetals:block/cut_bronze_block"
+    },
+    "type=top": {
+      "model": "katzencraftmetals:block/cut_bronze_slab_top"
+    }
+  }
+}

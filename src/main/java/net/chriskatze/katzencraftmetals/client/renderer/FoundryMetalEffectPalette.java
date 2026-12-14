@@ -8,36 +8,56 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 
+import javax.annotation.Nullable;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
 /** Client-only, resource-pack-aware base colors; effect alpha/intensity stay at their call sites. */
-public final class FoundryMetalEffectPalette extends SimplePreparableReloadListener<Map<ResourceLocation, Integer>> {
+public final class FoundryMetalEffectPalette extends SimplePreparableReloadListener<FoundryMetalEffectPalette.PaletteData> {
+    static final int EMPTY_FURNACE_HAZE = 0xF0A868;
+
+    static record PaletteData(Map<ResourceLocation, Integer> rimColors, Map<ResourceLocation, Integer> hazeColors) {}
     private static final ResourceLocation IRON = ResourceLocation.parse("minecraft:iron");
     private static final ResourceLocation STEEL = ResourceLocation.parse("katzencraftmetals:steel");
+    private static final ResourceLocation WHITEGOLD = ResourceLocation.parse("katzencraftmetals:whitegold");
+    private static final ResourceLocation MANDERVILLIUM = ResourceLocation.parse("katzencraftmetals:mandervillium");
+    private static final ResourceLocation BRONZE = ResourceLocation.parse("katzencraftmetals:bronze");
     private static final Map<ResourceLocation, Integer> CURATED = Map.of(
             STEEL, 0xF28E58,
             IRON, 0xFFD080,
             ResourceLocation.parse("minecraft:copper"), 0xFFE3BC,
             ResourceLocation.parse("minecraft:gold"), 0xFFF0CC,
             ResourceLocation.parse("katzencraftmetals:mythril"), 0xFFE9D0,
-            ResourceLocation.parse("katzencraftmetals:platinum"), 0xFFE5D3
+            ResourceLocation.parse("katzencraftmetals:platinum"), 0xFFE5D3,
+            WHITEGOLD, 0xFFFFFF,
+            MANDERVILLIUM, 0xFFFFFF,
+            BRONZE, 0xB56D28
     );
     private static volatile Map<ResourceLocation, Integer> automatic = Map.of();
+    private static volatile Map<ResourceLocation, Integer> hazeColors = Map.of();
 
     static int baseTint(ResourceLocation metal) {
         Integer override = CURATED.get(metal);
         return override != null ? override : automatic.getOrDefault(metal, MoltenTextureColor.FALLBACK);
     }
 
+    static int hazeTint(@Nullable ResourceLocation metal) {
+        if (metal == null) {
+            return EMPTY_FURNACE_HAZE;
+        }
+        Integer derived = hazeColors.get(metal);
+        return derived != null ? derived : baseTint(metal);
+    }
+
     static float rimMaxAlpha(ResourceLocation metal) {
-        return CURATED.containsKey(metal) && !metal.equals(STEEL) && !metal.equals(IRON) ? .30f
+        if (metal.equals(WHITEGOLD) || metal.equals(MANDERVILLIUM)) return .45f;
+        return CURATED.containsKey(metal) && !metal.equals(STEEL) && !metal.equals(IRON) && !metal.equals(BRONZE) ? .30f
                 : FoundryTankRenderConstants.CONTACT_RIM_MAX_ALPHA;
     }
 
     @Override
-    protected Map<ResourceLocation, Integer> prepare(ResourceManager resources, ProfilerFiller profiler) {
+    protected PaletteData prepare(ResourceManager resources, ProfilerFiller profiler) {
         Map<ResourceLocation, MoltenTextureColor.Profile> profiles = new HashMap<>();
         Map<ResourceLocation, ResourceLocation> textureByMetal = new HashMap<>();
         for (var metal : ModMoltenMetals.values()) {
@@ -46,7 +66,10 @@ public final class FoundryMetalEffectPalette extends SimplePreparableReloadListe
                 profiles.put(metal.animatedTexture(), readProfile(resources, metal.animatedTexture()));
             }
         }
-        return derivePalette(profiles, textureByMetal);
+        Map<ResourceLocation, Integer> rim = derivePalette(profiles, textureByMetal);
+        Map<ResourceLocation, Integer> haze = new HashMap<>();
+        textureByMetal.forEach((metal, texture) -> haze.put(metal, MoltenTextureColor.deriveHaze(profiles.get(texture))));
+        return new PaletteData(rim, Map.copyOf(haze));
     }
 
     static Map<ResourceLocation, Integer> derivePalette(
@@ -79,9 +102,10 @@ public final class FoundryMetalEffectPalette extends SimplePreparableReloadListe
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, Integer> colors, ResourceManager resources, ProfilerFiller profiler) {
-        // Publish one immutable snapshot; removed/replaced resources cannot leave stale entries.
-        automatic = Map.copyOf(colors);
+    protected void apply(PaletteData data, ResourceManager resources, ProfilerFiller profiler) {
+        // Publish immutable snapshots; removed/replaced resources cannot leave stale entries.
+        automatic = data.rimColors();
+        hazeColors = data.hazeColors();
     }
 
 }

@@ -390,14 +390,10 @@ public class FoundryFaucetBlock extends BaseEntityBlock {
             BlockState state,
             BlockEntityType<T> blockEntityType
     ) {
-        if (level.isClientSide()) {
-            return null;
-        }
-
         return createTickerHelper(
                 blockEntityType,
                 ModBlockEntities.FOUNDRY_FAUCET.get(),
-                FoundryFaucetBlockEntity::serverTick
+                level.isClientSide() ? FoundryFaucetBlockEntity::clientTick : FoundryFaucetBlockEntity::serverTick
         );
     }
 

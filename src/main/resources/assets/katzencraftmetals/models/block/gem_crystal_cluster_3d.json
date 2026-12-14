@@ -1,0 +1,106 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#crystal"
+  },
+  "display": {
+    "gui": {
+      "rotation": [30, 45, 0],
+      "translation": [0, 1.5, 0],
+      "scale": [0.95, 0.95, 0.95]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.75, 0.75, 0.75]
+    },
+    "thirdperson_righthand": {
+      "rotation": [75, 45, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 45, 0],
+      "translation": [0, 2.5, 0],
+      "scale": [0.5, 0.5, 0.5]
+    }
+  },
+  "elements": [
+    {
+      "name": "shard_main",
+      "from": [5.8, 0, 5.8],
+      "to": [10.2, 12.2, 10.2],
+      "rotation": {"origin": [8, 0, 8], "axis": "y", "angle": 22.5},
+      "faces": {
+        "north": {"uv": [3, 1, 13, 15], "texture": "#crystal"},
+        "south": {"uv": [3, 1, 13, 15], "texture": "#crystal"},
+        "east":  {"uv": [3, 1, 13, 15], "texture": "#crystal"},
+        "west":  {"uv": [3, 1, 13, 15], "texture": "#crystal"},
+        "up":    {"uv": [4, 0, 12, 4],  "texture": "#crystal"},
+        "down":  {"uv": [4, 10, 12, 16],"texture": "#crystal", "cullface": "down"}
+      }
+    },
+    {
+      "name": "shard_tilt_east",
+      "from": [8.4, 0, 5.8],
+      "to": [11.6, 8.2, 9.0],
+      "rotation": {"origin": [8.4, 0, 7.4], "axis": "z", "angle": -45},
+      "faces": {
+        "north": {"uv": [4, 3, 12, 15], "texture": "#crystal"},
+        "south": {"uv": [4, 3, 12, 15], "texture": "#crystal"},
+        "east":  {"uv": [4, 3, 12, 15], "texture": "#crystal"},
+        "west":  {"uv": [4, 3, 12, 15], "texture": "#crystal"},
+        "up":    {"uv": [5, 0, 11, 4],  "texture": "#crystal"},
+        "down":  {"uv": [5, 11, 11, 16],"texture": "#crystal"}
+      }
+    },
+    {
+      "name": "shard_tilt_west",
+      "from": [4.2, 0, 6.8],
+      "to": [7.2, 7.8, 9.8],
+      "rotation": {"origin": [7.2, 0, 8.3], "axis": "z", "angle": 45},
+      "faces": {
+        "north": {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "south": {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "east":  {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "west":  {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "up":    {"uv": [5, 0, 11, 4],  "texture": "#crystal"},
+        "down":  {"uv": [5, 11, 11, 16],"texture": "#crystal"}
+      }
+    },
+    {
+      "name": "shard_tilt_south",
+      "from": [6.4, 0, 8.4],
+      "to": [9.6, 8.0, 11.6],
+      "rotation": {"origin": [8, 0, 8.4], "axis": "x", "angle": 22.5},
+      "faces": {
+        "north": {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "south": {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "east":  {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "west":  {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "up":    {"uv": [5, 0, 11, 4],  "texture": "#crystal"},
+        "down":  {"uv": [5, 11, 11, 16],"texture": "#crystal"}
+      }
+    },
+    {
+      "name": "shard_tilt_north",
+      "from": [6.4, 0, 4.4],
+      "to": [9.2, 7.0, 7.2],
+      "rotation": {"origin": [7.8, 0, 7.2], "axis": "x", "angle": -22.5},
+      "faces": {
+        "north": {"uv": [4, 5, 12, 15], "texture": "#crystal"},
+        "south": {"uv": [4, 5, 12, 15], "texture": "#crystal"},
+        "east":  {"uv": [4, 5, 12, 15], "texture": "#crystal"},
+        "west":  {"uv": [4, 5, 12, 15], "texture": "#crystal"},
+        "up":    {"uv": [5, 0, 11, 4],  "texture": "#crystal"},
+        "down":  {"uv": [5, 11, 11, 16],"texture": "#crystal"}
+      }
+    }
+  ]
+}

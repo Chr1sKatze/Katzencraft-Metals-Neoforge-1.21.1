@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_onyx_crystal_core": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:onyx_crystal_core"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_onyx_wild_seed": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:wild_onyx_seed"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "katzencraftmetals:onyx_flower_seed"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_onyx_wild_seed",
+      "has_onyx_crystal_core"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "katzencraftmetals:onyx_flower_seed"
+    ]
+  }
+}

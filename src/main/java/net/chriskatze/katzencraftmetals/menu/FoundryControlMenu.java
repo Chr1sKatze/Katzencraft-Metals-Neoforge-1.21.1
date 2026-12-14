@@ -6,6 +6,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.*;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import java.util.*;
 
 /** Uses vanilla container-button packets and data slots, as Faucet Lock does. Stable catalog IDs avoid stale-card edits. */
@@ -13,20 +14,21 @@ public final class FoundryControlMenu extends AbstractContainerMenu {
     public static final int FULL=100, COMPLETE=101, AUTO_OFF=102, TOGETHER=103, UNLIMITED=104, RESERVE_BASE=1000, LIMIT_BASE=3000;
     public static final int DATA_FIELDS=8;
     private static final int METALS=DATA_FIELDS, COUNT=METALS+ModMoltenMetals.values().size();
+    @Nullable
     private final FoundryControlBlockEntity control;
     private final ContainerData data;
     public FoundryControlMenu(int id,Inventory inventory,FriendlyByteBuf buffer) {
-        this(id,inventory,getBlockEntity(inventory,buffer),new SimpleContainerData(COUNT));
+        this(id,inventory,consumeBlockPos(buffer),new SimpleContainerData(COUNT));
     }
-    private static FoundryControlBlockEntity getBlockEntity(Inventory inventory,FriendlyByteBuf buffer) {
-        var pos=buffer.readBlockPos();
-        if(inventory.player.level().getBlockEntity(pos) instanceof FoundryControlBlockEntity control)return control;
-        throw new IllegalStateException("FoundryControlBlockEntity missing at "+pos);
+    @Nullable
+    private static FoundryControlBlockEntity consumeBlockPos(FriendlyByteBuf buffer) {
+        buffer.readBlockPos();
+        return null;
     }
     public FoundryControlMenu(int id,Inventory inventory,FoundryControlBlockEntity control) {
         this(id,inventory,control,serverData(control));
     }
-    private FoundryControlMenu(int id,Inventory inventory,FoundryControlBlockEntity control,ContainerData data) {
+    private FoundryControlMenu(int id,Inventory inventory,@Nullable FoundryControlBlockEntity control,ContainerData data) {
         super(ModMenuTypes.FOUNDRY_CONTROL_MENU.get(),id);this.control=control;this.data=data;checkContainerDataCount(data,COUNT);addDataSlots(data);
     }
     public static int choiceId(String choice) {
@@ -53,7 +55,7 @@ public final class FoundryControlMenu extends AbstractContainerMenu {
             }
         };
     }
-    @Override public void broadcastChanges(){control.refresh();super.broadcastChanges();}
+    @Override public void broadcastChanges(){if(control!=null)control.refresh();super.broadcastChanges();}
     public int limitEditRevision(){return data.get(7);}
     public int pourRemaining(){return data.get(6)-1;}
     public boolean lever(){return data.get(4)!=0;}
@@ -84,7 +86,7 @@ public final class FoundryControlMenu extends AbstractContainerMenu {
         return list;
     }
     @Override public boolean clickMenuButton(Player player,int id) {
-        if(!stillValid(player)||player.level().isClientSide)return false;
+        if(control==null||!stillValid(player)||player.level().isClientSide)return false;
         if(id>=0&&id<ModMoltenMetals.values().size()+2)return control.select(choice(id));
         control.refresh();
         var s=control.settings();
@@ -101,7 +103,7 @@ public final class FoundryControlMenu extends AbstractContainerMenu {
         return true;
     }
     @Override public boolean stillValid(Player player) {
-        return !player.isSpectator()&&!control.isRemoved()&&player.level()==control.getLevel()
+        return !player.isSpectator()&&control!=null&&!control.isRemoved()&&player.level()==control.getLevel()
                 &&player.distanceToSqr(control.getBlockPos().getX()+.5,control.getBlockPos().getY()+.5,control.getBlockPos().getZ()+.5)<=64
                 &&player.level().getBlockEntity(control.getBlockPos())==control;
     }

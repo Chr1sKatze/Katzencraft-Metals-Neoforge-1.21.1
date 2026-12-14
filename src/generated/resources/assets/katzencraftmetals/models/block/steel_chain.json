@@ -1,5 +1,6 @@
 {
   "parent": "minecraft:block/chain",
+  "render_type": "minecraft:cutout",
   "textures": {
     "all": "katzencraftmetals:block/steel_chain"
   }

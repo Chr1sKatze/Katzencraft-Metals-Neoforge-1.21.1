@@ -5,18 +5,16 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeSet;
 
 /** Routes existing junction extension geometry once, using frame or liquid material. */
 final class FoundryTankJunctionMaterial implements VertexConsumer {
-    private final VertexConsumer liquid;
-    private final List<Face> frame;
-    private final boolean bottomBand, topBand, undersideReturn;
-    private final int cornerReturns, lowerSteps, upperSteps;
-    private final Footprint below, above;
+    private VertexConsumer liquid;
+    private List<Face> frame;
+    private boolean bottomBand, topBand, undersideReturn;
+    private int cornerReturns, lowerSteps, upperSteps;
+    private Footprint below, above;
 
     private record Footprint(float minX, float maxX, float minZ, float maxZ) {
         static Footprint at(BlockPos pos, Map<BlockPos, ?> cells) {
@@ -36,8 +34,11 @@ final class FoundryTankJunctionMaterial implements VertexConsumer {
         float min(boolean alongX) { return alongX ? minX : minZ; }
         float max(boolean alongX) { return alongX ? maxX : maxZ; }
     }
-    private final int frameLight;
-    private final Vertex[] vertices = new Vertex[4];
+    private int frameLight;
+    private final Vertex[] vertices = {new Vertex(), new Vertex(), new Vertex(), new Vertex()};
+    private final Vector3f scratchWorld = new Vector3f();
+    private final float[] yCuts = new float[4];
+    private final float[] sideCuts = new float[4];
     private int count;
 
     record Face(Vertex[] vertices, boolean bottom, int light) {}
@@ -136,15 +137,42 @@ final class FoundryTankJunctionMaterial implements VertexConsumer {
         while (cells.containsKey(start.relative(direction, length + 1))) length++;
         return length;
     }
+    FoundryTankJunctionMaterial() {
+    }
+
     private FoundryTankJunctionMaterial(VertexConsumer liquid,List<Face> frame,int light,boolean bottom,boolean top,boolean underside,int corners,int lower,int upper,
                                        Footprint below,Footprint above) {
         this.liquid=liquid;this.frame=frame;this.frameLight=light;bottomBand=bottom;topBand=top;undersideReturn=underside;
         this.below=below;this.above=above;cornerReturns=corners;lowerSteps=lower;upperSteps=upper;
     }
+
+    VertexConsumer reuse(VertexConsumer liquid, List<Face> frame, Route route,
+                         net.minecraft.world.level.Level level, BlockPos pos) {
+        if (route == null) return liquid;
+        this.liquid = liquid;
+        this.frame = frame;
+        this.frameLight = net.minecraft.client.renderer.LevelRenderer.getLightColor(level, pos);
+        this.bottomBand = route.bottom();
+        this.topBand = route.top();
+        this.undersideReturn = route.underside();
+        this.cornerReturns = route.corners();
+        this.lowerSteps = route.lowerSteps();
+        this.upperSteps = route.upperSteps();
+        this.below = route.below();
+        this.above = route.above();
+        this.count = 0;
+        return this;
+    }
+
     private Vertex current(){return vertices[count-1];}
-    @Override public VertexConsumer addVertex(float x,float y,float z){Vertex v=new Vertex();v.x=v.wx=x;v.y=v.wy=y;v.z=v.wz=z;vertices[count++]=v;return this;}
+    @Override public VertexConsumer addVertex(float x,float y,float z){
+        Vertex v=vertices[count++];
+        v.x=v.wx=x;v.y=v.wy=y;v.z=v.wz=z;
+        v.u=v.v=0;v.nx=v.ny=v.nz=0;v.r=v.g=v.b=v.a=0;v.o1=v.o2=v.l1=v.l2=0;
+        return this;
+    }
     @Override public VertexConsumer addVertex(Matrix4f pose,float x,float y,float z){
-        addVertex(x,y,z);Vector3f world=new Vector3f(x,y,z).mulPosition(pose);current().wx=world.x;current().wy=world.y;current().wz=world.z;return this;
+        addVertex(x,y,z);scratchWorld.set(x,y,z).mulPosition(pose);current().wx=scratchWorld.x;current().wy=scratchWorld.y;current().wz=scratchWorld.z;return this;
     }
     @Override public VertexConsumer setColor(int r,int g,int b,int a){Vertex v=current();v.r=r;v.g=g;v.b=b;v.a=a;return this;}
     @Override public VertexConsumer setUv(float u,float v){current().u=u;current().v=v;return this;}
@@ -163,16 +191,21 @@ final class FoundryTankJunctionMaterial implements VertexConsumer {
         if (isSharedReturn(min,max)) { frame.add(new Face(copy(),false,frameLight)); return; }
         // Only the extension beyond an ordinary floor/ceiling inset is classified.
         float inset=FoundryTankRenderConstants.LIQUID_INSET;
-        TreeSet<Float> cuts=new TreeSet<>();cuts.add(min);cuts.add(max);
-        if(bottomBand&&min<inset&&inset<max)cuts.add(inset);
-        if(topBand&&min<1-inset&&1-inset<max)cuts.add(1-inset);
-        Float previous=null;
-        for(float end:cuts){if(previous!=null&&end>previous){
-            float middle=(previous+end)*.5f;Vertex[] piece=slice(previous,end,min,max);
+        int cutCount = 0;
+        cutCount = insertSortedUnique(yCuts, cutCount, min);
+        cutCount = insertSortedUnique(yCuts, cutCount, max);
+        if(bottomBand&&min<inset&&inset<max)cutCount = insertSortedUnique(yCuts, cutCount, inset);
+        if(topBand&&min<1-inset&&1-inset<max)cutCount = insertSortedUnique(yCuts, cutCount, 1-inset);
+        for(int i=1;i<cutCount;i++){
+            float previous=yCuts[i-1], end=yCuts[i];
+            if(end<=previous)continue;
+            float middle=(previous+end)*.5f;
+            boolean wholeSlice=previous==min&&end==max;
+            Vertex[] piece=wholeSlice?vertices:slice(previous,end,min,max);
             if(bottomBand&&middle<inset) routeSideBand(piece,below);
             else if(topBand&&middle>1-inset) routeSideBand(piece,above);
             else emit(liquid,piece);
-        }previous=end;}
+        }
     }
     /** Match the actual corner/height-return quads emitted by renderLayerSide, not a generic seam. */
     private boolean isSharedReturn(float minY,float maxY) {
@@ -200,18 +233,27 @@ final class FoundryTankJunctionMaterial implements VertexConsumer {
     private void routeSideBand(Vertex[] piece, Footprint adjoining) {
         Vertex first=piece[0];
         if(!adjoining.samePlane(first)) {
-            frame.add(new Face(piece,false,frameLight));
+            frame.add(new Face(piece==vertices?copy():piece,false,frameLight));
             return;
         }
         boolean alongX=Math.abs(first.nz)>.5f;
         float min=Float.POSITIVE_INFINITY,max=Float.NEGATIVE_INFINITY;
         for(Vertex v:piece){float coordinate=alongX?v.x:v.z;min=Math.min(min,coordinate);max=Math.max(max,coordinate);}
-        TreeSet<Float> cuts=new TreeSet<>();cuts.add(min);cuts.add(max);
+        int cutCount = 0;
+        cutCount = insertSortedUnique(sideCuts, cutCount, min);
+        cutCount = insertSortedUnique(sideCuts, cutCount, max);
         float coveredMin=adjoining.min(alongX),coveredMax=adjoining.max(alongX);
-        if(min<coveredMin&&coveredMin<max)cuts.add(coveredMin);
-        if(min<coveredMax&&coveredMax<max)cuts.add(coveredMax);
-        Float previous=null;
-        for(float end:cuts){if(previous!=null&&end>previous){
+        if(min<coveredMin&&coveredMin<max)cutCount = insertSortedUnique(sideCuts, cutCount, coveredMin);
+        if(min<coveredMax&&coveredMax<max)cutCount = insertSortedUnique(sideCuts, cutCount, coveredMax);
+        if(cutCount==2&&sideCuts[1]>sideCuts[0]){
+            float middle=(sideCuts[0]+sideCuts[1])*.5f;
+            if(middle<coveredMin||middle>coveredMax)frame.add(new Face(piece==vertices?copy():piece,false,frameLight));
+            else emit(liquid,piece);
+            return;
+        }
+        for(int k=1;k<cutCount;k++){
+            float previous=sideCuts[k-1], end=sideCuts[k];
+            if(end<=previous)continue;
             Vertex[] strip=new Vertex[4];
             for(int i=0;i<4;i++){
                 Vertex v=piece[i],other=null;
@@ -228,7 +270,15 @@ final class FoundryTankJunctionMaterial implements VertexConsumer {
             float middle=(previous+end)*.5f;
             if(middle<coveredMin||middle>coveredMax)frame.add(new Face(strip,false,frameLight));
             else emit(liquid,strip);
-        }previous=end;}
+        }
+    }
+    private static int insertSortedUnique(float[] arr, int len, float value) {
+        int i = 0;
+        while (i < len && arr[i] < value) i++;
+        if (i < len && Float.compare(arr[i], value) == 0) return len;
+        for (int j = len; j > i; j--) arr[j] = arr[j - 1];
+        arr[i] = value;
+        return len + 1;
     }
     private Vertex[] copy(){Vertex[] result=new Vertex[4];for(int i=0;i<4;i++)result[i]=vertices[i].copy();return result;}
     private Vertex[] slice(float min,float max,float oldMin,float oldMax){

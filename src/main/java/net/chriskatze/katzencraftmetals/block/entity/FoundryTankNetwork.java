@@ -72,6 +72,27 @@ public final class FoundryTankNetwork {
     }
 
     @Nullable
+    public static FoundryTankNetwork findLoaded(
+            Level level,
+            BlockPos tankPos
+    ) {
+        if (level == null || tankPos == null || !level.hasChunkAt(tankPos)) {
+            return null;
+        }
+
+        FoundryControllerBlockEntity controller =
+                FoundryControllerTankStructure.findControllerForTank(
+                        level,
+                        tankPos,
+                        true
+                );
+
+        return controller != null
+                ? controller.getOwnedTankNetwork()
+                : null;
+    }
+
+    @Nullable
     public static FoundryTankNetwork claimLargestUnassignedLayoutForController(
             Level level,
             FoundryControllerBlockEntity controller
@@ -278,6 +299,7 @@ public final class FoundryTankNetwork {
         for (BlockPos tankPos : tankSubset) {
             for (Direction direction : FoundryFaucetBlock.FACING.getPossibleValues()) {
                 BlockPos faucetPos = tankPos.relative(direction);
+                if (!level.hasChunkAt(faucetPos)) continue;
                 BlockState faucetState = level.getBlockState(faucetPos);
 
                 if (

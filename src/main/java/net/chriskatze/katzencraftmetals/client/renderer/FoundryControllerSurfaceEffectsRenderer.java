@@ -81,8 +81,14 @@ final class FoundryControllerSurfaceEffectsRenderer {
     private static final float FULL_TANK_HOT_SPOT_SEPARATION =
             0.004f * (1.0f / 16.0f);
 
+    private static final RenderType HOT_SPOT_RENDER_TYPE =
+            RenderType.entityTranslucent(SURFACE_HOT_SPOT_TEXTURE);
+
     private final Map<Object, SmokeTickState> smokeTickStates =
             new WeakHashMap<>();
+    private final BlockPos.MutableBlockPos scratchCursor = new BlockPos.MutableBlockPos();
+    private final BlockPos.MutableBlockPos scratchAboveCursor = new BlockPos.MutableBlockPos();
+    private final BlockPos.MutableBlockPos scratchNeighborCursor = new BlockPos.MutableBlockPos();
 
     void renderAndSpawn(
             Object identity, Level sourceLevel, BlockPos origin,
@@ -151,7 +157,7 @@ final class FoundryControllerSurfaceEffectsRenderer {
      *   - scale their density to the whole connected horizontal surface rather
      *     than multiplying blindly with Tank count.
      */
-    private static void renderHotSpots(
+    private void renderHotSpots(
             BlockPos tankPos,
             int horizontalSurfaceCells,
             MoltenMetalDefinition definition,
@@ -275,12 +281,7 @@ final class FoundryControllerSurfaceEffectsRenderer {
                         )
                 );
 
-        VertexConsumer consumer =
-                bufferSource.getBuffer(
-                        RenderType.entityTranslucent(
-                                SURFACE_HOT_SPOT_TEXTURE
-                        )
-                );
+        VertexConsumer consumer = null;
 
         long metalSalt =
                 definition.id().hashCode();
@@ -556,6 +557,10 @@ final class FoundryControllerSurfaceEffectsRenderer {
                 continue;
             }
 
+            if (consumer == null) {
+                consumer = bufferSource.getBuffer(HOT_SPOT_RENDER_TYPE);
+            }
+
             renderHotSpotAcrossCells(
                     consumer,
                     pose,
@@ -578,7 +583,7 @@ final class FoundryControllerSurfaceEffectsRenderer {
         }
     }
 
-    private static void renderHotSpotAcrossCells(
+    private void renderHotSpotAcrossCells(
             VertexConsumer consumer, PoseStack.Pose pose, BlockPos origin,
             Map<BlockPos, List<FoundryTankRenderedMetalLayer>> renderedLayers, ResourceLocation metal,
             float surfaceY, float minX, float maxX, float y, float minZ, float maxZ,
@@ -590,8 +595,8 @@ final class FoundryControllerSurfaceEffectsRenderer {
         int minDZ = Mth.floor(minZ), maxDZ = Mth.floor(maxZ);
         int columns = maxDX - minDX + 1, rows = maxDZ - minDZ + 1;
         long eligible = 0;
-        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        BlockPos.MutableBlockPos aboveCursor = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos cursor = scratchCursor;
+        BlockPos.MutableBlockPos aboveCursor = scratchAboveCursor;
         for (int dx = minDX; dx <= maxDX; dx++) {
             for (int dz = minDZ; dz <= maxDZ; dz++) {
                 cursor.set(origin.getX() + dx, origin.getY(), origin.getZ() + dz);
@@ -624,7 +629,7 @@ final class FoundryControllerSurfaceEffectsRenderer {
         } while (connected != previous);
         // Use only the Controller's existing cached geometry; no network scans.
         int tint = FoundryMetalEffectPalette.baseTint(metal);
-        BlockPos.MutableBlockPos neighborCursor = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos neighborCursor = scratchNeighborCursor;
         for (int dx = minDX; dx <= maxDX; dx++) {
             for (int dz = minDZ; dz <= maxDZ; dz++) {
                 if ((connected & (1L << ((dx - minDX) * rows + dz - minDZ))) == 0) continue;

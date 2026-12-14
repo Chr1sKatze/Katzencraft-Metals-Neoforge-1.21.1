@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "katzencraftmetals:block/cut_whitegold_slab"
+    },
+    "type=double": {
+      "model": "katzencraftmetals:block/cut_whitegold_block"
+    },
+    "type=top": {
+      "model": "katzencraftmetals:block/cut_whitegold_slab_top"
+    }
+  }
+}

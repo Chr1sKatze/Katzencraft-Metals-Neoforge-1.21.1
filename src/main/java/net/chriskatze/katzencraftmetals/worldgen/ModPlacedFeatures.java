@@ -23,6 +23,7 @@ public class ModPlacedFeatures {
                 context.lookup(Registries.CONFIGURED_FEATURE);
 
         ModOreGeneration.placed(context);
+        ModGemWorldgen.placed(context);
 
         register(context, EXTRA_MONSTER_ROOM_PLACED,
                 configuredFeatures.getOrThrow(ModConfiguredFeatures.EXTRA_MONSTER_ROOM),

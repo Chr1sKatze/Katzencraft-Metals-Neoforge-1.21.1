@@ -2,6 +2,12 @@
   "values": [
     "#c:ingots/steel",
     "#c:ingots/mythril",
-    "#c:ingots/platinum"
+    "#c:ingots/platinum",
+    "#c:ingots/bronze",
+    "#c:ingots/adamantium",
+    "#c:ingots/mandervillium",
+    "#c:ingots/tin",
+    "#c:ingots/silver",
+    "#c:ingots/whitegold"
   ]
 }

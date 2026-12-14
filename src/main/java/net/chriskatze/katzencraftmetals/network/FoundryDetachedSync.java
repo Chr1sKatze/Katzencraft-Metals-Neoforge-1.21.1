@@ -22,11 +22,18 @@ public final class FoundryDetachedSync {
     }
     @SubscribeEvent public static void sent(ChunkWatchEvent.Sent event) {
         var level=event.getLevel();var data=FoundryDetachedVessels.get(level);
-        PacketDistributor.sendToPlayer(event.getPlayer(),payload(level,data,event.getPos().toLong()));
+        if(data.snapshots().isEmpty())return;
+        long chunk=event.getPos().toLong();
+        var vessels=inChunk(data,chunk);
+        if(vessels.isEmpty())return;
+        PacketDistributor.sendToPlayer(event.getPlayer(),new FoundryDetachedPayload(level.dimension().location(),chunk,data.visualRevision(),false,vessels));
     }
     @SubscribeEvent public static void unwatch(ChunkWatchEvent.UnWatch event) {
         var level=event.getLevel();var data=FoundryDetachedVessels.get(level);
-        PacketDistributor.sendToPlayer(event.getPlayer(),new FoundryDetachedPayload(level.dimension().location(),event.getPos().toLong(),data.visualRevision(),true,Map.of()));
+        if(data.snapshots().isEmpty())return;
+        long chunk=event.getPos().toLong();
+        if(inChunk(data,chunk).isEmpty())return;
+        PacketDistributor.sendToPlayer(event.getPlayer(),new FoundryDetachedPayload(level.dimension().location(),chunk,data.visualRevision(),true,Map.of()));
     }
     /** Block state + complete active BE data arrive before the detached visual is retired.
      * sendBlockUpdated alone is batched by chunk ticks and can otherwise leave a visible gap. */

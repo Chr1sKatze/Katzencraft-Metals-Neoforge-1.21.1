@@ -1,0 +1,7 @@
+{
+  "parent": "katzencraftmetals:block/gem_crystal_spear_3d",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "crystal": "katzencraftmetals:block/aquamarine_crystal"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "katzencraftmetals:block/mandervillium_lantern"
+    },
+    "hanging=true": {
+      "model": "katzencraftmetals:block/mandervillium_lantern_hanging"
+    }
+  }
+}

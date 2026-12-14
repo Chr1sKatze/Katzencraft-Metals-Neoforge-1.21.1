@@ -62,9 +62,13 @@ Milestones are ordered P0 -> P5 so foundational correctness, persistence, and bu
 - **Scope**: Split cross-block metal interface bands at `Y = 1.0` across lower and upper cells (`[1 - bandHalfExtent, 1]` and `[0, bandHalfExtent]`) so texture UVs never bleed past `[frameMinV, frameMaxV]`; grouped `FoundryControllerTankLiquidRenderer` vertex emission by pass (`Depth`, `Surface`, `Interface`, `JunctionFrame`, `SurfaceEffects`) and metal/pair via `LayerCache` batches; cached `FoundryControllerBlockEntityRenderer.getRenderBoundingBox` per network snapshot; changed `FoundryFaucetBlockEntityRenderer.shouldRenderOffScreen` to `false` and fixed `DOWN` Faucet bounds; switched `FoundryControllerLiquidSmoother` to primitive arrays + settled map caching; passed cached `surfaceCellCounts` & used `MutableBlockPos` in `FoundryControllerSurfaceEffectsRenderer`; added 64-bit `CorrectionPart` guard in `FoundryTankConnectedFrameModel`.
 - **Validation**: Verified via `FoundryHorizontalSeamChecks`, `FoundrySideAllocationChecks`, `FoundryRenderCacheChecks`, and `FoundryIntegrityChecks` (`build` + headless `runData`). Live in-game FPS/visual confirmation required.
 
-### P3.2 — UI Polish & Control Artwork *(COMPLETED — JEI Follow-Up Pending)*
+### P3.2 — UI Polish & Control Artwork *(COMPLETED)*
 - **Scope**: Fixed `FoundryControllerScreen` `E`-key (`keyInventory`) focus trap while editing `alloyQuantityBox`; upgraded `foundry_lever.png` and `foundry_button.png` to match the forged-iron + basalt-slate palette of `foundry_controller` / `foundry_table`, added custom button models (`custom_foundry_button*`), and rewired `ModBlockStateProvider` with `.uvLock(false)`.
-- **Remaining in P3.3 (Next)**: Integrate optional **JEI** recipe categories for Foundry Melting, Recycling, and Alloying; await user-authored Copper tool/armor sprites, 8 `foundry_control_*` toggle icons, and per-metal Table ingot textures (keeping `foundry_table_ingot_base.png` fallback).
+- **Future Art Follow-Up (User Assets)**: Await user-authored Copper tool/armor sprites, 8 `foundry_control_*` toggle icons, and per-metal Table ingot textures (keeping `foundry_table_ingot_base.png` fallback).
+
+### P3.3 — Optional JEI Recipe Viewer Integration *(COMPLETED)*
+- **Scope**: Added optional JEI (`19.21.0.247`, `compileOnly` + `localRuntime`, isolated inside `compat/jei/`) with animated `MoltenMetalStack` ingredient rendering, density & ore-equivalent tooltips, 5 custom JEI categories (**Foundry Melting**, **Foundry Recycling**, **Foundry Alloying**, **Foundry Casting** [Table ingots & Basin blocks], **Foundry Fuels**), Controller/Tank/Table/Basin/Faucet catalysts, `FoundryControllerScreen` progress-bar click area, and `en_us`/`de_de` localization.
+- **Validation**: Verified standalone optionality (zero `mezz.jei.` imports outside `compat/jei/`, zero JEI bundled into JAR) and recipe/language parity via `FoundryIntegrityChecks`. Live in-game JEI inspection (`.\gradlew.bat runClient`) still required.
 
 ---
 

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "I": {
+      "item": "katzencraftmetals:silver_ingot"
+    },
+    "T": {
+      "item": "minecraft:stick"
+    }
+  },
+  "pattern": [
+    "T",
+    "I"
+  ],
+  "result": {
+    "count": 1,
+    "id": "katzencraftmetals:silver_lever"
+  }
+}

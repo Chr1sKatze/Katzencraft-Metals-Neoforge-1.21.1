@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "katzencraftmetals:wild_jade_seed"
+    },
+    {
+      "item": "katzencraftmetals:jade_crystal_core"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "katzencraftmetals:jade_flower_seed"
+  }
+}

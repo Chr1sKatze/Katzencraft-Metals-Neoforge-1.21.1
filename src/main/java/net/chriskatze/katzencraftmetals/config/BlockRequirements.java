@@ -26,10 +26,40 @@ public final class BlockRequirements {
             if(level!=null)result.put(form.getKey(),level);
         }
         for(String block:List.of("cut_steel_block","steel_bars","steel_chain","steel_pressure_plate","steel_lever",
-                "steel_door","cut_steel_stairs","cut_steel_slab","steel_ladder"))result.put(id(block),MiningLevels.IRON);
+                "steel_door","cut_steel_stairs","cut_steel_slab","steel_ladder","steel_lantern"))result.put(id(block),MiningLevels.IRON);
         result.put(id("steel_button"),MiningLevels.STONE);
         result.put(id("steel_trapdoor"),MiningLevels.WOOD);
+        for(String block:List.of("cut_gold_block","cut_gold_stairs","cut_gold_slab","gold_door",
+                "gold_chain","gold_lantern","gold_ladder","gold_lever"))result.put(id(block),MiningLevels.IRON);
+        result.put(id("gold_button"),MiningLevels.STONE);
+        result.put(id("gold_trapdoor"),MiningLevels.WOOD);
+        for(String metal:List.of("platinum","netherite","mythril")) {
+            int level=switch(metal) {
+                case "platinum" -> MiningLevels.STEEL;
+                case "mythril" -> MiningLevels.NETHERITE;
+                default -> MiningLevels.DIAMOND_STEEL;
+            };
+            for(String suffix:List.of("cut_%s_block","cut_%s_stairs","cut_%s_slab","%s_door","%s_trapdoor",
+                    "%s_chain","%s_lantern","%s_ladder","%s_button","%s_lever"))
+                result.put(id(suffix.formatted(metal)),level);
+        }
+        for(String suffix:List.of("cut_%s_block","cut_%s_stairs","cut_%s_slab","%s_door","%s_trapdoor",
+                "%s_chain","%s_lantern","%s_ladder","%s_button","%s_lever"))
+            result.put(id(suffix.formatted("bronze")),MiningLevels.STONE);
+        for(String metal:List.of("adamantium","mandervillium","tin","silver","whitegold")) {
+            int level=switch(metal) {
+                case "adamantium","mandervillium" -> MiningLevels.STEEL;
+                case "tin" -> MiningLevels.STONE;
+                default -> MiningLevels.IRON;
+            };
+            for(String suffix:List.of("cut_%s_block","cut_%s_stairs","cut_%s_slab","%s_door","%s_trapdoor",
+                    "%s_chain","%s_lantern","%s_ladder","%s_button","%s_lever"))
+                result.put(id(suffix.formatted(metal)),level);
+        }
         result.put(id("foundry_controller"), MiningLevels.STONE);
+        for (var gem : net.chriskatze.katzencraftmetals.gem.GemType.values()) {
+            result.put(id(gem.id() + "_crystal"), MiningLevels.STONE);
+        }
         // Non-metal starting resources. Metal ore/storage levels belong to MetalCatalog.
         for(String block:List.of("stone","cobblestone","deepslate","cobbled_deepslate",
                 "granite","diorite","andesite","tuff","calcite","blackstone","basalt","smooth_basalt",
@@ -46,7 +76,7 @@ public final class BlockRequirements {
             for(var form:metal.forms().keySet())if(CONFIGURED.containsKey(form))result.add(form);
         }
         for(String block:List.of("cut_steel_block","steel_bars","steel_chain","steel_pressure_plate","steel_lever",
-                "steel_door","cut_steel_stairs","cut_steel_slab","steel_ladder","steel_button","steel_trapdoor"))result.add(id(block));
+                "steel_door","cut_steel_stairs","cut_steel_slab","steel_ladder","steel_lantern","steel_button","steel_trapdoor"))result.add(id(block));
         return Set.copyOf(result);
     }
     public static OptionalInt find(BlockState state){

@@ -62,6 +62,10 @@ public final class FoundryControllerSoundManager {
             ACTIVE_LOOPS =
             new HashMap<>();
 
+    private static final Set<FoundryControllerStartupSoundInstance>
+            ACTIVE_STARTUPS =
+            new HashSet<>();
+
     private static ClientLevel trackedLevel;
 
     private FoundryControllerSoundManager() {
@@ -93,6 +97,8 @@ public final class FoundryControllerSoundManager {
         if (minecraft.isPaused()) {
             return;
         }
+
+        ACTIVE_STARTUPS.removeIf(FoundryControllerStartupSoundInstance::isStopped);
 
         if (
                 minecraft.options.getSoundSourceVolume(SoundSource.MASTER) <= 0
@@ -153,14 +159,15 @@ public final class FoundryControllerSoundManager {
                 ) {
                     if (
                             blockEntity
-                                    instanceof FoundryControllerBlockEntity
+                                    instanceof FoundryControllerBlockEntity controller
                     ) {
-                        BlockPos controllerPos = blockEntity.getBlockPos().immutable();
+                        BlockPos controllerPos = controller.getBlockPos().immutable();
                         observedControllers.add(controllerPos);
                         inspectController(
                                 minecraft,
                                 level,
-                                controllerPos
+                                controllerPos,
+                                controller
                         );
                     }
                 }
@@ -173,7 +180,8 @@ public final class FoundryControllerSoundManager {
     private static void inspectController(
             Minecraft minecraft,
             ClientLevel level,
-            BlockPos pos
+            BlockPos pos,
+            FoundryControllerBlockEntity controller
     ) {
         BlockPos key =
                 pos.immutable();
@@ -201,11 +209,16 @@ public final class FoundryControllerSoundManager {
             return;
         }
 
+        boolean alloying = controller.isActivelyAlloying();
+
         FoundryControllerLoopSoundInstance
                 existingLoop =
                 ACTIVE_LOOPS.get(
                         key
                 );
+        if (existingLoop != null) {
+            existingLoop.setAlloying(alloying);
+        }
 
         /*
          * The Controller was already melting when it first entered our scan
@@ -221,10 +234,10 @@ public final class FoundryControllerSoundManager {
                 startLoopNow(
                         minecraft,
                         level,
-                        key
+                        key,
+                        alloying
                 );
             }
-
             return;
         }
 
@@ -235,7 +248,8 @@ public final class FoundryControllerSoundManager {
             startMeltingSequence(
                     minecraft,
                     level,
-                    key
+                    key,
+                    alloying
             );
             return;
         }
@@ -251,7 +265,8 @@ public final class FoundryControllerSoundManager {
             startLoopNow(
                     minecraft,
                     level,
-                    key
+                    key,
+                    alloying
             );
         }
     }
@@ -259,17 +274,19 @@ public final class FoundryControllerSoundManager {
     private static void startMeltingSequence(
             Minecraft minecraft,
             ClientLevel level,
-            BlockPos pos
+            BlockPos pos,
+            boolean alloying
     ) {
         SoundManager soundManager =
                 minecraft.getSoundManager();
 
-        soundManager.play(
+        FoundryControllerStartupSoundInstance startup =
                 new FoundryControllerStartupSoundInstance(
                         level,
                         pos
-                )
-        );
+                );
+        ACTIVE_STARTUPS.add(startup);
+        soundManager.play(startup);
 
         FoundryControllerLoopSoundInstance
                 existingLoop =
@@ -286,6 +303,7 @@ public final class FoundryControllerSoundManager {
                 existingLoop != null
                         && !existingLoop.isStopped()
         ) {
+            existingLoop.setAlloying(alloying);
             return;
         }
 
@@ -294,6 +312,7 @@ public final class FoundryControllerSoundManager {
                         level,
                         pos
                 );
+        loop.setAlloying(alloying);
 
         ACTIVE_LOOPS.put(
                 pos,
@@ -309,13 +328,15 @@ public final class FoundryControllerSoundManager {
     private static void startLoopNow(
             Minecraft minecraft,
             ClientLevel level,
-            BlockPos pos
+            BlockPos pos,
+            boolean alloying
     ) {
         FoundryControllerLoopSoundInstance loop =
                 new FoundryControllerLoopSoundInstance(
                         level,
                         pos
                 );
+        loop.setAlloying(alloying);
 
         ACTIVE_LOOPS.put(
                 pos,
@@ -329,13 +350,15 @@ public final class FoundryControllerSoundManager {
     }
 
     private static void clearForNoLevel() {
-        if (!ACTIVE_LOOPS.isEmpty()) {
+        if (!ACTIVE_LOOPS.isEmpty() || !ACTIVE_STARTUPS.isEmpty()) {
             SoundManager soundManager = Minecraft.getInstance().getSoundManager();
             ACTIVE_LOOPS.values().forEach(soundManager::stop);
+            ACTIVE_STARTUPS.forEach(soundManager::stop);
         }
 
         LAST_MELTING_STATE.clear();
         ACTIVE_LOOPS.clear();
+        ACTIVE_STARTUPS.clear();
         trackedLevel = null;
     }
 

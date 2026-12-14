@@ -76,18 +76,20 @@ final class FoundryTankFaucetOverlayRenderer {
             return;
         }
 
+        int tankLight = LevelRenderer.getLightColor(level, tankPos);
+
         if (face == Direction.DOWN) {
             poseStack.pushPose();
             FoundryFaucetRenderTransform.rotateDownAssembly(poseStack, faucetState);
             FoundryTankIntakeHatchRenderer.renderBottomFaucetCap(
                     bufferSource.getBuffer(RenderType.entityCutoutNoCullZOffset(
                             FoundryTankRenderConstants.TOP_TEXTURE)),
-                    poseStack, LevelRenderer.getLightColor(level, tankPos), packedOverlay
+                    poseStack, tankLight, packedOverlay
             );
             if (!shouldKeepFaucetOverlayOpen(faucet, partialTick)) {
                 renderBottomOpening(
                         bufferSource.getBuffer(FoundryFaucetOpeningRenderType.get()),
-                        poseStack, LevelRenderer.getLightColor(level, tankPos), packedOverlay);
+                        poseStack, tankLight, packedOverlay);
             }
             poseStack.popPose();
             return;
@@ -101,7 +103,7 @@ final class FoundryTankFaucetOverlayRenderer {
         renderSideConnection(face,
                 bufferSource.getBuffer(RenderType.entityCutoutNoCullZOffset(
                         FoundryTankRenderConstants.SIDE_TEXTURE)),
-                poseStack.last(), LevelRenderer.getLightColor(level, tankPos), packedOverlay);
+                poseStack.last(), tankLight, packedOverlay);
         poseStack.popPose();
 
         /*
@@ -134,10 +136,7 @@ final class FoundryTankFaucetOverlayRenderer {
                 face,
                 overlayConsumer,
                 poseStack.last(),
-                LevelRenderer.getLightColor(
-                        level,
-                        tankPos
-                ),
+                tankLight,
                 packedOverlay
         );
 

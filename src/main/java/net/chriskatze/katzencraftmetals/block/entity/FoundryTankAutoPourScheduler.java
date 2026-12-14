@@ -175,14 +175,45 @@ final class FoundryTankAutoPourScheduler {
             Map<ResourceLocation, Integer> availableByMetal,
             Map<Integer, Integer> availableVolumeAtOrAboveY
     ) {
-        return availableByMetal.getOrDefault(
-                candidate.metal(),
-                0
-        ) >= candidate.requiredAmount()
-                && availableVolumeAtOrAboveY.getOrDefault(
-                candidate.tankY(),
-                0
-        ) >= candidate.requiredAmount();
+        return canReserve(
+                candidate,
+                availableByMetal,
+                availableVolumeAtOrAboveY,
+                Integer.MIN_VALUE
+        );
+    }
+
+    static boolean canReserve(
+            FaucetPlanCandidate candidate,
+            Map<ResourceLocation, Integer> availableByMetal,
+            Map<Integer, Integer> availableVolumeAtOrAboveY,
+            int maxReservedCompleteCastY
+    ) {
+        if (
+                availableByMetal.getOrDefault(
+                        candidate.metal(),
+                        0
+                ) < candidate.requiredAmount()
+                        || availableVolumeAtOrAboveY.getOrDefault(
+                        candidate.tankY(),
+                        0
+                ) < candidate.requiredAmount()
+        ) {
+            return false;
+        }
+
+        if (
+                maxReservedCompleteCastY != Integer.MIN_VALUE
+                        && maxReservedCompleteCastY > candidate.tankY()
+                        && availableVolumeAtOrAboveY.getOrDefault(
+                        maxReservedCompleteCastY,
+                        0
+                ) < candidate.requiredAmount()
+        ) {
+            return false;
+        }
+
+        return true;
     }
 
     static void reserveActivePour(

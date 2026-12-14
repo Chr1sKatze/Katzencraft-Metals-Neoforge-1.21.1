@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "katzencraftmetals:topaz_flower_seed"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_topaz_crystal_core": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:topaz_crystal_core"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_topaz_wild_seed": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:wild_topaz_seed"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_topaz_wild_seed",
+      "has_topaz_crystal_core"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "katzencraftmetals:topaz_flower_seed"
+    ]
+  }
+}

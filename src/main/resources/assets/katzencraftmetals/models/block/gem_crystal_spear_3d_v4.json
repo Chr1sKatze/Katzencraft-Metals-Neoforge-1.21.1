@@ -1,0 +1,106 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#crystal"
+  },
+  "display": {
+    "gui": {
+      "rotation": [30, 45, 0],
+      "translation": [0, 1.5, 0],
+      "scale": [0.95, 0.95, 0.95]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.75, 0.75, 0.75]
+    },
+    "thirdperson_righthand": {
+      "rotation": [75, 45, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 45, 0],
+      "translation": [0, 2.5, 0],
+      "scale": [0.5, 0.5, 0.5]
+    }
+  },
+  "elements": [
+    {
+      "name": "seam_spear_a",
+      "from": [3.2, 0, 4.2],
+      "to": [5.1, 10.6, 6.1],
+      "rotation": {"origin": [5.1, 0, 5.1], "axis": "z", "angle": 22.5},
+      "faces": {
+        "north": {"uv": [5, 1, 11, 15], "texture": "#crystal"},
+        "south": {"uv": [5, 1, 11, 15], "texture": "#crystal"},
+        "east":  {"uv": [5, 1, 11, 15], "texture": "#crystal"},
+        "west":  {"uv": [5, 1, 11, 15], "texture": "#crystal"},
+        "up":    {"uv": [6, 0, 10, 3],  "texture": "#crystal"},
+        "down":  {"uv": [6, 12, 10, 16],"texture": "#crystal"}
+      }
+    },
+    {
+      "name": "seam_spear_b",
+      "from": [6.8, 0, 7.6],
+      "to": [8.7, 9.2, 9.5],
+      "rotation": {"origin": [7.7, 0, 8.5], "axis": "y", "angle": 45},
+      "faces": {
+        "north": {"uv": [5, 2, 11, 15], "texture": "#crystal"},
+        "south": {"uv": [5, 2, 11, 15], "texture": "#crystal"},
+        "east":  {"uv": [5, 2, 11, 15], "texture": "#crystal"},
+        "west":  {"uv": [5, 2, 11, 15], "texture": "#crystal"},
+        "up":    {"uv": [6, 0, 10, 3],  "texture": "#crystal"},
+        "down":  {"uv": [6, 12, 10, 16],"texture": "#crystal", "cullface": "down"}
+      }
+    },
+    {
+      "name": "seam_spear_c",
+      "from": [10.4, 0, 8.8],
+      "to": [12.3, 11.4, 10.7],
+      "rotation": {"origin": [10.4, 0, 9.7], "axis": "z", "angle": -22.5},
+      "faces": {
+        "north": {"uv": [5, 0, 11, 15], "texture": "#crystal"},
+        "south": {"uv": [5, 0, 11, 15], "texture": "#crystal"},
+        "east":  {"uv": [5, 0, 11, 15], "texture": "#crystal"},
+        "west":  {"uv": [5, 0, 11, 15], "texture": "#crystal"},
+        "up":    {"uv": [6, 0, 10, 3],  "texture": "#crystal"},
+        "down":  {"uv": [6, 12, 10, 16],"texture": "#crystal"}
+      }
+    },
+    {
+      "name": "seam_spear_d",
+      "from": [8.6, 0, 3.4],
+      "to": [10.3, 7.2, 5.1],
+      "rotation": {"origin": [9.4, 0, 5.1], "axis": "x", "angle": -22.5},
+      "faces": {
+        "north": {"uv": [5, 3, 11, 15], "texture": "#crystal"},
+        "south": {"uv": [5, 3, 11, 15], "texture": "#crystal"},
+        "east":  {"uv": [5, 3, 11, 15], "texture": "#crystal"},
+        "west":  {"uv": [5, 3, 11, 15], "texture": "#crystal"},
+        "up":    {"uv": [6, 0, 10, 3],  "texture": "#crystal"},
+        "down":  {"uv": [6, 12, 10, 16],"texture": "#crystal"}
+      }
+    },
+    {
+      "name": "seam_spear_e",
+      "from": [4.6, 0, 10.0],
+      "to": [6.3, 6.6, 11.7],
+      "rotation": {"origin": [5.4, 0, 10.0], "axis": "x", "angle": 45},
+      "faces": {
+        "north": {"uv": [5, 4, 11, 15], "texture": "#crystal"},
+        "south": {"uv": [5, 4, 11, 15], "texture": "#crystal"},
+        "east":  {"uv": [5, 4, 11, 15], "texture": "#crystal"},
+        "west":  {"uv": [5, 4, 11, 15], "texture": "#crystal"},
+        "up":    {"uv": [6, 0, 10, 3],  "texture": "#crystal"},
+        "down":  {"uv": [6, 12, 10, 16],"texture": "#crystal"}
+      }
+    }
+  ]
+}

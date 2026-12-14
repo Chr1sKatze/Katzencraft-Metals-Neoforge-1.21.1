@@ -65,10 +65,12 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -200,7 +202,16 @@ public final class FoundryIntegrityChecks {
         checkBasinCoolingSyncThrottle(lookup);
         checkP3TexturesAndButtonModels();
         checkP3RendererAndSmoother(lookup);
-        System.out.println("PASS: Phase H + P0 + P1 + P2 + P3 verification checks (integrity, P0 parity/config/repair/mobs, P1 capabilities/hardening/bounding, P2 ores/recycling/tags/balance/cooling, P3 lever/button textures+models, cross-block UV bounds, smoother cache, Faucet BER, Controller E-key guard).");
+        checkP3JeiIntegration(lookup);
+        checkControllerFireAndAudio();
+        checkAuthoredTextures();
+        checkCopperDecorativeFamilies(lookup);
+        checkFourMetalBuildingSets(lookup);
+        checkDiamondSteelTier(lookup);
+        checkBronzeMetal(lookup);
+        checkFiveNewMetals(lookup);
+        checkGemstoneSystem(lookup);
+        System.out.println("PASS: Phase H + P0 + P1 + P2 + P3 verification checks (integrity, P0 parity/config/repair/mobs, P1 capabilities/hardening/bounding, P2 ores/recycling/tags/balance/cooling, P3 textures+models, cross-block UV bounds, smoother cache, Faucet BER, E-key guard, JEI compat, Controller fire+audio, 26 authored textures, Copper decorative oxidation families + Steel Lantern + Copper Nugget/Horse Armor + Steel Lever & 4-metal building sets + Diamond Steel tool tier + Bronze + Adamantium/Mandervillium/Tin/Silver/White Gold + 11 Gemstones/3D Crystals/Wild & Cultivated Flowers).");
     }
 
     private static void checkBasinAndTableHopperSafety(HolderLookup.Provider lookup) throws Exception {
@@ -898,8 +909,8 @@ public final class FoundryIntegrityChecks {
             }
         }
 
-        check(MetalRecyclingRecipes.values().size() == 54,
-                "All 6 equipment metals x 9 gear slots registered for recycling (expected 54, found " + MetalRecyclingRecipes.values().size() + ")");
+        check(MetalRecyclingRecipes.values().size() == 63,
+                "All 7 equipment metals x 9 gear slots registered for recycling (expected 63, found " + MetalRecyclingRecipes.values().size() + ")");
 
         Map<Item, Integer> expectedFullYields = Map.of(
                 ModItems.COPPER_PICKAXE.get(), 18,
@@ -1072,8 +1083,8 @@ public final class FoundryIntegrityChecks {
         var berCtor = faucetBerClass.getDeclaredConstructor(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context.class);
         var ber = berCtor.newInstance((Object) null);
         var offScreenMethod = faucetBerClass.getMethod("shouldRenderOffScreen", FoundryFaucetBlockEntity.class);
-        check(!((Boolean) offScreenMethod.invoke(ber, faucet)),
-                "FoundryFaucetBlockEntityRenderer enables frustum culling via shouldRenderOffScreen=false");
+        check(((Boolean) offScreenMethod.invoke(ber, faucet)),
+                "FoundryFaucetBlockEntityRenderer uses global BER pass (shouldRenderOffScreen=true) so liquid renders before the faucet entrance");
         var boundsMethod = faucetBerClass.getMethod("getRenderBoundingBox", FoundryFaucetBlockEntity.class);
         AABB bounds = (AABB) boundsMethod.invoke(ber, faucet);
         check(bounds.maxY >= faucetPos.getY() + 2.0D,
@@ -1147,6 +1158,836 @@ public final class FoundryIntegrityChecks {
             check(v >= frameMinV - 1e-6f && v <= frameMaxV + 1e-6f,
                     "Cross-block interface V remains within frame bounds: " + v);
         }
+    }
+
+    private static void checkP3JeiIntegration(HolderLookup.Provider lookup) throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+
+        // Verify optional JEI isolation: no mezz.jei references anywhere outside compat/jei.
+        Path mainJava = repoRoot.resolve("src/main/java");
+        try (var stream = Files.walk(mainJava)) {
+            for (Path javaFile : stream.filter(p -> p.toString().endsWith(".java")).toList()) {
+                Path rel = mainJava.relativize(javaFile);
+                if (rel.toString().replace('\\', '/').contains("compat/jei/")) {
+                    continue;
+                }
+                String content = Files.readString(javaFile);
+                check(!content.contains("mezz.jei."),
+                        "Strict optional JEI isolation violated in " + rel);
+            }
+        }
+
+        // Verify plugin bytecode carries @JeiPlugin (CLASS retention), implements IModPlugin, and UID matches.
+        Class<?> pluginClass = Class.forName("net.chriskatze.katzencraftmetals.compat.jei.FoundryJeiPlugin");
+        try (var classStream = pluginClass.getResourceAsStream("FoundryJeiPlugin.class")) {
+            check(classStream != null, "FoundryJeiPlugin.class readable");
+            String classBytes = new String(classStream.readAllBytes(), java.nio.charset.StandardCharsets.ISO_8859_1);
+            check(classBytes.contains("Lmezz/jei/api/JeiPlugin;"),
+                    "FoundryJeiPlugin bytecode carries @JeiPlugin");
+        }
+        check(mezz.jei.api.IModPlugin.class.isAssignableFrom(pluginClass),
+                "FoundryJeiPlugin implements IModPlugin");
+        var plugin = (mezz.jei.api.IModPlugin) pluginClass.getDeclaredConstructor().newInstance();
+        check(plugin.getPluginUid().equals(ResourceLocation.parse("katzencraftmetals:jei_plugin")),
+                "FoundryJeiPlugin UID matches katzencraftmetals:jei_plugin");
+
+        for (int baseTicks : List.of(17, 100, 140)) {
+            check(net.chriskatze.katzencraftmetals.compat.jei.FoundryJeiTypes.effectiveMeltingTicks(baseTicks)
+                            == FoundryControllerBlockEntity.effectiveMeltingTicks(baseTicks),
+                    "JEI melting ticks parity for " + baseTicks);
+        }
+
+        var castingDisplays = net.chriskatze.katzencraftmetals.compat.jei.FoundryJeiTypes.buildCastingDisplays();
+        check(castingDisplays.size() == ModMoltenMetals.values().size() * 2,
+                "JEI casting displays cover both ingot Table and block Basin for all metals");
+        var fuelDisplays = net.chriskatze.katzencraftmetals.compat.jei.FoundryJeiTypes.buildFuelDisplays();
+        check(fuelDisplays.size() == net.chriskatze.katzencraftmetals.fuel.FoundryFuelCatalog.values().size(),
+                "JEI fuel displays match FoundryFuelCatalog");
+
+        // Verify generated en_us language file contains all JEI translation keys.
+        Path langDir = repoRoot.resolve("src/generated/resources/assets/katzencraftmetals/lang");
+        String lang = Files.readString(langDir.resolve("en_us.json"));
+        for (String key : List.of(
+                "jei.katzencraftmetals.category.melting",
+                "jei.katzencraftmetals.category.recycling",
+                "jei.katzencraftmetals.category.alloying",
+                "jei.katzencraftmetals.category.casting",
+                "jei.katzencraftmetals.category.fuels",
+                "jei.katzencraftmetals.tooltip.density",
+                "jei.katzencraftmetals.tooltip.durability_scaled")) {
+            check(lang.contains(key), "en_us.json contains JEI translation key " + key);
+        }
+    }
+
+    private static void checkControllerFireAndAudio() throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+        Path baseTex = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/textures/block/foundry_controller_front.png");
+        Path onTex = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/textures/block/foundry_controller_front_on.png");
+        Path onMcmeta = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/textures/block/foundry_controller_front_on.png.mcmeta");
+        Path onModel = repoRoot.resolve("src/generated/resources/assets/katzencraftmetals/models/block/foundry_controller_on.json");
+
+        var baseImg = javax.imageio.ImageIO.read(baseTex.toFile());
+        var onImg = javax.imageio.ImageIO.read(onTex.toFile());
+        check(baseImg.getWidth() == 16 && baseImg.getHeight() == 16, "foundry_controller_front.png is 16x16");
+        check(onImg.getWidth() == 16 && onImg.getHeight() == 256, "foundry_controller_front_on.png is 16x256 (16 frames)");
+
+        // Outer frame remains identical to base front texture across every frame; firebox differs from base.
+        boolean fireboxDiffersAcrossFrames = false;
+        int firstFrameCenterRgb = onImg.getRGB(7, 9);
+        for (int f = 0; f < 16; f++) {
+            int yOff = f * 16;
+            for (int x = 0; x < 16; x++) {
+                check(onImg.getRGB(x, yOff) == baseImg.getRGB(x, 0), "Top outer frame unchanged in frame " + f);
+                check(onImg.getRGB(x, yOff + 15) == baseImg.getRGB(x, 15), "Bottom outer frame unchanged in frame " + f);
+            }
+            check(onImg.getRGB(7, yOff + 10) != baseImg.getRGB(7, 10), "Firebox lit at flame hearth in frame " + f);
+            if (onImg.getRGB(7, yOff + 9) != firstFrameCenterRgb) {
+                fireboxDiffersAcrossFrames = true;
+            }
+        }
+        check(fireboxDiffersAcrossFrames, "Controller fire animation varies dynamically across frames");
+
+        var mcmetaJson = JsonParser.parseString(Files.readString(onMcmeta)).getAsJsonObject();
+        var anim = mcmetaJson.getAsJsonObject("animation");
+        check(anim.get("frametime").getAsInt() == 2 && anim.get("interpolate").getAsBoolean(),
+                "foundry_controller_front_on.png.mcmeta sets frametime=2 and interpolate=true");
+
+        var onModelJson = JsonParser.parseString(Files.readString(onModel)).getAsJsonObject();
+        check(onModelJson.getAsJsonObject("textures").get("front").getAsString()
+                .equals("katzencraftmetals:block/foundry_controller_front_on"),
+                "Preserved foundry_controller_on.json references foundry_controller_front_on");
+
+        var animateMethod = FoundryControllerBlock.class.getMethod(
+                "animateTick", BlockState.class, Level.class, BlockPos.class, RandomSource.class);
+        check(animateMethod.getDeclaringClass() != FoundryControllerBlock.class,
+                "FoundryControllerBlock leaves animateTick clear of custom particles");
+        FoundryControllerBlockEntity.class.getMethod("isActivelyAlloying");
+
+        var soundsJson = JsonParser.parseString(Files.readString(
+                repoRoot.resolve("src/main/resources/assets/katzencraftmetals/sounds.json"))).getAsJsonObject();
+        check(soundsJson.getAsJsonObject("foundry_smelting_start").getAsJsonArray("sounds").get(0)
+                .getAsJsonObject().get("attenuation_distance").getAsInt() == 8,
+                "foundry_smelting_start attenuation distance tuned to 8");
+        check(soundsJson.getAsJsonObject("foundry_smelting_loop").getAsJsonArray("sounds").get(0)
+                .getAsJsonObject().get("attenuation_distance").getAsInt() == 8,
+                "foundry_smelting_loop attenuation distance tuned to 8");
+
+        var decoder = Class.forName("net.minecraft.client.sounds.JOrbisAudioStream").getConstructor(java.io.InputStream.class);
+        for (var entry : List.of(
+                Map.entry("src/main/resources/assets/katzencraftmetals/sounds/foundry/foundry_smelting_start.ogg", new double[]{2.9, 3.6}),
+                Map.entry("src/main/resources/assets/katzencraftmetals/sounds/foundry/foundry_smelting_loop.ogg", new double[]{9.5, 10.5}))) {
+            try (var in = Files.newInputStream(repoRoot.resolve(entry.getKey()));
+                 var stream = (net.minecraft.client.sounds.AudioStream) decoder.newInstance(in)) {
+                check(stream.getFormat().getChannels() == 1 && stream.getFormat().getSampleRate() == 44100,
+                        entry.getKey() + " is mono 44.1kHz Vorbis");
+                long bytes = 0;
+                var tailOut = new java.io.ByteArrayOutputStream();
+                for (int i = 0; i < 10000; i++) {
+                    var pcm = stream.read(16384);
+                    if (!pcm.hasRemaining()) break;
+                    int n = pcm.remaining();
+                    bytes += n;
+                    byte[] chunk = new byte[n];
+                    pcm.get(chunk);
+                    tailOut.write(chunk);
+                }
+                double duration = bytes / (44100.0 * 2.0);
+                double[] bounds = entry.getValue();
+                check(duration >= bounds[0] && duration <= bounds[1],
+                        entry.getKey() + " decoded duration out of bounds: " + duration);
+                if (entry.getKey().endsWith("foundry_smelting_start.ogg")) {
+                    byte[] pcmBytes = tailOut.toByteArray();
+                    int peakTail = 0;
+                    for (int pos = Math.max(0, pcmBytes.length - 440); pos + 1 < pcmBytes.length; pos += 2) {
+                        short s = (short) ((pcmBytes[pos] & 0xFF) | (pcmBytes[pos + 1] << 8));
+                        peakTail = Math.max(peakTail, Math.abs(s));
+                    }
+                    check(peakTail < 200, "foundry_smelting_start.ogg ends silently without cutoff click (tail peak=" + peakTail + ")");
+                }
+            }
+        }
+    }
+
+    private static void checkAuthoredTextures() throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+        Path texRoot = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/textures");
+        Path genItemModels = repoRoot.resolve("src/generated/resources/assets/katzencraftmetals/models/item");
+
+        // 1. Nine Copper equipment item sprites (16x16) and regenerated item models.
+        for (String piece : List.of("sword", "pickaxe", "axe", "shovel", "hoe",
+                "helmet", "chestplate", "leggings", "boots")) {
+            String itemName = "copper_" + piece;
+            Path png = texRoot.resolve("item/" + itemName + ".png");
+            check(Files.isRegularFile(png), "Copper item texture exists: " + png);
+            var img = javax.imageio.ImageIO.read(png.toFile());
+            check(img.getWidth() == 16 && img.getHeight() == 16, itemName + ".png is 16x16");
+
+            var modelJson = JsonParser.parseString(Files.readString(genItemModels.resolve(itemName + ".json"))).getAsJsonObject();
+            check(modelJson.getAsJsonObject("textures").get("layer0").getAsString()
+                    .equals("katzencraftmetals:item/" + itemName),
+                    "Generated item model points to authored katzencraftmetals:item/" + itemName);
+        }
+
+        // 2. Two Copper worn armor layers (64x32) and wired ArmorMaterial layers.
+        for (int layer = 1; layer <= 2; layer++) {
+            Path png = texRoot.resolve("models/armor/copper_layer_" + layer + ".png");
+            check(Files.isRegularFile(png), "Copper armor layer exists: " + png);
+            var img = javax.imageio.ImageIO.read(png.toFile());
+            check(img.getWidth() == 64 && img.getHeight() == 32, "copper_layer_" + layer + ".png is 64x32");
+        }
+        var layers = ModArmorMaterials.COPPER.value().layers();
+        check(!layers.isEmpty()
+                && layers.getFirst().texture(false).equals(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "textures/models/armor/copper_layer_1.png"))
+                && layers.getFirst().texture(true).equals(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "textures/models/armor/copper_layer_2.png")),
+                "ModArmorMaterials.COPPER uses authored katzencraftmetals copper armor layers");
+
+        // 3. Eight Foundry Control GUI toggle icons (native 13x13 1:1 blit).
+        for (String key : List.of("full", "complete", "auto_off", "together")) {
+            for (String state : List.of("on", "off")) {
+                Path png = texRoot.resolve("gui/foundry_control_" + key + "_" + state + ".png");
+                check(Files.isRegularFile(png), "Foundry Control icon exists: " + png);
+                var img = javax.imageio.ImageIO.read(png.toFile());
+                check(img.getWidth() == 13 && img.getHeight() == 13, png.getFileName() + " is 13x13");
+            }
+        }
+
+        // 4. Seven per-metal Foundry Table ingot textures (16x16, y=4..11 opaque) + untouched fallback.
+        Path baseIngot = texRoot.resolve("block/foundry_table_ingot_base.png");
+        check(Files.isRegularFile(baseIngot), "foundry_table_ingot_base.png fallback preserved");
+        for (String metal : List.of("iron", "copper", "gold", "steel", "platinum", "mythril", "netherite")) {
+            Path png = texRoot.resolve("block/foundry_table_ingot_" + metal + ".png");
+            check(Files.isRegularFile(png), "Foundry Table ingot texture exists: " + png);
+            var img = javax.imageio.ImageIO.read(png.toFile());
+            check(img.getWidth() == 16 && img.getHeight() == 16, png.getFileName() + " is 16x16");
+            for (int x = 0; x < 16; x++) {
+                check((img.getRGB(x, 0) >>> 24) == 0 && (img.getRGB(x, 15) >>> 24) == 0,
+                        png.getFileName() + " preserves transparent vertical margins");
+                check((img.getRGB(x, 4) >>> 24) == 255 && (img.getRGB(x, 11) >>> 24) == 255,
+                        png.getFileName() + " fills y=4..11 ingot UV region");
+            }
+        }
+    }
+
+    private static void checkCopperDecorativeFamilies(HolderLookup.Provider lookup) throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+        Path texRoot = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/textures");
+        Path genData = repoRoot.resolve("src/generated/resources/data");
+
+        // 1. Copper Nugget, Copper Horse Armor, Steel Lantern + 32 Copper decorative blocks registered.
+        check(BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("katzencraftmetals:copper_nugget")).isPresent(),
+                "katzencraftmetals:copper_nugget registered");
+        check(BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse("katzencraftmetals:copper_horse_armor")).isPresent(),
+                "katzencraftmetals:copper_horse_armor registered");
+        check(BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse("katzencraftmetals:steel_lantern")).isPresent(),
+                "katzencraftmetals:steel_lantern registered");
+        check(ModBlocks.STEEL_LANTERN.get().defaultBlockState().getLightEmission() == 15,
+                "steel_lantern emits light level 15");
+
+        var stages = List.of("", "exposed_", "weathered_", "oxidized_");
+        var expectedAges = List.of(
+                WeatheringCopper.WeatherState.UNAFFECTED,
+                WeatheringCopper.WeatherState.EXPOSED,
+                WeatheringCopper.WeatherState.WEATHERED,
+                WeatheringCopper.WeatherState.OXIDIZED);
+
+        for (String family : List.of("copper_chain", "copper_bars", "copper_lantern", "copper_ladder")) {
+            for (int i = 0; i < stages.size(); i++) {
+                String unwaxedName = stages.get(i) + family;
+                String waxedName = "waxed_" + unwaxedName;
+                Block unwaxed = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", unwaxedName))
+                        .orElseThrow(() -> new AssertionError("Missing unwaxed copper block: " + unwaxedName));
+                Block waxed = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", waxedName))
+                        .orElseThrow(() -> new AssertionError("Missing waxed copper block: " + waxedName));
+                check(unwaxed instanceof WeatheringCopper wc && wc.getAge() == expectedAges.get(i),
+                        unwaxedName + " implements WeatheringCopper with age " + expectedAges.get(i));
+                check(!(waxed instanceof WeatheringCopper),
+                        waxedName + " must NOT implement WeatheringCopper");
+                check(BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", unwaxedName)).isPresent()
+                        && BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", waxedName)).isPresent(),
+                        "BlockItems registered for " + unwaxedName + " and " + waxedName);
+                if (family.equals("copper_lantern")) {
+                    check(unwaxed.defaultBlockState().getLightEmission() == 15 && waxed.defaultBlockState().getLightEmission() == 15,
+                            unwaxedName + " / " + waxedName + " emit light level 15");
+                }
+            }
+        }
+
+        // 2. Oxidizables (12 transitions) and Waxables (16 pairs) NeoForge data maps generated cleanly.
+        var oxValues = JsonParser.parseString(Files.readString(
+                genData.resolve("neoforge/data_maps/block/oxidizables.json"))).getAsJsonObject().getAsJsonObject("values");
+        check(oxValues.size() == 12, "oxidizables.json contains all 12 oxidation edges (got " + oxValues.size() + ")");
+        for (String family : List.of("copper_chain", "copper_bars", "copper_lantern", "copper_ladder")) {
+            for (int i = 0; i < stages.size() - 1; i++) {
+                String from = "katzencraftmetals:" + stages.get(i) + family;
+                String to = "katzencraftmetals:" + stages.get(i + 1) + family;
+                check(oxValues.getAsJsonObject(from).get("next_oxidation_stage").getAsString().equals(to),
+                        "oxidizables maps " + from + " -> " + to);
+            }
+        }
+
+        var waxValues = JsonParser.parseString(Files.readString(
+                genData.resolve("neoforge/data_maps/block/waxables.json"))).getAsJsonObject().getAsJsonObject("values");
+        check(waxValues.size() == 16, "waxables.json contains all 16 wax mappings (got " + waxValues.size() + ")");
+        for (String family : List.of("copper_chain", "copper_bars", "copper_lantern", "copper_ladder")) {
+            for (String stage : stages) {
+                String from = "katzencraftmetals:" + stage + family;
+                String to = "katzencraftmetals:waxed_" + stage + family;
+                check(waxValues.getAsJsonObject(from).get("waxed").getAsString().equals(to),
+                        "waxables maps " + from + " -> " + to);
+            }
+        }
+
+        // 3. Ladders tagged climbable & new recipes parse cleanly.
+        String climbableJson = Files.readString(genData.resolve("minecraft/tags/block/climbable.json"));
+        for (String stage : stages) {
+            check(climbableJson.contains("katzencraftmetals:" + stage + "copper_ladder"),
+                    "climbable tag includes " + stage + "copper_ladder");
+            check(climbableJson.contains("katzencraftmetals:waxed_" + stage + "copper_ladder"),
+                    "climbable tag includes waxed_" + stage + "copper_ladder");
+        }
+
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, lookup);
+        Path recipeDir = genData.resolve("katzencraftmetals/recipe");
+        for (String recipeName : List.of("steel_lantern", "copper_bars", "copper_chain", "copper_lantern",
+                "copper_ladder", "copper_horse_armor", "copper_nugget_from_ingot", "copper_ingot_from_nuggets")) {
+            var json = JsonParser.parseString(Files.readString(recipeDir.resolve(recipeName + ".json"))).getAsJsonObject();
+            net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, json).getOrThrow();
+        }
+        var meltCopperNuggetJson = JsonParser.parseString(Files.readString(
+                recipeDir.resolve("foundry_melting/copper_nugget.json"))).getAsJsonObject();
+        var meltCopperNugget = (FoundryMeltingRecipe) net.minecraft.world.item.crafting.Recipe.CODEC
+                .parse(ops, meltCopperNuggetJson).getOrThrow();
+        var resolvedCopperNugget = FoundryMeltingRecipes.resolve(
+                List.of(meltCopperNugget), new ItemStack(ModItems.COPPER_NUGGET.get())).orElseThrow();
+        check(resolvedCopperNugget.moltenMetal().equals(ResourceLocation.withDefaultNamespace("copper"))
+                && resolvedCopperNugget.moltenAmount() == 1,
+                "copper_nugget melts into 1 unit of molten copper");
+        for (String family : List.of("copper_chain", "copper_bars", "copper_lantern", "copper_ladder")) {
+            for (String stage : stages) {
+                Path waxRecipe = recipeDir.resolve("waxed_" + stage + family + "_from_honeycomb.json");
+                check(Files.exists(waxRecipe), "Waxing recipe exists: " + waxRecipe.getFileName());
+                var json = JsonParser.parseString(Files.readString(waxRecipe)).getAsJsonObject();
+                net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, json).getOrThrow();
+            }
+        }
+
+        // 4. All copied & synthesized textures have expected dimensions.
+        for (String path16 : List.of(
+                "item/copper_nugget.png", "item/copper_horse_armor.png", "item/steel_lantern.png",
+                "block/copper_bars.png", "block/exposed_copper_bars.png", "block/weathered_copper_bars.png", "block/oxidized_copper_bars.png",
+                "block/copper_chain.png", "block/exposed_copper_chain.png", "block/weathered_copper_chain.png", "block/oxidized_copper_chain.png",
+                "item/copper_chain.png", "item/exposed_copper_chain.png", "item/weathered_copper_chain.png", "item/oxidized_copper_chain.png",
+                "block/copper_ladder.png", "block/exposed_copper_ladder.png", "block/weathered_copper_ladder.png", "block/oxidized_copper_ladder.png",
+                "item/copper_lantern.png", "item/exposed_copper_lantern.png", "item/weathered_copper_lantern.png", "item/oxidized_copper_lantern.png")) {
+            var img = javax.imageio.ImageIO.read(texRoot.resolve(path16).toFile());
+            check(img != null && img.getWidth() == 16 && img.getHeight() == 16, path16 + " is 16x16");
+        }
+        for (String lanternBlock : List.of("block/steel_lantern.png", "block/copper_lantern.png",
+                "block/exposed_copper_lantern.png", "block/weathered_copper_lantern.png", "block/oxidized_copper_lantern.png")) {
+            var img = javax.imageio.ImageIO.read(texRoot.resolve(lanternBlock).toFile());
+            check(img != null && img.getWidth() == 16 && img.getHeight() == 48, lanternBlock + " is 16x48 (3-frame animated)");
+            check(Files.exists(texRoot.resolve(lanternBlock + ".mcmeta")), lanternBlock + ".mcmeta exists");
+        }
+        var horseTex = javax.imageio.ImageIO.read(texRoot.resolve("entity/horse/armor/horse_armor_copper.png").toFile());
+        check(horseTex != null && horseTex.getWidth() == 64 && horseTex.getHeight() == 64,
+                "entity/horse/armor/horse_armor_copper.png is 64x64");
+
+        // 5. Steel chain 2D item sprite/model + vanilla block rename overrides.
+        var steelChainItemImg = javax.imageio.ImageIO.read(texRoot.resolve("item/steel_chain.png").toFile());
+        check(steelChainItemImg != null && steelChainItemImg.getWidth() == 16 && steelChainItemImg.getHeight() == 16,
+                "item/steel_chain.png is 16x16");
+        var steelChainItemModel = JsonParser.parseString(Files.readString(
+                repoRoot.resolve("src/generated/resources/assets/katzencraftmetals/models/item/steel_chain.json"))).getAsJsonObject();
+        check(steelChainItemModel.get("parent").getAsString().equals("minecraft:item/generated")
+                        && steelChainItemModel.getAsJsonObject("textures").get("layer0").getAsString()
+                        .equals("katzencraftmetals:item/steel_chain"),
+                "steel_chain item model uses minecraft:item/generated with katzencraftmetals:item/steel_chain");
+
+        var vanillaLang = JsonParser.parseString(Files.readString(
+                repoRoot.resolve("src/main/resources/assets/minecraft/lang/en_us.json"))).getAsJsonObject();
+        check(vanillaLang.get("block.minecraft.chain").getAsString().equals("Iron Chain"), "Vanilla chain renamed to Iron Chain");
+        check(vanillaLang.get("block.minecraft.lever").getAsString().equals("Wooden Lever"), "Vanilla lever renamed to Wooden Lever");
+        check(vanillaLang.get("block.minecraft.lantern").getAsString().equals("Iron Lantern"), "Vanilla lantern renamed to Iron Lantern");
+        check(vanillaLang.get("block.minecraft.ladder").getAsString().equals("Wooden Ladder"), "Vanilla ladder renamed to Wooden Ladder");
+    }
+
+    private static void checkFourMetalBuildingSets(HolderLookup.Provider lookup) throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+        Path texRoot = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/textures");
+        Path genData = repoRoot.resolve("src/generated/resources/data");
+
+        // Vanilla Gold/Netherite blocks remain untouched in minecraft namespace.
+        check(BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("gold_block")) == Blocks.GOLD_BLOCK,
+                "Vanilla gold_block intact");
+        check(BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("netherite_block")) == Blocks.NETHERITE_BLOCK,
+                "Vanilla netherite_block intact");
+        check(BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace("light_weighted_pressure_plate"))
+                        == Blocks.LIGHT_WEIGHTED_PRESSURE_PLATE,
+                "Vanilla light_weighted_pressure_plate intact");
+
+        var steelLeverImg = javax.imageio.ImageIO.read(texRoot.resolve("block/steel_lever.png").toFile());
+        check(steelLeverImg != null && steelLeverImg.getWidth() == 16 && steelLeverImg.getHeight() == 16,
+                "Redesigned block/steel_lever.png is 16x16");
+
+        String climbableJson = Files.readString(genData.resolve("minecraft/tags/block/climbable.json"));
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, lookup);
+        Path recipeDir = genData.resolve("katzencraftmetals/recipe");
+
+        for (String m : List.of("gold", "platinum", "netherite", "mythril")) {
+            List<String> suffixes = List.of(
+                    "cut_" + m + "_block", "cut_" + m + "_stairs", "cut_" + m + "_slab",
+                    m + "_door", m + "_trapdoor", m + "_chain", m + "_lantern",
+                    m + "_ladder", m + "_button", m + "_lever");
+            for (String name : suffixes) {
+                var id = ResourceLocation.fromNamespaceAndPath("katzencraftmetals", name);
+                Block block = BuiltInRegistries.BLOCK.getOptional(id)
+                        .orElseThrow(() -> new AssertionError("Missing block: " + id));
+                Item item = BuiltInRegistries.ITEM.getOptional(id)
+                        .orElseThrow(() -> new AssertionError("Missing block item: " + id));
+                if (name.endsWith("_lantern")) {
+                    check(block.defaultBlockState().getLightEmission() == 15, id + " emits light level 15");
+                }
+                if (m.equals("netherite")) {
+                    check(new ItemStack(item).has(net.minecraft.core.component.DataComponents.FIRE_RESISTANT),
+                            id + " item is fire resistant");
+                }
+                var recipeJson = JsonParser.parseString(Files.readString(recipeDir.resolve(name + ".json"))).getAsJsonObject();
+                net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, recipeJson).getOrThrow();
+            }
+            check(climbableJson.contains("katzencraftmetals:" + m + "_ladder"), "climbable tag includes " + m + "_ladder");
+
+            for (String tex16 : List.of(
+                    "block/cut_" + m + "_block.png", "block/" + m + "_door_top.png", "block/" + m + "_door_bottom.png",
+                    "item/" + m + "_door.png", "block/" + m + "_trapdoor.png", "block/" + m + "_chain.png",
+                    "item/" + m + "_chain.png", "block/" + m + "_ladder.png", "item/" + m + "_lantern.png",
+                    "block/" + m + "_lever.png")) {
+                var img = javax.imageio.ImageIO.read(texRoot.resolve(tex16).toFile());
+                check(img != null && img.getWidth() == 16 && img.getHeight() == 16, tex16 + " is 16x16");
+            }
+            var lanternBlockImg = javax.imageio.ImageIO.read(texRoot.resolve("block/" + m + "_lantern.png").toFile());
+            check(lanternBlockImg != null && lanternBlockImg.getWidth() == 16 && lanternBlockImg.getHeight() == 48,
+                    "block/" + m + "_lantern.png is 16x48");
+            check(Files.exists(texRoot.resolve("block/" + m + "_lantern.png.mcmeta")),
+                    "block/" + m + "_lantern.png.mcmeta exists");
+        }
+
+        // Verify sound types across chains, ladders, lanterns, and cut blocks.
+        for (var chain : List.of(
+                ModBlocks.STEEL_CHAIN.get(),
+                ModBlocks.COPPER_CHAIN.get(), ModBlocks.EXPOSED_COPPER_CHAIN.get(),
+                ModBlocks.WEATHERED_COPPER_CHAIN.get(), ModBlocks.OXIDIZED_COPPER_CHAIN.get(),
+                ModBlocks.WAXED_COPPER_CHAIN.get(), ModBlocks.WAXED_EXPOSED_COPPER_CHAIN.get(),
+                ModBlocks.WAXED_WEATHERED_COPPER_CHAIN.get(), ModBlocks.WAXED_OXIDIZED_COPPER_CHAIN.get(),
+                ModBlocks.GOLD_CHAIN.get(), ModBlocks.PLATINUM_CHAIN.get(),
+                ModBlocks.NETHERITE_CHAIN.get(), ModBlocks.MYTHRIL_CHAIN.get())) {
+            check(chain.defaultBlockState().getSoundType() == net.minecraft.world.level.block.SoundType.CHAIN,
+                    "Chain uses SoundType.CHAIN: " + chain);
+        }
+        for (var copperSoundBlock : List.of(
+                ModBlocks.STEEL_LADDER.get(),
+                ModBlocks.COPPER_LADDER.get(), ModBlocks.EXPOSED_COPPER_LADDER.get(),
+                ModBlocks.WEATHERED_COPPER_LADDER.get(), ModBlocks.OXIDIZED_COPPER_LADDER.get(),
+                ModBlocks.WAXED_COPPER_LADDER.get(), ModBlocks.WAXED_EXPOSED_COPPER_LADDER.get(),
+                ModBlocks.WAXED_WEATHERED_COPPER_LADDER.get(), ModBlocks.WAXED_OXIDIZED_COPPER_LADDER.get(),
+                ModBlocks.GOLD_LADDER.get(), ModBlocks.PLATINUM_LADDER.get(),
+                ModBlocks.NETHERITE_LADDER.get(), ModBlocks.MYTHRIL_LADDER.get(),
+                ModBlocks.CUT_GOLD_BLOCK.get(), ModBlocks.CUT_GOLD_STAIRS.get(), ModBlocks.CUT_GOLD_SLAB.get(),
+                ModBlocks.CUT_PLATINUM_BLOCK.get(), ModBlocks.CUT_PLATINUM_STAIRS.get(), ModBlocks.CUT_PLATINUM_SLAB.get(),
+                ModBlocks.CUT_NETHERITE_BLOCK.get(), ModBlocks.CUT_NETHERITE_STAIRS.get(), ModBlocks.CUT_NETHERITE_SLAB.get(),
+                ModBlocks.CUT_MYTHRIL_BLOCK.get(), ModBlocks.CUT_MYTHRIL_STAIRS.get(), ModBlocks.CUT_MYTHRIL_SLAB.get())) {
+            check(copperSoundBlock.defaultBlockState().getSoundType() == net.minecraft.world.level.block.SoundType.COPPER,
+                    "Ladder/cut block uses SoundType.COPPER: " + copperSoundBlock);
+        }
+        for (var lantern : List.of(
+                ModBlocks.STEEL_LANTERN.get(),
+                ModBlocks.COPPER_LANTERN.get(), ModBlocks.EXPOSED_COPPER_LANTERN.get(),
+                ModBlocks.WEATHERED_COPPER_LANTERN.get(), ModBlocks.OXIDIZED_COPPER_LANTERN.get(),
+                ModBlocks.WAXED_COPPER_LANTERN.get(), ModBlocks.WAXED_EXPOSED_COPPER_LANTERN.get(),
+                ModBlocks.WAXED_WEATHERED_COPPER_LANTERN.get(), ModBlocks.WAXED_OXIDIZED_COPPER_LANTERN.get(),
+                ModBlocks.GOLD_LANTERN.get(), ModBlocks.PLATINUM_LANTERN.get(),
+                ModBlocks.NETHERITE_LANTERN.get(), ModBlocks.MYTHRIL_LANTERN.get())) {
+            check(lantern.defaultBlockState().getSoundType() == net.minecraft.world.level.block.SoundType.LANTERN,
+                    "Lantern uses SoundType.LANTERN: " + lantern);
+        }
+
+        // Verify distinct Mythril equipment artwork (no placeholder iron/axe copies) & armor layers.
+        byte[] axeBytes = Files.readAllBytes(texRoot.resolve("item/mythril_axe.png"));
+        for (String piece : List.of("sword", "pickaxe", "axe", "shovel", "hoe",
+                "helmet", "chestplate", "leggings", "boots")) {
+            Path p = texRoot.resolve("item/mythril_" + piece + ".png");
+            var img = javax.imageio.ImageIO.read(p.toFile());
+            check(img != null && img.getWidth() == 16 && img.getHeight() == 16, "mythril_" + piece + ".png is 16x16");
+            if (!piece.equals("axe")) {
+                check(!java.util.Arrays.equals(axeBytes, Files.readAllBytes(p)),
+                        "mythril_" + piece + ".png has unique sprite (not axe placeholder)");
+            }
+        }
+        for (int layer = 1; layer <= 2; layer++) {
+            var img = javax.imageio.ImageIO.read(texRoot.resolve("models/armor/mythril_layer_" + layer + ".png").toFile());
+            check(img != null && img.getWidth() == 64 && img.getHeight() == 32,
+                    "mythril_layer_" + layer + ".png is 64x32");
+        }
+        var mythLayers = ModArmorMaterials.MYTHRIL.value().layers();
+        check(!mythLayers.isEmpty()
+                && mythLayers.getFirst().texture(false).equals(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "textures/models/armor/mythril_layer_1.png"))
+                && mythLayers.getFirst().texture(true).equals(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "textures/models/armor/mythril_layer_2.png")),
+                "ModArmorMaterials.MYTHRIL uses authored mythril armor layers");
+    }
+
+    private static void checkDiamondSteelTier(HolderLookup.Provider lookup) throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+        Path itemTex = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/textures/item");
+        Path recipeDir = repoRoot.resolve("src/generated/resources/data/katzencraftmetals/recipe");
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, lookup);
+
+        for (String tool : List.of("sword", "pickaxe", "axe", "shovel", "hoe")) {
+            var id = ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "diamond_steel_" + tool);
+            Item item = BuiltInRegistries.ITEM.getOptional(id)
+                    .orElseThrow(() -> new AssertionError("Missing Diamond Steel tool: " + id));
+            var repair = CatoRepairConfig.get(item);
+            check(repair != null && repair.material() == Items.DIAMOND,
+                    "Diamond Steel custom anvil repair uses Diamond: " + id);
+
+            Path dsPng = itemTex.resolve("diamond_steel_" + tool + ".png");
+            Path sPng = itemTex.resolve("steel_" + tool + ".png");
+            var img = javax.imageio.ImageIO.read(dsPng.toFile());
+            check(img != null && img.getWidth() == 16 && img.getHeight() == 16, dsPng.getFileName() + " is 16x16");
+            check(!java.util.Arrays.equals(Files.readAllBytes(dsPng), Files.readAllBytes(sPng)),
+                    dsPng.getFileName() + " has distinct diamond-tipped pixels from " + sPng.getFileName());
+
+            var recipeJson = JsonParser.parseString(Files.readString(
+                    recipeDir.resolve("diamond_steel_" + tool + ".json"))).getAsJsonObject();
+            net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, recipeJson).getOrThrow();
+        }
+
+        // Verify exact progression gates: Steel=5, Diamond Steel=6, Platinum=5, Netherite=6, Mythril=7.
+        check(net.chriskatze.katzencraftmetals.metal.MetalEquipmentProfiles.STEEL.miningLevel() == 5,
+                "Steel capability is 5");
+        check(net.chriskatze.katzencraftmetals.metal.MetalEquipmentProfiles.DIAMOND_STEEL.miningLevel() == 6,
+                "Diamond Steel capability is 6");
+        check(net.chriskatze.katzencraftmetals.config.BlockRequirements.getRequirement(ModBlocks.PLATINUM_ORE.get()) == 5,
+                "Platinum Ore requires level 5 (Steel)");
+        check(net.chriskatze.katzencraftmetals.config.BlockRequirements.getRequirement(Blocks.ANCIENT_DEBRIS) == 6,
+                "Netherite Ore requires level 6 (Diamond Steel)");
+        check(net.chriskatze.katzencraftmetals.config.BlockRequirements.getRequirement(ModBlocks.MYTHRIL_ORE.get()) == 7,
+                "Mythril Ore requires level 7 (Netherite)");
+    }
+
+    private static void checkBronzeMetal(HolderLookup.Provider lookup) throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+        Path texRoot = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/textures");
+        Path genData = repoRoot.resolve("src/generated/resources/data");
+        Path recipeDir = genData.resolve("katzencraftmetals/recipe");
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, lookup);
+
+        var bronzeId = ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "bronze");
+        var bronzeDef = net.chriskatze.katzencraftmetals.metal.MetalCatalog.get(bronzeId)
+                .orElseThrow(() -> new AssertionError("Missing Bronze in MetalCatalog"));
+        check(net.chriskatze.katzencraftmetals.metal.MetalCatalog.values().get(7) == bronzeDef,
+                "Bronze appended at MetalCatalog index 7");
+        check(net.chriskatze.katzencraftmetals.metal.ModMoltenMetals.getSyncId(bronzeId) == 7,
+                "Bronze syncId == 7");
+        check(bronzeDef.equipment() == null, "Bronze has no tools/armor");
+
+        check(net.chriskatze.katzencraftmetals.config.BlockRequirements.getRequirement(ModBlocks.BRONZE_BLOCK.get())
+                == net.chriskatze.katzencraftmetals.config.MiningLevels.STONE, "bronze_block requires Stone (3)");
+        for (String suffix : List.of("cut_bronze_block", "cut_bronze_stairs", "cut_bronze_slab",
+                "bronze_door", "bronze_trapdoor", "bronze_chain", "bronze_lantern",
+                "bronze_ladder", "bronze_button", "bronze_lever")) {
+            var id = ResourceLocation.fromNamespaceAndPath("katzencraftmetals", suffix);
+            Block b = BuiltInRegistries.BLOCK.getOptional(id)
+                    .orElseThrow(() -> new AssertionError("Missing Bronze block: " + id));
+            check(BuiltInRegistries.ITEM.getOptional(id).isPresent(), "Missing Bronze block item: " + id);
+            check(net.chriskatze.katzencraftmetals.config.BlockRequirements.getRequirement(b)
+                    == net.chriskatze.katzencraftmetals.config.MiningLevels.STONE,
+                    id + " requires Stone (3)");
+            var recipeJson = JsonParser.parseString(Files.readString(recipeDir.resolve(suffix + ".json"))).getAsJsonObject();
+            net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, recipeJson).getOrThrow();
+        }
+        check(ModBlocks.BRONZE_CHAIN.get().defaultBlockState().getSoundType() == net.minecraft.world.level.block.SoundType.CHAIN,
+                "bronze_chain uses SoundType.CHAIN");
+        check(ModBlocks.BRONZE_LADDER.get().defaultBlockState().getSoundType() == net.minecraft.world.level.block.SoundType.COPPER,
+                "bronze_ladder uses SoundType.COPPER");
+        check(ModBlocks.BRONZE_LANTERN.get().defaultBlockState().getSoundType() == net.minecraft.world.level.block.SoundType.LANTERN
+                && ModBlocks.BRONZE_LANTERN.get().defaultBlockState().getLightEmission() == 15,
+                "bronze_lantern uses SoundType.LANTERN and emits light 15");
+
+        var alloyJson = JsonParser.parseString(Files.readString(recipeDir.resolve("foundry_alloy/bronze.json"))).getAsJsonObject();
+        net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, alloyJson).getOrThrow();
+        check(alloyJson.get("output_metal").getAsString().equals("katzencraftmetals:bronze")
+                && alloyJson.get("output_amount").getAsInt() == 6, "Bronze alloy outputs 6 units of katzencraftmetals:bronze");
+
+        for (String tex16 : List.of(
+                "item/bronze_ingot.png", "item/bronze_nugget.png", "item/bronze_door.png",
+                "item/bronze_chain.png", "item/bronze_lantern.png",
+                "block/bronze_block.png", "block/foundry_table_ingot_bronze.png",
+                "block/cut_bronze_block.png", "block/bronze_door_top.png", "block/bronze_door_bottom.png",
+                "block/bronze_trapdoor.png", "block/bronze_chain.png",
+                "block/bronze_ladder.png", "block/bronze_lever.png")) {
+            var img = javax.imageio.ImageIO.read(texRoot.resolve(tex16).toFile());
+            check(img != null && img.getWidth() == 16 && img.getHeight() == 16, tex16 + " is 16x16");
+        }
+        var moltenBronze = javax.imageio.ImageIO.read(texRoot.resolve("block/molten_bronze.png").toFile());
+        check(moltenBronze != null && moltenBronze.getWidth() == 16 && moltenBronze.getHeight() == 320,
+                "block/molten_bronze.png is 16x320");
+        check(Files.exists(texRoot.resolve("block/molten_bronze.png.mcmeta")), "block/molten_bronze.png.mcmeta exists");
+        var bronzeLantern = javax.imageio.ImageIO.read(texRoot.resolve("block/bronze_lantern.png").toFile());
+        check(bronzeLantern != null && bronzeLantern.getWidth() == 16 && bronzeLantern.getHeight() == 48,
+                "block/bronze_lantern.png is 16x48");
+        check(Files.exists(texRoot.resolve("block/bronze_lantern.png.mcmeta")), "block/bronze_lantern.png.mcmeta exists");
+    }
+
+    private static void checkFiveNewMetals(HolderLookup.Provider lookup) throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+        Path texRoot = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/textures");
+        Path recipeDir = repoRoot.resolve("src/generated/resources/data/katzencraftmetals/recipe");
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, lookup);
+
+        var expected = List.of("adamantium", "mandervillium", "tin", "silver", "whitegold");
+        for (int i = 0; i < expected.size(); i++) {
+            String m = expected.get(i);
+            var id = ResourceLocation.fromNamespaceAndPath("katzencraftmetals", m);
+            var def = net.chriskatze.katzencraftmetals.metal.MetalCatalog.get(id)
+                    .orElseThrow(() -> new AssertionError("Missing catalog metal: " + m));
+            int expectedIdx = 8 + i;
+            check(net.chriskatze.katzencraftmetals.metal.MetalCatalog.values().get(expectedIdx) == def,
+                    m + " appended at index " + expectedIdx);
+            check(net.chriskatze.katzencraftmetals.metal.ModMoltenMetals.getSyncId(id) == expectedIdx,
+                    m + " syncId == " + expectedIdx);
+            if (!m.equals("silver")) check(def.equipment() == null, m + " has no equipment");
+
+            int req = switch (m) {
+                case "adamantium", "mandervillium" -> net.chriskatze.katzencraftmetals.config.MiningLevels.STEEL;
+                case "tin" -> net.chriskatze.katzencraftmetals.config.MiningLevels.STONE;
+                default -> net.chriskatze.katzencraftmetals.config.MiningLevels.IRON;
+            };
+            var storage = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", m + "_block"))
+                    .orElseThrow(() -> new AssertionError("Missing storage block: " + m));
+            check(net.chriskatze.katzencraftmetals.config.BlockRequirements.getRequirement(storage) == req, m + "_block mining level");
+
+            for (String suffix : List.of("cut_%s_block", "cut_%s_stairs", "cut_%s_slab",
+                    "%s_door", "%s_trapdoor", "%s_chain", "%s_lantern", "%s_ladder", "%s_button", "%s_lever")) {
+                String path = suffix.formatted(m);
+                Block b = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", path))
+                        .orElseThrow(() -> new AssertionError("Missing block: " + path));
+                check(net.chriskatze.katzencraftmetals.config.BlockRequirements.getRequirement(b) == req, path + " mining level");
+                var recipeJson = JsonParser.parseString(Files.readString(recipeDir.resolve(path + ".json"))).getAsJsonObject();
+                net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, recipeJson).getOrThrow();
+            }
+
+            var molten = javax.imageio.ImageIO.read(texRoot.resolve("block/molten_" + m + ".png").toFile());
+            check(molten != null && molten.getWidth() == 16 && molten.getHeight() == 320, "molten_" + m + ".png is 16x320");
+            check(Files.exists(texRoot.resolve("block/molten_" + m + ".png.mcmeta")), "molten_" + m + ".png.mcmeta exists");
+            var lan = javax.imageio.ImageIO.read(texRoot.resolve("block/" + m + "_lantern.png").toFile());
+            check(lan != null && lan.getWidth() == 16 && lan.getHeight() == 48, m + "_lantern.png is 16x48");
+            check(Files.exists(texRoot.resolve("block/" + m + "_lantern.png.mcmeta")), m + "_lantern.png.mcmeta exists");
+            for (String t16 : List.of("item/" + m + "_ingot.png", "item/" + m + "_nugget.png",
+                    "item/" + m + "_door.png", "item/" + m + "_chain.png", "item/" + m + "_lantern.png",
+                    "block/" + m + "_block.png", "block/foundry_table_ingot_" + m + ".png",
+                    "block/cut_" + m + "_block.png", "block/" + m + "_door_top.png", "block/" + m + "_door_bottom.png",
+                    "block/" + m + "_trapdoor.png", "block/" + m + "_chain.png",
+                    "block/" + m + "_ladder.png", "block/" + m + "_lever.png")) {
+                var img = javax.imageio.ImageIO.read(texRoot.resolve(t16).toFile());
+                check(img != null && img.getWidth() == 16 && img.getHeight() == 16, t16 + " is 16x16");
+            }
+        }
+
+        // Alloys: Tin (Iron + Copper) & White Gold (Gold + Silver)
+        for (String alloy : List.of("tin", "whitegold")) {
+            var alloyJson = JsonParser.parseString(Files.readString(recipeDir.resolve("foundry_alloy/" + alloy + ".json"))).getAsJsonObject();
+            net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, alloyJson).getOrThrow();
+            check(alloyJson.get("output_metal").getAsString().equals("katzencraftmetals:" + alloy)
+                    && alloyJson.get("output_amount").getAsInt() == 6, alloy + " alloy output");
+        }
+
+        // Ore checks: Adamantium (4), Mandervillium (4, half frequency of Platinum), Silver (2, Overworld only)
+        check(ModBlocks.MANDERVILLIUM_ORE.get().defaultBlockState() != null && ModBlocks.SILVER_ORE.get().defaultBlockState() != null, "Ores registered");
+        var adamDef = net.chriskatze.katzencraftmetals.metal.MetalCatalog.get(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "adamantium")).orElseThrow();
+        var mandDef = net.chriskatze.katzencraftmetals.metal.MetalCatalog.get(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "mandervillium")).orElseThrow();
+        var silvDef = net.chriskatze.katzencraftmetals.metal.MetalCatalog.get(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "silver")).orElseThrow();
+        check(adamDef.oreGeneration().size() == 4 && mandDef.oreGeneration().size() == 4 && silvDef.oreGeneration().size() == 2,
+                "Expected ore dimension counts: Adamantium=4, Mandervillium=4, Silver=2");
+        check(mandDef.oreGeneration().getFirst().attemptsPerChunk() * 2 == 6
+                && adamDef.oreGeneration().getFirst().attemptsPerChunk() == 5,
+                "Mandervillium sparser than Adamantium/Platinum");
+
+        // Silver Gold-equivalent equipment & armor layers
+        for (String part : List.of("sword", "pickaxe", "axe", "shovel", "hoe", "helmet", "chestplate", "leggings", "boots")) {
+            var id = ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "silver_" + part);
+            Item item = BuiltInRegistries.ITEM.getOptional(id).orElseThrow(() -> new AssertionError("Missing Silver gear: " + id));
+            var rep = CatoRepairConfig.get(item);
+            check(rep != null && rep.material() == ModItems.SILVER_INGOT.get(), "Silver anvil repair: " + id);
+            var img = javax.imageio.ImageIO.read(texRoot.resolve("item/silver_" + part + ".png").toFile());
+            check(img != null && img.getWidth() == 16 && img.getHeight() == 16, "silver_" + part + ".png is 16x16");
+        }
+        check(ModItems.SILVER_PICKAXE.get().getDefaultInstance().getMaxDamage() == 32, "Silver pickaxe durability == Gold (32)");
+        check(ModItems.SILVER_CHESTPLATE.get().getDefaultInstance().getMaxDamage() == 112, "Silver chestplate durability == Gold (112)");
+        for (int layer = 1; layer <= 2; layer++) {
+            var img = javax.imageio.ImageIO.read(texRoot.resolve("models/armor/silver_layer_" + layer + ".png").toFile());
+            check(img != null && img.getWidth() == 64 && img.getHeight() == 32, "silver_layer_" + layer + ".png is 64x32");
+        }
+    }
+
+    private static void checkGemstoneSystem(HolderLookup.Provider lookup) throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+        Path texRoot = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/textures");
+        Path genAssets = repoRoot.resolve("src/generated/resources/assets/katzencraftmetals");
+        Path genData = repoRoot.resolve("src/generated/resources/data/katzencraftmetals");
+        var ops = net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, lookup);
+
+        check(net.chriskatze.katzencraftmetals.gem.GemType.values().length == 11, "11 registered gemstone types");
+        check(net.chriskatze.katzencraftmetals.gem.GemType.DIAMOND.gemItem() == Items.DIAMOND, "Diamond drops vanilla diamond");
+        check(net.chriskatze.katzencraftmetals.gem.GemType.EMERALD.gemItem() == Items.EMERALD, "Emerald drops vanilla emerald");
+        check(net.chriskatze.katzencraftmetals.gem.GemType.AMETHYST.gemItem() == Items.AMETHYST_SHARD, "Amethyst drops vanilla amethyst_shard");
+
+        var mcLang = JsonParser.parseString(Files.readString(repoRoot.resolve("src/main/resources/assets/minecraft/lang/en_us.json"))).getAsJsonObject();
+        check("Amethyst".equals(mcLang.get("item.minecraft.amethyst_shard").getAsString()), "Amethyst Shard renamed to Amethyst");
+
+        for (var shape : net.chriskatze.katzencraftmetals.gem.GemType.CrystalShape.values()) {
+            for (String suffix : List.of("", "_v1", "_v2", "_v3", "_v4")) {
+                Path p = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/models/" + shape.parentModel() + suffix + ".json");
+                check(Files.exists(p), "3D parent model exists: " + p.getFileName());
+                String json = Files.readString(p);
+                check(!json.contains("base_plinth") && !json.contains("base_bed")
+                        && !json.contains("base_seat") && !json.contains("base_cluster"),
+                        "No flat square base platform in " + p.getFileName());
+            }
+        }
+
+        for (var gem : net.chriskatze.katzencraftmetals.gem.GemType.values()) {
+            var crystal = net.chriskatze.katzencraftmetals.gem.ModGems.crystal(gem);
+            var wild = net.chriskatze.katzencraftmetals.gem.ModGems.wildFlower(gem);
+            var cult = net.chriskatze.katzencraftmetals.gem.ModGems.cultivatedFlower(gem);
+
+            check(net.chriskatze.katzencraftmetals.config.BlockRequirements.getRequirement(crystal)
+                    == net.chriskatze.katzencraftmetals.config.MiningLevels.STONE, gem.id() + "_crystal requires Stone (3)");
+            check(!(wild instanceof net.minecraft.world.level.block.BonemealableBlock)
+                    && !(cult instanceof net.minecraft.world.level.block.BonemealableBlock), gem.id() + " flowers ignore Bone Meal");
+
+            Path bsPath = genAssets.resolve("blockstates/" + gem.id() + "_crystal.json");
+            check(Files.exists(bsPath), gem.id() + "_crystal blockstate");
+            String bsJson = Files.readString(bsPath);
+            check(bsJson.contains(gem.id() + "_crystal\"")
+                    && bsJson.contains(gem.id() + "_crystal_v1")
+                    && bsJson.contains(gem.id() + "_crystal_v2")
+                    && bsJson.contains(gem.id() + "_crystal_v3")
+                    && bsJson.contains(gem.id() + "_crystal_v4")
+                    && bsJson.contains("variant=4")
+                    && crystal.defaultBlockState().hasProperty(net.chriskatze.katzencraftmetals.gem.GemCrystalBlock.VARIANT),
+                    gem.id() + "_crystal blockstate includes all 5 randomized variants");
+            check(Files.exists(genAssets.resolve("models/block/" + gem.id() + "_crystal.json")), gem.id() + "_crystal block model");
+            check(Files.exists(genAssets.resolve("models/block/" + gem.id() + "_crystal_v1.json")), gem.id() + "_crystal_v1 block model");
+            check(Files.exists(genAssets.resolve("models/block/" + gem.id() + "_crystal_v2.json")), gem.id() + "_crystal_v2 block model");
+            check(Files.exists(genAssets.resolve("models/block/" + gem.id() + "_crystal_v3.json")), gem.id() + "_crystal_v3 block model");
+            check(Files.exists(genAssets.resolve("models/block/" + gem.id() + "_crystal_v4.json")), gem.id() + "_crystal_v4 block model");
+            check(Files.exists(genAssets.resolve("models/item/" + gem.id() + "_crystal.json")), gem.id() + "_crystal 3D item model");
+            check(Files.exists(texRoot.resolve("block/" + gem.id() + "_crystal.png")), gem.id() + "_crystal.png texture");
+
+            var recipeJson = JsonParser.parseString(Files.readString(
+                    genData.resolve("recipe/" + gem.id() + "_flower_seed.json"))).getAsJsonObject();
+            net.minecraft.world.item.crafting.Recipe.CODEC.parse(ops, recipeJson).getOrThrow();
+        }
+
+        // Verify ore bonus gem loot tables & Gold Ore Citrine GLMs
+        check(Files.readString(genData.resolve("loot_table/blocks/adamantium_ore.json")).contains("minecraft:emerald")
+                && Files.readString(genData.resolve("loot_table/blocks/adamantium_ore.json")).contains("katzencraftmetals:jade_gem"),
+                "Adamantium ore drops Emerald + Jade");
+        check(Files.readString(genData.resolve("loot_table/blocks/mythril_ore.json")).contains("katzencraftmetals:aquamarine_gem")
+                && Files.readString(genData.resolve("loot_table/blocks/mythril_ore.json")).contains("katzencraftmetals:sapphire_gem"),
+                "Mythril ore drops Aquamarine + Sapphire");
+        check(Files.readString(genData.resolve("loot_table/blocks/mandervillium_ore.json")).contains("katzencraftmetals:topaz_gem"),
+                "Mandervillium ore drops Topaz");
+        check(Files.readString(genData.resolve("loot_table/blocks/silver_ore.json")).contains("katzencraftmetals:opal_gem")
+                && Files.readString(genData.resolve("loot_table/blocks/silver_ore.json")).contains("katzencraftmetals:onyx_gem"),
+                "Silver ore drops Opal + Onyx");
+        check(Files.readString(genData.resolve("loot_table/blocks/platinum_ore.json")).contains("katzencraftmetals:tourmaline_gem")
+                && Files.readString(genData.resolve("loot_table/blocks/platinum_ore.json")).contains("minecraft:amethyst_shard"),
+                "Platinum ore drops Tourmaline + Amethyst");
+        check(Files.exists(genData.resolve("loot_modifiers/gold_ore_citrine.json"))
+                && Files.exists(genData.resolve("loot_modifiers/deepslate_gold_ore_citrine.json")),
+                "Citrine global loot modifiers generated for Gold & Deepslate Gold Ore");
+
+        // Verify crystal drops using real BlockTags bound temporarily, ignoring Silk Touch and Fortune
+        var diamondCrystal = net.chriskatze.katzencraftmetals.gem.ModGems.crystal(net.chriskatze.katzencraftmetals.gem.GemType.DIAMOND);
+        var enchants = lookup.lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var stonePick = new ItemStack(Items.STONE_PICKAXE);
+        stonePick.enchant(enchants.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+        stonePick.enchant(enchants.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FORTUNE), 3);
+        var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        f.setAccessible(true);
+        var dummyServerLevel = (net.minecraft.server.level.ServerLevel) ((sun.misc.Unsafe) f.get(null))
+                .allocateInstance(net.minecraft.server.level.ServerLevel.class);
+        var randField = Level.class.getDeclaredField("random");
+        randField.setAccessible(true);
+        randField.set(dummyServerLevel, RandomSource.create(99));
+
+        Map<net.minecraft.tags.TagKey<Block>, List<net.minecraft.core.Holder<Block>>> savedTags = new HashMap<>();
+        BuiltInRegistries.BLOCK.getTags().forEach(p -> savedTags.put(p.getFirst(), p.getSecond().stream().toList()));
+        var testTags = new HashMap<>(savedTags);
+        testTags.put(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE, List.of(diamondCrystal.builtInRegistryHolder()));
+        testTags.put(net.minecraft.tags.BlockTags.NEEDS_STONE_TOOL, List.of(diamondCrystal.builtInRegistryHolder()));
+        testTags.put(net.minecraft.tags.BlockTags.INCORRECT_FOR_WOODEN_TOOL, List.of(diamondCrystal.builtInRegistryHolder()));
+        BuiltInRegistries.BLOCK.bindTags(testTags);
+        try {
+            for (int trial = 0; trial < 32; trial++) {
+                var drops = diamondCrystal.defaultBlockState().getDrops(
+                        new net.minecraft.world.level.storage.loot.LootParams.Builder(dummyServerLevel)
+                                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, stonePick));
+                int gems = drops.stream().filter(s -> s.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
+                boolean droppedBlock = drops.stream().anyMatch(s -> s.is(diamondCrystal.asItem()));
+                check(!droppedBlock && gems >= 1 && gems <= 2,
+                        "Diamond crystal drops 1..2 gems ignoring Silk Touch and Fortune (got gems=" + gems + ")");
+            }
+            var woodDrops = diamondCrystal.defaultBlockState().getDrops(
+                    new net.minecraft.world.level.storage.loot.LootParams.Builder(dummyServerLevel)
+                            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                            .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, new ItemStack(Items.WOODEN_PICKAXE)));
+            check(woodDrops.isEmpty(), "Diamond crystal drops nothing with Wooden Pickaxe");
+        } finally {
+            BuiltInRegistries.BLOCK.bindTags(savedTags);
+        }
+
+        // Verify Wild vs Cultivated flower drop contracts
+        var wildDiamond = net.chriskatze.katzencraftmetals.gem.ModGems.wildFlower(net.chriskatze.katzencraftmetals.gem.GemType.DIAMOND);
+        var cultDiamond = net.chriskatze.katzencraftmetals.gem.ModGems.cultivatedFlower(net.chriskatze.katzencraftmetals.gem.GemType.DIAMOND);
+        var flowerLoot = new net.minecraft.world.level.storage.loot.LootParams.Builder(dummyServerLevel)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.ZERO)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.TOOL, ItemStack.EMPTY);
+        check(wildDiamond.defaultBlockState().setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.AGE, 0).getDrops(flowerLoot).isEmpty(),
+                "Immature Wild Flower drops nothing");
+        check(wildDiamond.defaultBlockState().setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.AGE, 3).getDrops(flowerLoot)
+                .stream().anyMatch(s -> s.is(Items.DIAMOND)), "Mature Wild Flower drops gem");
+        var cultSeed = net.chriskatze.katzencraftmetals.gem.ModGems.cultivatedSeed(net.chriskatze.katzencraftmetals.gem.GemType.DIAMOND);
+        check(cultDiamond.defaultBlockState().setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.AGE, 0).getDrops(flowerLoot)
+                .stream().anyMatch(s -> s.is(cultSeed)), "Immature Cultivated Flower always drops seed");
+        var cultMatureDrops = cultDiamond.defaultBlockState().setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.AGE, 3).getDrops(flowerLoot);
+        check(cultMatureDrops.stream().anyMatch(s -> s.is(cultSeed)) && cultMatureDrops.stream().anyMatch(s -> s.is(Items.DIAMOND)),
+                "Mature Cultivated Flower drops both seed and gem when broken");
+        check(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.isDouble(3)
+                && wildDiamond.defaultBlockState().setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.AGE, 3)
+                        .setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER)
+                        .getDrops(flowerLoot).isEmpty()
+                && cultDiamond.defaultBlockState().setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.AGE, 3)
+                        .setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER)
+                        .getDrops(flowerLoot).isEmpty(),
+                "Double-high upper flower half drops nothing to prevent duplication");
+        var age2Upper = cultDiamond.defaultBlockState()
+                .setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.AGE, 2)
+                .setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER);
+        var age3Lower = cultDiamond.defaultBlockState()
+                .setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.AGE, 3)
+                .setValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER);
+        var age0Lower = cultDiamond.defaultBlockState();
+        var flowerWorld = alloyWorld(lookup, null);
+        flowerWorld.blocks.put(BlockPos.ZERO, age3Lower);
+        check(!age2Upper.updateShape(net.minecraft.core.Direction.DOWN, age3Lower, flowerWorld, BlockPos.ZERO.above(), BlockPos.ZERO).isAir()
+                && age2Upper.updateShape(net.minecraft.core.Direction.DOWN, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), flowerWorld, BlockPos.ZERO.above(), BlockPos.ZERO).isAir()
+                && age2Upper.updateShape(net.minecraft.core.Direction.DOWN, age0Lower, flowerWorld, BlockPos.ZERO.above(), BlockPos.ZERO).isAir(),
+                "Double-high upper flower survives ripening (age 2->3) below while breaking when lower is removed or reset");
+        check(net.chriskatze.katzencraftmetals.config.KatzencraftCommonConfig.cultivatedFlowerExtraSeedChance() == 0.20D
+                && net.chriskatze.katzencraftmetals.config.KatzencraftCommonConfig.crystalCoreDropChance() == 0.10D,
+                "Gem config defaults loaded safely");
     }
 
     private static final class TestPlayer extends Player {

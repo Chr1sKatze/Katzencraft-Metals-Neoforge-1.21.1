@@ -1,0 +1,7 @@
+{
+  "parent": "katzencraftmetals:block/gem_crystal_spire_3d_v4",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "crystal": "katzencraftmetals:block/diamond_crystal"
+  }
+}

@@ -1,4 +1,9 @@
 {
   "block.minecraft.ancient_debris": "Netherite Ore",
-  "item.minecraft.netherite_scrap": "Raw Netherite"
+  "item.minecraft.netherite_scrap": "Raw Netherite",
+  "block.minecraft.chain": "Iron Chain",
+  "block.minecraft.lever": "Wooden Lever",
+  "block.minecraft.lantern": "Iron Lantern",
+  "block.minecraft.ladder": "Wooden Ladder",
+  "item.minecraft.amethyst_shard": "Amethyst"
 }

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "katzencraftmetals:block/platinum_lantern"
+    },
+    "hanging=true": {
+      "model": "katzencraftmetals:block/platinum_lantern_hanging"
+    }
+  }
+}

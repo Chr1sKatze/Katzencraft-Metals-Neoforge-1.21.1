@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "katzencraftmetals:block/netherite_lantern"
+    },
+    "hanging=true": {
+      "model": "katzencraftmetals:block/netherite_lantern_hanging"
+    }
+  }
+}

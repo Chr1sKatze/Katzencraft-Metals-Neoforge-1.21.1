@@ -37,13 +37,17 @@ public record RenameNameTagPayload(InteractionHand hand, String name) implements
 
     public static void handle(RenameNameTagPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
+            if (context.player().isSpectator()) {
+                return;
+            }
+
             ItemStack stack = context.player().getItemInHand(payload.hand());
 
             if (!stack.is(Items.NAME_TAG)) {
                 return;
             }
 
-            String cleanName = payload.name().trim();
+            String cleanName = net.minecraft.util.StringUtil.filterText(payload.name()).trim();
 
             if (cleanName.isEmpty()) {
                 stack.remove(DataComponents.CUSTOM_NAME);

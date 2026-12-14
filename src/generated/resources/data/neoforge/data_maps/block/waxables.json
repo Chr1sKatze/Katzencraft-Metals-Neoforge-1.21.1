@@ -1,0 +1,52 @@
+{
+  "values": {
+    "katzencraftmetals:copper_bars": {
+      "waxed": "katzencraftmetals:waxed_copper_bars"
+    },
+    "katzencraftmetals:copper_chain": {
+      "waxed": "katzencraftmetals:waxed_copper_chain"
+    },
+    "katzencraftmetals:copper_ladder": {
+      "waxed": "katzencraftmetals:waxed_copper_ladder"
+    },
+    "katzencraftmetals:copper_lantern": {
+      "waxed": "katzencraftmetals:waxed_copper_lantern"
+    },
+    "katzencraftmetals:exposed_copper_bars": {
+      "waxed": "katzencraftmetals:waxed_exposed_copper_bars"
+    },
+    "katzencraftmetals:exposed_copper_chain": {
+      "waxed": "katzencraftmetals:waxed_exposed_copper_chain"
+    },
+    "katzencraftmetals:exposed_copper_ladder": {
+      "waxed": "katzencraftmetals:waxed_exposed_copper_ladder"
+    },
+    "katzencraftmetals:exposed_copper_lantern": {
+      "waxed": "katzencraftmetals:waxed_exposed_copper_lantern"
+    },
+    "katzencraftmetals:oxidized_copper_bars": {
+      "waxed": "katzencraftmetals:waxed_oxidized_copper_bars"
+    },
+    "katzencraftmetals:oxidized_copper_chain": {
+      "waxed": "katzencraftmetals:waxed_oxidized_copper_chain"
+    },
+    "katzencraftmetals:oxidized_copper_ladder": {
+      "waxed": "katzencraftmetals:waxed_oxidized_copper_ladder"
+    },
+    "katzencraftmetals:oxidized_copper_lantern": {
+      "waxed": "katzencraftmetals:waxed_oxidized_copper_lantern"
+    },
+    "katzencraftmetals:weathered_copper_bars": {
+      "waxed": "katzencraftmetals:waxed_weathered_copper_bars"
+    },
+    "katzencraftmetals:weathered_copper_chain": {
+      "waxed": "katzencraftmetals:waxed_weathered_copper_chain"
+    },
+    "katzencraftmetals:weathered_copper_ladder": {
+      "waxed": "katzencraftmetals:waxed_weathered_copper_ladder"
+    },
+    "katzencraftmetals:weathered_copper_lantern": {
+      "waxed": "katzencraftmetals:waxed_weathered_copper_lantern"
+    }
+  }
+}

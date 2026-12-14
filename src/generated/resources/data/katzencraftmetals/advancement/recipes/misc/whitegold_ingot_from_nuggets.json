@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "katzencraftmetals:whitegold_ingot_from_nuggets"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_whitegold_nugget": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:whitegold_nugget"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_whitegold_nugget"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "katzencraftmetals:whitegold_ingot_from_nuggets"
+    ]
+  }
+}

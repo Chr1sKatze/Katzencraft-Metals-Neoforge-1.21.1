@@ -247,14 +247,13 @@ final class FoundryControllerMetalsRenderer {
                             definition.id()
                     );
 
-            Component tooltip =
-                    Component.literal(
-                            "select as pouring output"
-                    );
-
-            graphics.renderTooltip(
+            graphics.renderComponentTooltip(
                     screen.uiFont(),
-                    tooltip,
+                    List.of(
+                            Component.literal(name),
+                            Component.literal("Select as pouring output")
+                                    .withStyle(net.minecraft.ChatFormatting.GRAY)
+                    ),
                     mouseX,
                     mouseY
             );

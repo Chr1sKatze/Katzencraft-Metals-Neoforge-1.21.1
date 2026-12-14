@@ -33,6 +33,7 @@ public class ModBiomeModifiers {
         HolderGetter<PlacedFeature> placedFeatures = context.lookup(Registries.PLACED_FEATURE);
 
         ModOreGeneration.biome(context);
+        ModGemWorldgen.biome(context);
 
         context.register(REMOVE_VANILLA_DIAMOND_ORE, BiomeModifiers.RemoveFeaturesBiomeModifier.allSteps(
                 biomes.getOrThrow(Tags.Biomes.IS_OVERWORLD),

@@ -1,0 +1,289 @@
+{
+  "variants": {
+    "facing=down,variant=0": [
+      {
+        "model": "katzencraftmetals:block/citrine_crystal",
+        "x": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal",
+        "x": 180,
+        "y": 270
+      }
+    ],
+    "facing=down,variant=1": [
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v1",
+        "x": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v1",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v1",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v1",
+        "x": 180,
+        "y": 270
+      }
+    ],
+    "facing=down,variant=2": [
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v2",
+        "x": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v2",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v2",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v2",
+        "x": 180,
+        "y": 270
+      }
+    ],
+    "facing=down,variant=3": [
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v3",
+        "x": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v3",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v3",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v3",
+        "x": 180,
+        "y": 270
+      }
+    ],
+    "facing=down,variant=4": [
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v4",
+        "x": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v4",
+        "x": 180,
+        "y": 90
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v4",
+        "x": 180,
+        "y": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v4",
+        "x": 180,
+        "y": 270
+      }
+    ],
+    "facing=east,variant=0": {
+      "model": "katzencraftmetals:block/citrine_crystal",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,variant=1": {
+      "model": "katzencraftmetals:block/citrine_crystal_v1",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,variant=2": {
+      "model": "katzencraftmetals:block/citrine_crystal_v2",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,variant=3": {
+      "model": "katzencraftmetals:block/citrine_crystal_v3",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,variant=4": {
+      "model": "katzencraftmetals:block/citrine_crystal_v4",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north,variant=0": {
+      "model": "katzencraftmetals:block/citrine_crystal",
+      "x": 90
+    },
+    "facing=north,variant=1": {
+      "model": "katzencraftmetals:block/citrine_crystal_v1",
+      "x": 90
+    },
+    "facing=north,variant=2": {
+      "model": "katzencraftmetals:block/citrine_crystal_v2",
+      "x": 90
+    },
+    "facing=north,variant=3": {
+      "model": "katzencraftmetals:block/citrine_crystal_v3",
+      "x": 90
+    },
+    "facing=north,variant=4": {
+      "model": "katzencraftmetals:block/citrine_crystal_v4",
+      "x": 90
+    },
+    "facing=south,variant=0": {
+      "model": "katzencraftmetals:block/citrine_crystal",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,variant=1": {
+      "model": "katzencraftmetals:block/citrine_crystal_v1",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,variant=2": {
+      "model": "katzencraftmetals:block/citrine_crystal_v2",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,variant=3": {
+      "model": "katzencraftmetals:block/citrine_crystal_v3",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,variant=4": {
+      "model": "katzencraftmetals:block/citrine_crystal_v4",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up,variant=0": [
+      {
+        "model": "katzencraftmetals:block/citrine_crystal"
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal",
+        "y": 90
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal",
+        "y": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal",
+        "y": 270
+      }
+    ],
+    "facing=up,variant=1": [
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v1"
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v1",
+        "y": 90
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v1",
+        "y": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v1",
+        "y": 270
+      }
+    ],
+    "facing=up,variant=2": [
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v2"
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v2",
+        "y": 90
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v2",
+        "y": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v2",
+        "y": 270
+      }
+    ],
+    "facing=up,variant=3": [
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v3"
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v3",
+        "y": 90
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v3",
+        "y": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v3",
+        "y": 270
+      }
+    ],
+    "facing=up,variant=4": [
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v4"
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v4",
+        "y": 90
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v4",
+        "y": 180
+      },
+      {
+        "model": "katzencraftmetals:block/citrine_crystal_v4",
+        "y": 270
+      }
+    ],
+    "facing=west,variant=0": {
+      "model": "katzencraftmetals:block/citrine_crystal",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,variant=1": {
+      "model": "katzencraftmetals:block/citrine_crystal_v1",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,variant=2": {
+      "model": "katzencraftmetals:block/citrine_crystal_v2",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,variant=3": {
+      "model": "katzencraftmetals:block/citrine_crystal_v3",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,variant=4": {
+      "model": "katzencraftmetals:block/citrine_crystal_v4",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

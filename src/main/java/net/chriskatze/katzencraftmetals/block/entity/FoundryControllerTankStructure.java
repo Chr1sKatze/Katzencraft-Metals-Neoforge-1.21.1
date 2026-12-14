@@ -175,10 +175,25 @@ final class FoundryControllerTankStructure {
         Set<BlockPos> oldPositions =
                 tankPositions;
 
+        for (BlockPos attachmentPos : controller.getValidTankAttachmentPositions()) {
+            if (!level.hasChunkAt(attachmentPos)) {
+                return;
+            }
+        }
+
+        if (!oldPositions.isEmpty() && hasUnloadedBoundary(level, oldPositions)) {
+            return;
+        }
+
+        @Nullable
         Set<BlockPos> discovered =
                 discoverBestLogicalComponent(
                         level
                 );
+
+        if (discovered == null) {
+            return;
+        }
 
         FoundryTankStructureValidation.ValidationResult validation =
                 FoundryTankStructureValidation.validate(
@@ -219,7 +234,7 @@ final class FoundryControllerTankStructure {
             return;
         }
 
-        controller.getTankStorage()
+        boolean handoffSent = controller.getTankStorage()
                 .onTankStructureChanged(
                         oldPositions,
                         tankPositions
@@ -228,7 +243,9 @@ final class FoundryControllerTankStructure {
         /*
          * One final Controller packet after structure + storage agree.
          */
-        controller.syncToClient();
+        if (!handoffSent) {
+            controller.syncToClient();
+        }
 
         Set<BlockPos> changedPositions =
                 new HashSet<>(
@@ -254,6 +271,7 @@ final class FoundryControllerTankStructure {
      * same component. The six FoundryTankBlock face properties decide whether
      * an edge exists.
      */
+    @Nullable
     private Set<BlockPos> discoverBestLogicalComponent(
             Level level
     ) {
@@ -267,6 +285,10 @@ final class FoundryControllerTankStructure {
                 BlockPos attachmentPos :
                 controller.getValidTankAttachmentPositions()
         ) {
+            if (!level.hasChunkAt(attachmentPos)) {
+                return null;
+            }
+
             if (!isTank(
                     level,
                     attachmentPos
@@ -282,11 +304,16 @@ final class FoundryControllerTankStructure {
                 continue;
             }
 
+            @Nullable
             Set<BlockPos> component =
-                    collectLogicalComponent(
+                    collectLogicalComponentChecked(
                             level,
                             attachmentPos
                     );
+
+            if (component == null) {
+                return null;
+            }
 
             alreadyChecked.addAll(
                     component
@@ -338,6 +365,41 @@ final class FoundryControllerTankStructure {
      */
     private static Set<BlockPos> collectLogicalComponent(Level level, BlockPos startPos) {
         return collectLogicalComponent(level,startPos,false);
+    }
+
+    @Nullable
+    private static Set<BlockPos> collectLogicalComponentChecked(Level level, BlockPos startPos) {
+        if (!level.hasChunkAt(startPos)) return null;
+        Set<BlockPos> connected = new LinkedHashSet<>();
+        if (!isTank(level, startPos)) return connected;
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        BlockPos start = startPos.immutable();
+        connected.add(start);
+        queue.addLast(start);
+        while (!queue.isEmpty()) {
+            BlockPos current = queue.removeFirst();
+            for (Direction direction : Direction.values()) {
+                BlockPos next = current.relative(direction);
+                if (!level.hasChunkAt(next)) return null;
+                if (!FoundryTankBlock.areTanksConnected(level, current, direction)) continue;
+                if (connected.contains(next)) continue;
+                BlockPos immutable = next.immutable();
+                connected.add(immutable);
+                if (connected.size() > FoundryTankNetwork.MAX_TANK_COUNT) return connected;
+                queue.addLast(immutable);
+            }
+        }
+        return connected;
+    }
+
+    private static boolean hasUnloadedBoundary(Level level, Collection<BlockPos> positions) {
+        for (BlockPos pos : positions) {
+            if (!level.hasChunkAt(pos)) return true;
+            for (Direction direction : Direction.values()) {
+                if (!level.hasChunkAt(pos.relative(direction))) return true;
+            }
+        }
+        return false;
     }
 
     static Set<BlockPos> collectLogicalComponent(Level level, BlockPos startPos, boolean loadedOnly) {
@@ -452,6 +514,10 @@ final class FoundryControllerTankStructure {
                                 possibleControllerPos
                         )
                 ) {
+                    continue;
+                }
+
+                if (!level.hasChunkAt(possibleControllerPos)) {
                     continue;
                 }
 
@@ -586,7 +652,7 @@ final class FoundryControllerTankStructure {
         markNearbyControllersDirty(level, Set.of(changedTankPos), excludedController);
     }
 
-    private static void markNearbyControllersDirty(
+    static void markNearbyControllersDirty(
             Level level,
             Collection<BlockPos> changedPositions,
             @Nullable FoundryControllerBlockEntity excludedController

@@ -96,7 +96,7 @@ public final class EquipmentChecks {
                 if(n==0){var repair=net.chriskatze.katzencraftmetals.repair.CatoRepairConfig.get(item);check(repair.material()==Items.COPPER_INGOT&&repair.repairPercent()==.25f,"Copper custom anvil repair entry");}
             }n++;
         }
-        check(MetalCatalog.values().stream().map(m->m.id().getPath()).toList().equals(List.of("iron","copper","steel","mythril","gold","platinum","netherite")),"Catalog order");
+        check(MetalCatalog.values().stream().map(m->m.id().getPath()).toList().equals(List.of("iron","copper","steel","mythril","gold","platinum","netherite","bronze","adamantium","mandervillium","tin","silver","whitegold")),"Catalog order");
         check(MetalEquipmentProfiles.IRON.tool(MetalEquipmentProfiles.ToolKind.PICKAXE).durability()==250,"Native Iron, not unused TOML 256");
         try{MetalEquipmentProfiles.vanillaEquipment("iron").enchantability(99).build();throw new AssertionError("Unsupported vanilla method override accepted");}catch(IllegalArgumentException expectedError){}
         var custom=MetalEquipmentProfiles.equipment("test").miningLevel(5).toolDurability(100).pickaxeDurability(123).miningSpeed(4).enchantability(5)
@@ -220,13 +220,13 @@ public final class EquipmentChecks {
         System.out.println("PASS: 8 capabilities x all 8 requirements, actual native tool rules and event handlers; incorrect tools, Diamond legacy scope, unknown-tool opt-in, native denials and speed restrictions.");
     }
     private static void resourceMatrix() throws Exception {
-        var expectedCaps=Map.of("wooden",2,"stone",3,"copper",4,"golden",4,"iron",4,"steel",6,"netherite",7,"mythril",8);
+        var expectedCaps=Map.of("wooden",2,"stone",3,"copper",4,"golden",4,"iron",4,"silver",4,"steel",5,"diamond_steel",6,"netherite",7,"mythril",8);
         for(var profile:MetalEquipmentProfiles.activeProfiles())check(profile.miningLevel()==expectedCaps.get(profile.id()),"Requested capability "+profile.id());
         var expectedResources=Map.ofEntries(Map.entry(Blocks.STONE,2),Map.entry(Blocks.COBBLESTONE,2),
                 Map.entry(Blocks.COAL_ORE,2),Map.entry(Blocks.DEEPSLATE_COAL_ORE,2),Map.entry(Blocks.IRON_ORE,3),
                 Map.entry(Blocks.DEEPSLATE_IRON_ORE,3),Map.entry(Blocks.COPPER_ORE,3),Map.entry(Blocks.DEEPSLATE_COPPER_ORE,3),
                 Map.entry(Blocks.GOLD_ORE,4),Map.entry(Blocks.DEEPSLATE_GOLD_ORE,4),Map.entry(Blocks.GOLD_BLOCK,4),Map.entry(Blocks.NETHER_GOLD_ORE,2),
-                Map.entry(ModBlocks.PLATINUM_ORE.get(),6),Map.entry(ModBlocks.MYTHRIL_ORE.get(),7));
+                Map.entry(ModBlocks.PLATINUM_ORE.get(),5),Map.entry(Blocks.ANCIENT_DEBRIS,6),Map.entry(ModBlocks.MYTHRIL_ORE.get(),7));
         for(var entry:expectedResources.entrySet())check(BlockRequirements.configured().get(BuiltInRegistries.BLOCK.getKey(entry.getKey())).equals(entry.getValue()),"Requested resource gate "+entry.getKey());
         var old=tags(BuiltInRegistries.BLOCK);var bindings=new HashMap<>(old);
         var f=sun.misc.Unsafe.class.getDeclaredField("theUnsafe");f.setAccessible(true);
@@ -240,6 +240,7 @@ public final class EquipmentChecks {
                         .filter(e->e.getValue()==level).map(e->(Holder<Block>)BuiltInRegistries.BLOCK.get(e.getKey()).builtInRegistryHolder()).toList());
             }
             // Native tier denials deliberately contradict the desired Gold/Copper access.
+            blockTag(bindings,BlockTags.INCORRECT_FOR_IRON_TOOL,Blocks.OBSIDIAN);
             blockTag(bindings,BlockTags.INCORRECT_FOR_GOLD_TOOL,Blocks.IRON_ORE,Blocks.DEEPSLATE_IRON_ORE,
                     Blocks.COPPER_ORE,Blocks.DEEPSLATE_COPPER_ORE,Blocks.GOLD_ORE,Blocks.DEEPSLATE_GOLD_ORE,Blocks.GOLD_BLOCK,Blocks.OBSIDIAN);
             blockTag(bindings,BlockTags.INCORRECT_FOR_STONE_TOOL,Blocks.GOLD_ORE,Blocks.DEEPSLATE_GOLD_ORE,Blocks.GOLD_BLOCK,Blocks.OBSIDIAN);

@@ -75,7 +75,7 @@ public final class OreGenerationChecks {
         ModOreGeneration.configured(contexts.context(Registries.CONFIGURED_FEATURE));
         ModOreGeneration.placed(contexts.context(Registries.PLACED_FEATURE));
         ModOreGeneration.biome(contexts.context(NeoForgeRegistries.Keys.BIOME_MODIFIERS));
-        check(contexts.registry(Registries.CONFIGURED_FEATURE).size()==8&&contexts.registry(Registries.PLACED_FEATURE).size()==8,"Eight explicit migrated deposits");
+        check(contexts.registry(Registries.CONFIGURED_FEATURE).size()==ModOreGeneration.entries().size()&&contexts.registry(Registries.PLACED_FEATURE).size()==ModOreGeneration.entries().size()&&ModOreGeneration.entries().size()==18,"Eighteen explicit catalog ore deposits");
         for(var entry:ModOreGeneration.entries()) {
             var configured=contexts.registry(Registries.CONFIGURED_FEATURE).get(entry.id());
             var config=(OreConfiguration)configured.config();

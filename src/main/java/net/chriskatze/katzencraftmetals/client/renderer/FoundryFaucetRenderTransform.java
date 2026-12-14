@@ -10,6 +10,9 @@ final class FoundryFaucetRenderTransform {
     }
 
     static void rotateDownAssembly(PoseStack poses, net.minecraft.world.level.block.state.BlockState state) {
+        if (!state.hasProperty(net.chriskatze.katzencraftmetals.block.custom.FoundryFaucetBlock.DOWN_ROTATION)) {
+            return;
+        }
         rotateDownAssembly(poses, state.getValue(net.chriskatze.katzencraftmetals.block.custom.FoundryFaucetBlock.DOWN_ROTATION));
     }
 

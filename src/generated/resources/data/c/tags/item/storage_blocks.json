@@ -2,6 +2,12 @@
   "values": [
     "#c:storage_blocks/steel",
     "#c:storage_blocks/mythril",
-    "#c:storage_blocks/platinum"
+    "#c:storage_blocks/platinum",
+    "#c:storage_blocks/bronze",
+    "#c:storage_blocks/adamantium",
+    "#c:storage_blocks/mandervillium",
+    "#c:storage_blocks/tin",
+    "#c:storage_blocks/silver",
+    "#c:storage_blocks/whitegold"
   ]
 }

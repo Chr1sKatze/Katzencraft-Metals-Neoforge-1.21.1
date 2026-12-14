@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "katzencraftmetals:bronze_block"
+    }
+  ],
+  "result": {
+    "count": 9,
+    "id": "katzencraftmetals:bronze_ingot"
+  }
+}

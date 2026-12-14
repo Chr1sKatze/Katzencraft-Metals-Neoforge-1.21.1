@@ -56,6 +56,18 @@ public class ModRecipeProvider extends RecipeProvider {
         ModMetalRecipeProvider.build(recipeOutput);
         ModEquipmentRecipeProvider.build(recipeOutput);
 
+        for (var gem : net.chriskatze.katzencraftmetals.gem.GemType.values()) {
+            net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(
+                            RecipeCategory.MISC,
+                            net.chriskatze.katzencraftmetals.gem.ModGems.cultivatedSeed(gem)
+                    )
+                    .requires(net.chriskatze.katzencraftmetals.gem.ModGems.wildSeed(gem))
+                    .requires(net.chriskatze.katzencraftmetals.gem.ModGems.crystalCore(gem))
+                    .unlockedBy("has_" + gem.id() + "_wild_seed", has(net.chriskatze.katzencraftmetals.gem.ModGems.wildSeed(gem)))
+                    .unlockedBy("has_" + gem.id() + "_crystal_core", has(net.chriskatze.katzencraftmetals.gem.ModGems.crystalCore(gem)))
+                    .save(recipeOutput);
+        }
+
         // =========================
         // BLAST FURNACE - BUILDING MATERIALS
         // =========================
@@ -188,8 +200,58 @@ public class ModRecipeProvider extends RecipeProvider {
                 ModBlocks.CUT_STEEL_SLAB.get(),
                 "steel"
         );
+        cutBlockFamily(recipeOutput, net.minecraft.world.level.block.Blocks.GOLD_BLOCK,
+                ModBlocks.CUT_GOLD_BLOCK.get(), ModBlocks.CUT_GOLD_STAIRS.get(), ModBlocks.CUT_GOLD_SLAB.get(), "gold");
+        cutBlockFamily(recipeOutput, ModBlocks.PLATINUM_BLOCK.get(),
+                ModBlocks.CUT_PLATINUM_BLOCK.get(), ModBlocks.CUT_PLATINUM_STAIRS.get(), ModBlocks.CUT_PLATINUM_SLAB.get(), "platinum");
+        cutBlockFamily(recipeOutput, net.minecraft.world.level.block.Blocks.NETHERITE_BLOCK,
+                ModBlocks.CUT_NETHERITE_BLOCK.get(), ModBlocks.CUT_NETHERITE_STAIRS.get(), ModBlocks.CUT_NETHERITE_SLAB.get(), "netherite");
+        cutBlockFamily(recipeOutput, ModBlocks.MYTHRIL_BLOCK.get(),
+                ModBlocks.CUT_MYTHRIL_BLOCK.get(), ModBlocks.CUT_MYTHRIL_STAIRS.get(), ModBlocks.CUT_MYTHRIL_SLAB.get(), "mythril");
+        cutBlockFamily(recipeOutput, ModBlocks.BRONZE_BLOCK.get(),
+                ModBlocks.CUT_BRONZE_BLOCK.get(), ModBlocks.CUT_BRONZE_STAIRS.get(), ModBlocks.CUT_BRONZE_SLAB.get(), "bronze");
+        cutBlockFamily(recipeOutput, ModBlocks.ADAMANTIUM_BLOCK.get(),
+                ModBlocks.CUT_ADAMANTIUM_BLOCK.get(), ModBlocks.CUT_ADAMANTIUM_STAIRS.get(), ModBlocks.CUT_ADAMANTIUM_SLAB.get(), "adamantium");
+        cutBlockFamily(recipeOutput, ModBlocks.MANDERVILLIUM_BLOCK.get(),
+                ModBlocks.CUT_MANDERVILLIUM_BLOCK.get(), ModBlocks.CUT_MANDERVILLIUM_STAIRS.get(), ModBlocks.CUT_MANDERVILLIUM_SLAB.get(), "mandervillium");
+        cutBlockFamily(recipeOutput, ModBlocks.TIN_BLOCK.get(),
+                ModBlocks.CUT_TIN_BLOCK.get(), ModBlocks.CUT_TIN_STAIRS.get(), ModBlocks.CUT_TIN_SLAB.get(), "tin");
+        cutBlockFamily(recipeOutput, ModBlocks.SILVER_BLOCK.get(),
+                ModBlocks.CUT_SILVER_BLOCK.get(), ModBlocks.CUT_SILVER_STAIRS.get(), ModBlocks.CUT_SILVER_SLAB.get(), "silver");
+        cutBlockFamily(recipeOutput, ModBlocks.WHITEGOLD_BLOCK.get(),
+                ModBlocks.CUT_WHITEGOLD_BLOCK.get(), ModBlocks.CUT_WHITEGOLD_STAIRS.get(), ModBlocks.CUT_WHITEGOLD_SLAB.get(), "whitegold");
 
         steelBuildingAndHorseRecipes(recipeOutput);
+        metalDecorativeRecipes(recipeOutput, "gold", Items.GOLD_INGOT, Items.GOLD_NUGGET,
+                ModBlocks.GOLD_DOOR.get(), ModBlocks.GOLD_TRAPDOOR.get(), ModBlocks.GOLD_CHAIN.get(),
+                ModBlocks.GOLD_LANTERN.get(), ModBlocks.GOLD_LADDER.get(), ModBlocks.GOLD_BUTTON.get(), ModBlocks.GOLD_LEVER.get());
+        metalDecorativeRecipes(recipeOutput, "platinum", ModItems.PLATINUM_INGOT.get(), ModItems.PLATINUM_NUGGET.get(),
+                ModBlocks.PLATINUM_DOOR.get(), ModBlocks.PLATINUM_TRAPDOOR.get(), ModBlocks.PLATINUM_CHAIN.get(),
+                ModBlocks.PLATINUM_LANTERN.get(), ModBlocks.PLATINUM_LADDER.get(), ModBlocks.PLATINUM_BUTTON.get(), ModBlocks.PLATINUM_LEVER.get());
+        metalDecorativeRecipes(recipeOutput, "netherite", Items.NETHERITE_INGOT, ModItems.NETHERITE_NUGGET.get(),
+                ModBlocks.NETHERITE_DOOR.get(), ModBlocks.NETHERITE_TRAPDOOR.get(), ModBlocks.NETHERITE_CHAIN.get(),
+                ModBlocks.NETHERITE_LANTERN.get(), ModBlocks.NETHERITE_LADDER.get(), ModBlocks.NETHERITE_BUTTON.get(), ModBlocks.NETHERITE_LEVER.get());
+        metalDecorativeRecipes(recipeOutput, "mythril", ModItems.MYTHRIL_INGOT.get(), ModItems.MYTHRIL_NUGGET.get(),
+                ModBlocks.MYTHRIL_DOOR.get(), ModBlocks.MYTHRIL_TRAPDOOR.get(), ModBlocks.MYTHRIL_CHAIN.get(),
+                ModBlocks.MYTHRIL_LANTERN.get(), ModBlocks.MYTHRIL_LADDER.get(), ModBlocks.MYTHRIL_BUTTON.get(), ModBlocks.MYTHRIL_LEVER.get());
+        metalDecorativeRecipes(recipeOutput, "bronze", ModItems.BRONZE_INGOT.get(), ModItems.BRONZE_NUGGET.get(),
+                ModBlocks.BRONZE_DOOR.get(), ModBlocks.BRONZE_TRAPDOOR.get(), ModBlocks.BRONZE_CHAIN.get(),
+                ModBlocks.BRONZE_LANTERN.get(), ModBlocks.BRONZE_LADDER.get(), ModBlocks.BRONZE_BUTTON.get(), ModBlocks.BRONZE_LEVER.get());
+        metalDecorativeRecipes(recipeOutput, "adamantium", ModItems.ADAMANTIUM_INGOT.get(), ModItems.ADAMANTIUM_NUGGET.get(),
+                ModBlocks.ADAMANTIUM_DOOR.get(), ModBlocks.ADAMANTIUM_TRAPDOOR.get(), ModBlocks.ADAMANTIUM_CHAIN.get(),
+                ModBlocks.ADAMANTIUM_LANTERN.get(), ModBlocks.ADAMANTIUM_LADDER.get(), ModBlocks.ADAMANTIUM_BUTTON.get(), ModBlocks.ADAMANTIUM_LEVER.get());
+        metalDecorativeRecipes(recipeOutput, "mandervillium", ModItems.MANDERVILLIUM_INGOT.get(), ModItems.MANDERVILLIUM_NUGGET.get(),
+                ModBlocks.MANDERVILLIUM_DOOR.get(), ModBlocks.MANDERVILLIUM_TRAPDOOR.get(), ModBlocks.MANDERVILLIUM_CHAIN.get(),
+                ModBlocks.MANDERVILLIUM_LANTERN.get(), ModBlocks.MANDERVILLIUM_LADDER.get(), ModBlocks.MANDERVILLIUM_BUTTON.get(), ModBlocks.MANDERVILLIUM_LEVER.get());
+        metalDecorativeRecipes(recipeOutput, "tin", ModItems.TIN_INGOT.get(), ModItems.TIN_NUGGET.get(),
+                ModBlocks.TIN_DOOR.get(), ModBlocks.TIN_TRAPDOOR.get(), ModBlocks.TIN_CHAIN.get(),
+                ModBlocks.TIN_LANTERN.get(), ModBlocks.TIN_LADDER.get(), ModBlocks.TIN_BUTTON.get(), ModBlocks.TIN_LEVER.get());
+        metalDecorativeRecipes(recipeOutput, "silver", ModItems.SILVER_INGOT.get(), ModItems.SILVER_NUGGET.get(),
+                ModBlocks.SILVER_DOOR.get(), ModBlocks.SILVER_TRAPDOOR.get(), ModBlocks.SILVER_CHAIN.get(),
+                ModBlocks.SILVER_LANTERN.get(), ModBlocks.SILVER_LADDER.get(), ModBlocks.SILVER_BUTTON.get(), ModBlocks.SILVER_LEVER.get());
+        metalDecorativeRecipes(recipeOutput, "whitegold", ModItems.WHITEGOLD_INGOT.get(), ModItems.WHITEGOLD_NUGGET.get(),
+                ModBlocks.WHITEGOLD_DOOR.get(), ModBlocks.WHITEGOLD_TRAPDOOR.get(), ModBlocks.WHITEGOLD_CHAIN.get(),
+                ModBlocks.WHITEGOLD_LANTERN.get(), ModBlocks.WHITEGOLD_LADDER.get(), ModBlocks.WHITEGOLD_BUTTON.get(), ModBlocks.WHITEGOLD_LEVER.get());
     }
 
     private void steelBuildingAndHorseRecipes(RecipeOutput recipeOutput) {
@@ -262,7 +324,122 @@ public class ModRecipeProvider extends RecipeProvider {
                 .define('S', steelIngot)
                 .unlockedBy("has_steel_ingot", has(steelIngot))
                 .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.STEEL_LANTERN.get())
+                .pattern("NNN")
+                .pattern("NTN")
+                .pattern("NNN")
+                .define('N', steelNugget)
+                .define('T', Items.TORCH)
+                .unlockedBy("has_steel_ingot", has(steelIngot))
+                .save(recipeOutput);
+
+        copperBuildingAndWaxingRecipes(recipeOutput);
     }
+
+    private void copperBuildingAndWaxingRecipes(RecipeOutput recipeOutput) {
+        var copperIngot = Items.COPPER_INGOT;
+        var copperNugget = ModItems.COPPER_NUGGET.get();
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.COPPER_BARS.get(), 16)
+                .pattern("CCC")
+                .pattern("CCC")
+                .define('C', copperIngot)
+                .unlockedBy("has_copper_ingot", has(copperIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.COPPER_CHAIN.get())
+                .pattern("N")
+                .pattern("C")
+                .pattern("N")
+                .define('N', copperNugget)
+                .define('C', copperIngot)
+                .unlockedBy("has_copper_ingot", has(copperIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.COPPER_LANTERN.get())
+                .pattern("NNN")
+                .pattern("NTN")
+                .pattern("NNN")
+                .define('N', copperNugget)
+                .define('T', Items.TORCH)
+                .unlockedBy("has_copper_ingot", has(copperIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.COPPER_LADDER.get(), 6)
+                .pattern("C C")
+                .pattern("CCC")
+                .pattern("C C")
+                .define('C', copperIngot)
+                .unlockedBy("has_copper_ingot", has(copperIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.COPPER_HORSE_ARMOR.get())
+                .pattern("  C")
+                .pattern("CCC")
+                .pattern("C C")
+                .define('C', copperIngot)
+                .unlockedBy("has_copper_ingot", has(copperIngot))
+                .save(recipeOutput);
+
+        for (var pair : java.util.List.of(
+                new WaxPair(ModBlocks.COPPER_CHAIN.get(), ModBlocks.WAXED_COPPER_CHAIN.get()),
+                new WaxPair(ModBlocks.EXPOSED_COPPER_CHAIN.get(), ModBlocks.WAXED_EXPOSED_COPPER_CHAIN.get()),
+                new WaxPair(ModBlocks.WEATHERED_COPPER_CHAIN.get(), ModBlocks.WAXED_WEATHERED_COPPER_CHAIN.get()),
+                new WaxPair(ModBlocks.OXIDIZED_COPPER_CHAIN.get(), ModBlocks.WAXED_OXIDIZED_COPPER_CHAIN.get()),
+                new WaxPair(ModBlocks.COPPER_BARS.get(), ModBlocks.WAXED_COPPER_BARS.get()),
+                new WaxPair(ModBlocks.EXPOSED_COPPER_BARS.get(), ModBlocks.WAXED_EXPOSED_COPPER_BARS.get()),
+                new WaxPair(ModBlocks.WEATHERED_COPPER_BARS.get(), ModBlocks.WAXED_WEATHERED_COPPER_BARS.get()),
+                new WaxPair(ModBlocks.OXIDIZED_COPPER_BARS.get(), ModBlocks.WAXED_OXIDIZED_COPPER_BARS.get()),
+                new WaxPair(ModBlocks.COPPER_LANTERN.get(), ModBlocks.WAXED_COPPER_LANTERN.get()),
+                new WaxPair(ModBlocks.EXPOSED_COPPER_LANTERN.get(), ModBlocks.WAXED_EXPOSED_COPPER_LANTERN.get()),
+                new WaxPair(ModBlocks.WEATHERED_COPPER_LANTERN.get(), ModBlocks.WAXED_WEATHERED_COPPER_LANTERN.get()),
+                new WaxPair(ModBlocks.OXIDIZED_COPPER_LANTERN.get(), ModBlocks.WAXED_OXIDIZED_COPPER_LANTERN.get()),
+                new WaxPair(ModBlocks.COPPER_LADDER.get(), ModBlocks.WAXED_COPPER_LADDER.get()),
+                new WaxPair(ModBlocks.EXPOSED_COPPER_LADDER.get(), ModBlocks.WAXED_EXPOSED_COPPER_LADDER.get()),
+                new WaxPair(ModBlocks.WEATHERED_COPPER_LADDER.get(), ModBlocks.WAXED_WEATHERED_COPPER_LADDER.get()),
+                new WaxPair(ModBlocks.OXIDIZED_COPPER_LADDER.get(), ModBlocks.WAXED_OXIDIZED_COPPER_LADDER.get())
+        )) {
+            String waxedPath = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(pair.waxed()).getPath();
+            String unwaxedPath = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(pair.unwaxed()).getPath();
+            net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(RecipeCategory.BUILDING_BLOCKS, pair.waxed())
+                    .requires(pair.unwaxed())
+                    .requires(Items.HONEYCOMB)
+                    .group(waxedPath)
+                    .unlockedBy("has_" + unwaxedPath, has(pair.unwaxed()))
+                    .save(recipeOutput, KatzencraftMetalsMod.MODID + ":" + waxedPath + "_from_honeycomb");
+        }
+    }
+
+    private void metalDecorativeRecipes(
+            RecipeOutput recipeOutput, String metalName,
+            net.minecraft.world.level.ItemLike ingot, net.minecraft.world.level.ItemLike nugget,
+            Block door, Block trapdoor, Block chain, Block lantern, Block ladder, Block button, Block lever) {
+        String unlock = "has_" + metalName + "_ingot";
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, door, 3)
+                .pattern("II").pattern("II").pattern("II")
+                .define('I', ingot).unlockedBy(unlock, has(ingot)).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, trapdoor)
+                .pattern("II").pattern("II")
+                .define('I', ingot).unlockedBy(unlock, has(ingot)).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, chain)
+                .pattern("N").pattern("I").pattern("N")
+                .define('N', nugget).define('I', ingot).unlockedBy(unlock, has(ingot)).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, lantern)
+                .pattern("NNN").pattern("NTN").pattern("NNN")
+                .define('N', nugget).define('T', Items.TORCH).unlockedBy(unlock, has(ingot)).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ladder, 6)
+                .pattern("I I").pattern("III").pattern("I I")
+                .define('I', ingot).unlockedBy(unlock, has(ingot)).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, button)
+                .pattern("NN")
+                .define('N', nugget).unlockedBy(unlock, has(ingot)).save(recipeOutput);
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, lever)
+                .pattern("T").pattern("I")
+                .define('T', Items.STICK).define('I', ingot).unlockedBy(unlock, has(ingot)).save(recipeOutput);
+    }
+
+    private record WaxPair(Block unwaxed, Block waxed) {}
 
     protected static void oreBlasting(RecipeOutput recipeOutput, net.minecraft.world.item.Item input, RecipeCategory category,
                                       net.minecraft.world.item.Item result, float experience, int cookingTime, String group) {

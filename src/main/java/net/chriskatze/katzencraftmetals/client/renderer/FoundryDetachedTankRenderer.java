@@ -34,16 +34,30 @@ public final class FoundryDetachedTankRenderer {
             var visible=new HashSet<BlockPos>();
             for(var p:snapshot.positions())if(level.hasChunkAt(p)&&level.getBlockState(p).is(ModBlocks.FOUNDRY_TANK.get()))visible.add(p);
             if(visible.isEmpty())continue;
-            AABB bounds=null;for(var p:visible)bounds=bounds==null?new AABB(p):bounds.minmax(new AABB(p));
-            bounds=bounds.expandTowards(0,0.1,0);
+            int minX=Integer.MAX_VALUE, minY=Integer.MAX_VALUE, minZ=Integer.MAX_VALUE;
+            int maxX=Integer.MIN_VALUE, maxY=Integer.MIN_VALUE, maxZ=Integer.MIN_VALUE;
+            for(var p:visible) {
+                if(p.getX()<minX)minX=p.getX(); if(p.getY()<minY)minY=p.getY(); if(p.getZ()<minZ)minZ=p.getZ();
+                if(p.getX()>maxX)maxX=p.getX(); if(p.getY()>maxY)maxY=p.getY(); if(p.getZ()>maxZ)maxZ=p.getZ();
+            }
+            AABB bounds=new AABB(minX, minY, minZ, maxX+1.0D, maxY+1.1D, maxZ+1.0D);
             if(!event.getFrustum().isVisible(bounds)||bounds.getCenter().distanceToSqr(camera)>320.0*320.0)continue;
+            var visibleSet=visible.size()==snapshot.positions().size()?snapshot.positions():Set.copyOf(visible);
             var origin=snapshot.renderOrigin();var pose=event.getPoseStack();pose.pushPose();pose.translate(origin.getX()-camera.x,origin.getY()-camera.y,origin.getZ()-camera.z);
             if(!snapshot.contents().isEmpty()) {
-                RENDERERS.computeIfAbsent(entry.getKey(),id->new FoundryControllerTankLiquidRenderer()).render(entry.getKey(),level,origin,snapshot.contents(),snapshot.positions(),Set.copyOf(visible),
+                var renderer = RENDERERS.computeIfAbsent(entry.getKey(),id->new FoundryControllerTankLiquidRenderer());
+                renderer.render(entry.getKey(),level,origin,snapshot.contents(),snapshot.positions(),visibleSet,
                         event.getPartialTick().getGameTimeDeltaPartialTick(false),pose,minecraft.renderBuffers().bufferSource(),OverlayTexture.NO_OVERLAY);
+                FoundryTankHeatHazeRenderer.enqueue(
+                        entry.getKey(),
+                        visibleSet,
+                        renderer.getCachedLayers(entry.getKey(), level),
+                        FoundryTankHeatHazeRenderer.resolveTopMetal(snapshot.contents()),
+                        0.68F
+                );
             }
             // Match the attached path: liquid first, then the occluding translucent hatch.
-            FoundryControllerBlockEntityRenderer.renderOpenIntakeHatches(level,origin,Set.copyOf(visible),
+            FoundryControllerBlockEntityRenderer.renderOpenIntakeHatches(level,origin,visibleSet,
                     pose,minecraft.renderBuffers().bufferSource(),OverlayTexture.NO_OVERLAY);
             pose.popPose();
         }

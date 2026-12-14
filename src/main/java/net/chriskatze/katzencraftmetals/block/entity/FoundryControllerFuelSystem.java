@@ -81,7 +81,7 @@ final class FoundryControllerFuelSystem {
             burnTimeRemaining = 0;
         }
 
-        controller.setChanged();
+        controller.markDataDirty();
     }
 
     /**
@@ -259,50 +259,46 @@ final class FoundryControllerFuelSystem {
             return;
         }
 
-        Set<BlockPos> candidatePositions =
-                new HashSet<>();
+        var level = controller.getLevel();
+        Set<BlockPos> tankSet = network.getTankPositions();
+        Set<BlockPos> visited = new HashSet<>();
+        visited.add(controller.getBlockPos());
+        visited.addAll(tankSet);
+
+        java.util.List<BlockPos> foundChambers = new java.util.ArrayList<>();
 
         for (Direction direction : Direction.values()) {
-            candidatePositions.add(
-                    controller.getBlockPos()
-                            .relative(direction)
-            );
-        }
-
-        for (BlockPos tankPos : network.getTankPositions()) {
-            for (Direction direction : Direction.values()) {
-                candidatePositions.add(
-                        tankPos.relative(direction)
-                );
+            BlockPos candidate = controller.getBlockPos().relative(direction);
+            if (visited.add(candidate) && level.hasChunkAt(candidate)
+                    && level.getBlockEntity(candidate) instanceof FuelChamberBlockEntity) {
+                foundChambers.add(candidate.immutable());
             }
         }
 
-        candidatePositions.stream()
-                .sorted(
-                        Comparator
-                                .comparingLong(
-                                        (BlockPos position) ->
-                                                distanceSquared(
-                                                        controller.getBlockPos(),
-                                                        position
-                                                )
-                                )
-                                .thenComparingInt(
-                                        (BlockPos position) ->
-                                                position.getY()
-                                )
-                                .thenComparingInt(
-                                        (BlockPos position) ->
-                                                position.getX()
-                                )
-                                .thenComparingInt(
-                                        (BlockPos position) ->
-                                                position.getZ()
-                                )
-                )
-                .forEach(
-                        this::migrateLegacyFuelChamberAt
-                );
+        for (BlockPos tankPos : tankSet) {
+            for (Direction direction : Direction.values()) {
+                BlockPos candidate = tankPos.relative(direction);
+                if (visited.add(candidate) && level.hasChunkAt(candidate)
+                        && level.getBlockEntity(candidate) instanceof FuelChamberBlockEntity) {
+                    foundChambers.add(candidate.immutable());
+                }
+            }
+        }
+
+        if (foundChambers.isEmpty()) {
+            return;
+        }
+
+        foundChambers.sort(
+                Comparator
+                        .comparingLong((BlockPos position) -> distanceSquared(controller.getBlockPos(), position))
+                        .thenComparingInt(BlockPos::getY)
+                        .thenComparingInt(BlockPos::getX)
+                        .thenComparingInt(BlockPos::getZ)
+        );
+        for (BlockPos pos : foundChambers) {
+            migrateLegacyFuelChamberAt(pos);
+        }
     }
 
     private void migrateLegacyFuelChamberAt(

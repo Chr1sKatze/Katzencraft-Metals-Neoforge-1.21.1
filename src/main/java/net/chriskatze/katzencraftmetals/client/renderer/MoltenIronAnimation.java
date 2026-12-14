@@ -27,6 +27,18 @@ public final class MoltenIronAnimation {
     private static final int SEQUENCE_LENGTH =
             TEXTURE_FRAME_COUNT * 2 - 2;
 
+    private static final Frame[] FRAMES = new Frame[TEXTURE_FRAME_COUNT];
+
+    static {
+        for (int i = 0; i < TEXTURE_FRAME_COUNT; i++) {
+            FRAMES[i] = new Frame(
+                    i,
+                    (float) i / TEXTURE_FRAME_COUNT,
+                    (float) (i + 1) / TEXTURE_FRAME_COUNT
+            );
+        }
+    }
+
     private MoltenIronAnimation() {
     }
 
@@ -84,19 +96,7 @@ public final class MoltenIronAnimation {
                             - sequenceIndex;
         }
 
-        float minV =
-                (float) textureFrame
-                        / TEXTURE_FRAME_COUNT;
-
-        float maxV =
-                (float) (textureFrame + 1)
-                        / TEXTURE_FRAME_COUNT;
-
-        return new Frame(
-                textureFrame,
-                minV,
-                maxV
-        );
+        return FRAMES[textureFrame];
     }
 
     private static long mix64(

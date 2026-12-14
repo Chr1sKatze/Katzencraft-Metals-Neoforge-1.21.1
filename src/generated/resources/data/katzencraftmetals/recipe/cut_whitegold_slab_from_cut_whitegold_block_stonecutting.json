@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "katzencraftmetals:cut_whitegold_block"
+  },
+  "result": {
+    "count": 2,
+    "id": "katzencraftmetals:cut_whitegold_slab"
+  }
+}

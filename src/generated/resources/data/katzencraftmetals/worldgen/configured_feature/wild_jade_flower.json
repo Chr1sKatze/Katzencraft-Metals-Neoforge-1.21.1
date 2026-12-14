@@ -1,0 +1,6 @@
+{
+  "type": "katzencraftmetals:wild_gem_flower",
+  "config": {
+    "flower_block": "katzencraftmetals:wild_jade_flower"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "katzencraftmetals:block/gem_crystal_cluster_3d_v1",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "crystal": "katzencraftmetals:block/opal_crystal"
+  }
+}

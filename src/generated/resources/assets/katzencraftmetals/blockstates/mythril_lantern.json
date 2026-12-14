@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "katzencraftmetals:block/mythril_lantern"
+    },
+    "hanging=true": {
+      "model": "katzencraftmetals:block/mythril_lantern_hanging"
+    }
+  }
+}

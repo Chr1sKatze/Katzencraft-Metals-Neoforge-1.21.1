@@ -32,21 +32,26 @@ public final class MetalEquipmentProfiles {
             .attackSpeed(ToolKind.SWORD,1.6f).attackSpeed(ToolKind.PICKAXE,1.2f)
             .attackSpeed(ToolKind.AXE,.9f).attackSpeed(ToolKind.SHOVEL,1).attackSpeed(ToolKind.HOE,2)
             .incorrectBlocks(BlockTags.INCORRECT_FOR_STONE_TOOL).repair("minecraft:copper_ingot")
-            .armorDefense(2,5,4,1).armorDurability(132)
+            .armorDefense(2,5,4,1).bodyDefense(4).armorDurability(132)
             .chestplateDurability(192).leggingsDurability(180).bootsDurability(156)
             .armorEnchantability(12).armorToughness(0).knockbackResistance(0)
-            // Approved TEMPORARY vanilla artwork. Replace with authored copper layers later.
-            .armorLayer("minecraft:iron").equipSound(() -> SoundEvents.ARMOR_EQUIP_IRON).build();
-    public static final Profile STEEL = equipment("steel").miningLevel(6)
+            .armorLayer("katzencraftmetals:copper").equipSound(() -> SoundEvents.ARMOR_EQUIP_IRON).build();
+    public static final Profile STEEL = equipment("steel").miningLevel(5)
             .toolDurability(512).miningSpeed(7).enchantability(18).tierAttackBonus(3)
             .swordDamage(7).pickaxeDamage(5).axeDamage(9).shovelDamage(5.5f).hoeDamage(2)
             .attackSpeed(ToolKind.SWORD,1.6f).attackSpeed(ToolKind.PICKAXE,1.2f)
             .attackSpeed(ToolKind.AXE,1).attackSpeed(ToolKind.SHOVEL,1).attackSpeed(ToolKind.HOE,3)
-            .incorrectBlocks(BlockTags.INCORRECT_FOR_DIAMOND_TOOL).repair("katzencraftmetals:steel_ingot")
+            .incorrectBlocks(BlockTags.INCORRECT_FOR_IRON_TOOL).repair("katzencraftmetals:steel_ingot")
             .armorDefense(2,6,5,2).bodyDefense(5).armorDurability(264)
             .chestplateDurability(384).leggingsDurability(360).bootsDurability(312)
             .armorEnchantability(18).armorToughness(0).knockbackResistance(0)
             .armorLayer("katzencraftmetals:steel").equipSound(() -> SoundEvents.ARMOR_EQUIP_IRON).build();
+    public static final Profile DIAMOND_STEEL = equipment("diamond_steel").miningLevel(6)
+            .toolDurability(1024).miningSpeed(8).enchantability(16).tierAttackBonus(4)
+            .swordDamage(8).pickaxeDamage(6).axeDamage(10).shovelDamage(6.5f).hoeDamage(3)
+            .attackSpeed(ToolKind.SWORD,1.6f).attackSpeed(ToolKind.PICKAXE,1.2f)
+            .attackSpeed(ToolKind.AXE,1).attackSpeed(ToolKind.SHOVEL,1).attackSpeed(ToolKind.HOE,3)
+            .incorrectBlocks(BlockTags.INCORRECT_FOR_DIAMOND_TOOL).repair("minecraft:diamond").build();
     public static final Profile MYTHRIL = equipment("mythril").miningLevel(8)
             .toolDurability(1536).miningSpeed(10).enchantability(25).tierAttackBonus(5)
             .swordDamage(10).pickaxeDamage(7).axeDamage(11).shovelDamage(7.5f).hoeDamage(4)
@@ -57,7 +62,17 @@ public final class MetalEquipmentProfiles {
             .chestplateDurability(640).leggingsDurability(600).bootsDurability(520)
             .armorEnchantability(25).armorToughness(2).knockbackResistance(0)
             .armorLayer("katzencraftmetals:mythril").equipSound(() -> SoundEvents.ARMOR_EQUIP_DIAMOND).build();
-    public static List<Profile> values() { return List.of(WOOD,STONE,GOLD,IRON,NETHERITE,COPPER,STEEL,MYTHRIL); }
+    public static final Profile SILVER = equipment("silver").miningLevel(4)
+            .toolDurability(32).miningSpeed(12).enchantability(22).tierAttackBonus(0)
+            .swordDamage(4).pickaxeDamage(2).axeDamage(7).shovelDamage(2.5f).hoeDamage(1)
+            .attackSpeed(ToolKind.SWORD,1.6f).attackSpeed(ToolKind.PICKAXE,1.2f)
+            .attackSpeed(ToolKind.AXE,1).attackSpeed(ToolKind.SHOVEL,1).attackSpeed(ToolKind.HOE,1)
+            .incorrectBlocks(BlockTags.INCORRECT_FOR_GOLD_TOOL).repair("katzencraftmetals:silver_ingot")
+            .armorDefense(2,5,3,1).bodyDefense(7).armorDurability(77)
+            .chestplateDurability(112).leggingsDurability(105).bootsDurability(91)
+            .armorEnchantability(25).armorToughness(0).knockbackResistance(0)
+            .armorLayer("katzencraftmetals:silver").equipSound(() -> SoundEvents.ARMOR_EQUIP_GOLD).build();
+    public static List<Profile> values() { return List.of(WOOD,STONE,GOLD,IRON,NETHERITE,COPPER,STEEL,DIAMOND_STEEL,MYTHRIL,SILVER); }
     /** Catalog links may replace a profile; wood/stone/netherite do not need fake metal entries. */
     public static List<Profile> activeProfiles() {
         Map<String,Profile> profiles=new LinkedHashMap<>();

@@ -21,7 +21,7 @@ public final class FoundryMeltingRecipes {
     private FoundryMeltingRecipes() {
     }
 
-    static boolean canMelt(
+    public static boolean canMelt(
             @Nullable Level level,
             ItemStack stack
     ) {

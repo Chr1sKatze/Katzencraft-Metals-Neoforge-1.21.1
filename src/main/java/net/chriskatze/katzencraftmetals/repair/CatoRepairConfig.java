@@ -69,10 +69,18 @@ public class CatoRepairConfig {
                 ModItems.MYTHRIL_SHOVEL.get(), ModItems.MYTHRIL_HOE.get(),
                 ModItems.MYTHRIL_HELMET.get(), ModItems.MYTHRIL_CHESTPLATE.get(),
                 ModItems.MYTHRIL_LEGGINGS.get(), ModItems.MYTHRIL_BOOTS.get());
+        register(ModItems.SILVER_INGOT.get(), 0.25F,
+                ModItems.SILVER_SWORD.get(), ModItems.SILVER_PICKAXE.get(), ModItems.SILVER_AXE.get(),
+                ModItems.SILVER_SHOVEL.get(), ModItems.SILVER_HOE.get(),
+                ModItems.SILVER_HELMET.get(), ModItems.SILVER_CHESTPLATE.get(),
+                ModItems.SILVER_LEGGINGS.get(), ModItems.SILVER_BOOTS.get());
 
         // =========================
-        // DIAMOND & NETHERITE
+        // DIAMOND STEEL, DIAMOND & NETHERITE
         // =========================
+        register(Items.DIAMOND, 0.25F,
+                ModItems.DIAMOND_STEEL_SWORD.get(), ModItems.DIAMOND_STEEL_PICKAXE.get(),
+                ModItems.DIAMOND_STEEL_AXE.get(), ModItems.DIAMOND_STEEL_SHOVEL.get(), ModItems.DIAMOND_STEEL_HOE.get());
         register(Items.DIAMOND, 0.35F,
                 Items.DIAMOND_PICKAXE, Items.DIAMOND_AXE, Items.DIAMOND_SWORD,
                 Items.DIAMOND_SHOVEL, Items.DIAMOND_HOE,

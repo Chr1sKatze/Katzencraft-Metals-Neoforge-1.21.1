@@ -1,0 +1,106 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "#crystal"
+  },
+  "display": {
+    "gui": {
+      "rotation": [30, 45, 0],
+      "translation": [0, 1.5, 0],
+      "scale": [0.95, 0.95, 0.95]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.75, 0.75, 0.75]
+    },
+    "thirdperson_righthand": {
+      "rotation": [75, 45, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 45, 0],
+      "translation": [0, 2.5, 0],
+      "scale": [0.5, 0.5, 0.5]
+    }
+  },
+  "elements": [
+    {
+      "name": "twin_chunk_west",
+      "from": [4.4, 0, 5.6],
+      "to": [8.0, 10.6, 9.2],
+      "rotation": {"origin": [8.0, 0, 7.4], "axis": "z", "angle": 22.5},
+      "faces": {
+        "north": {"uv": [3, 2, 13, 15], "texture": "#crystal"},
+        "south": {"uv": [3, 2, 13, 15], "texture": "#crystal"},
+        "east":  {"uv": [3, 2, 13, 15], "texture": "#crystal"},
+        "west":  {"uv": [3, 2, 13, 15], "texture": "#crystal"},
+        "up":    {"uv": [4, 0, 12, 4],  "texture": "#crystal"},
+        "down":  {"uv": [4, 10, 12, 16],"texture": "#crystal"}
+      }
+    },
+    {
+      "name": "twin_chunk_east",
+      "from": [8.2, 0, 6.6],
+      "to": [11.6, 9.4, 10.0],
+      "rotation": {"origin": [8.2, 0, 8.3], "axis": "z", "angle": -22.5},
+      "faces": {
+        "north": {"uv": [3, 2, 13, 15], "texture": "#crystal"},
+        "south": {"uv": [3, 2, 13, 15], "texture": "#crystal"},
+        "east":  {"uv": [3, 2, 13, 15], "texture": "#crystal"},
+        "west":  {"uv": [3, 2, 13, 15], "texture": "#crystal"},
+        "up":    {"uv": [4, 0, 12, 4],  "texture": "#crystal"},
+        "down":  {"uv": [4, 10, 12, 16],"texture": "#crystal"}
+      }
+    },
+    {
+      "name": "front_wedge",
+      "from": [6.0, 0, 8.2],
+      "to": [9.0, 6.2, 11.2],
+      "rotation": {"origin": [7.5, 0, 8.2], "axis": "x", "angle": 22.5},
+      "faces": {
+        "north": {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "south": {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "east":  {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "west":  {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "up":    {"uv": [5, 0, 11, 4],  "texture": "#crystal"},
+        "down":  {"uv": [5, 11, 11, 16],"texture": "#crystal"}
+      }
+    },
+    {
+      "name": "back_wedge",
+      "from": [7.0, 0, 4.6],
+      "to": [9.8, 7.2, 7.4],
+      "rotation": {"origin": [8.4, 0, 7.4], "axis": "x", "angle": -22.5},
+      "faces": {
+        "north": {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "south": {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "east":  {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "west":  {"uv": [4, 4, 12, 15], "texture": "#crystal"},
+        "up":    {"uv": [5, 0, 11, 4],  "texture": "#crystal"},
+        "down":  {"uv": [5, 11, 11, 16],"texture": "#crystal"}
+      }
+    },
+    {
+      "name": "low_center_shard",
+      "from": [6.5, 0, 6.5],
+      "to": [9.5, 4.8, 9.5],
+      "rotation": {"origin": [8, 0, 8], "axis": "y", "angle": 45},
+      "faces": {
+        "north": {"uv": [4, 6, 12, 15], "texture": "#crystal"},
+        "south": {"uv": [4, 6, 12, 15], "texture": "#crystal"},
+        "east":  {"uv": [4, 6, 12, 15], "texture": "#crystal"},
+        "west":  {"uv": [4, 6, 12, 15], "texture": "#crystal"},
+        "up":    {"uv": [5, 0, 11, 4],  "texture": "#crystal"},
+        "down":  {"uv": [5, 11, 11, 16],"texture": "#crystal", "cullface": "down"}
+      }
+    }
+  ]
+}

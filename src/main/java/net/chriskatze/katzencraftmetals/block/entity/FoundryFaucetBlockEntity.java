@@ -77,6 +77,9 @@ public class FoundryFaucetBlockEntity
      * immutable structure set before every use and is rediscovered only after
      * a real structure/controller change.
      */
+    private long lastFailedControllerLookupTick = Long.MIN_VALUE;
+    private static final int FAILED_CONTROLLER_LOOKUP_COOLDOWN = 20;
+
     @Nullable
     private BlockPos cachedControllerPos;
 
@@ -120,6 +123,40 @@ public class FoundryFaucetBlockEntity
     // SERVER TICK
     // =========================
 
+    public static void clientTick(
+            Level level,
+            BlockPos pos,
+            BlockState state,
+            FoundryFaucetBlockEntity faucet
+    ) {
+        if (!level.isClientSide()) {
+            return;
+        }
+
+        if (faucet.pouring) {
+            if (faucet.streamAnimationStep < STREAM_ANIMATION_STEPS) {
+                faucet.streamAnimationTimer++;
+                if (faucet.streamAnimationTimer >= STREAM_ANIMATION_INTERVAL) {
+                    faucet.streamAnimationTimer = 0;
+                    faucet.streamAnimationStep++;
+                }
+            }
+            return;
+        }
+
+        if (faucet.streamAnimationStep > 0) {
+            faucet.streamAnimationTimer++;
+            if (faucet.streamAnimationTimer >= STREAM_ANIMATION_INTERVAL) {
+                faucet.streamAnimationTimer = 0;
+                faucet.streamAnimationStep--;
+                if (faucet.streamAnimationStep <= 0) {
+                    faucet.streamAnimationStep = 0;
+                    faucet.pouringMetal = null;
+                }
+            }
+        }
+    }
+
     public static void serverTick(
             Level level,
             BlockPos pos,
@@ -159,10 +196,9 @@ public class FoundryFaucetBlockEntity
                     if (faucet.streamAnimationStep <= 0) {
                         faucet.streamAnimationStep = 0;
                         faucet.pouringMetal = null;
+                        faucet.setChanged();
+                        faucet.syncToClient();
                     }
-
-                    faucet.setChanged();
-                    faucet.syncToClient();
                 }
 
                 return;
@@ -214,8 +250,10 @@ public class FoundryFaucetBlockEntity
                 faucet.streamAnimationTimer = 0;
                 faucet.streamAnimationStep++;
 
-                faucet.setChanged();
-                faucet.syncToClient();
+                if (faucet.streamAnimationStep >= STREAM_ANIMATION_STEPS) {
+                    faucet.setChanged();
+                    faucet.syncToClient();
+                }
             }
 
             if (faucet.streamAnimationStep < STREAM_ANIMATION_STEPS) {
@@ -439,6 +477,10 @@ public class FoundryFaucetBlockEntity
                         facing.getOpposite()
                 );
 
+        if (!level.hasChunkAt(tankPos)) {
+            return null;
+        }
+
         return level.getBlockState(tankPos)
                 .is(ModBlocks.FOUNDRY_TANK.get())
                 ? tankPos.immutable()
@@ -449,15 +491,28 @@ public class FoundryFaucetBlockEntity
     FoundryTankNetwork resolveOwnedNetworkForTank(
             BlockPos tankPos
     ) {
+        return resolveOwnedNetworkForTank(tankPos, false);
+    }
+
+    @Nullable
+    FoundryTankNetwork resolveOwnedNetworkForTank(
+            BlockPos tankPos,
+            boolean allowCooldown
+    ) {
         if (
                 level == null
                         || tankPos == null
+                        || !level.hasChunkAt(tankPos)
         ) {
             cachedControllerPos = null;
             return null;
         }
 
         if (cachedControllerPos != null) {
+            if (!level.hasChunkAt(cachedControllerPos)) {
+                return null;
+            }
+
             BlockEntity cachedBlockEntity =
                     level.getBlockEntity(
                             cachedControllerPos
@@ -474,6 +529,7 @@ public class FoundryFaucetBlockEntity
                                 && cachedNetwork.getTankPositions()
                                 .contains(tankPos)
                 ) {
+                    lastFailedControllerLookupTick = Long.MIN_VALUE;
                     return cachedNetwork;
                 }
             }
@@ -481,13 +537,22 @@ public class FoundryFaucetBlockEntity
             cachedControllerPos = null;
         }
 
+        if (allowCooldown && lastFailedControllerLookupTick != Long.MIN_VALUE) {
+            long now = level.getGameTime();
+            if (now >= lastFailedControllerLookupTick && now - lastFailedControllerLookupTick < FAILED_CONTROLLER_LOOKUP_COOLDOWN) {
+                return null;
+            }
+        }
+
         FoundryControllerBlockEntity foundController =
                 FoundryControllerTankStructure.findControllerForTank(
                         level,
-                        tankPos
+                        tankPos,
+                        true
                 );
 
         if (foundController == null) {
+            lastFailedControllerLookupTick = level.getGameTime();
             return null;
         }
 
@@ -499,9 +564,11 @@ public class FoundryFaucetBlockEntity
                         || !network.getTankPositions()
                         .contains(tankPos)
         ) {
+            lastFailedControllerLookupTick = level.getGameTime();
             return null;
         }
 
+        lastFailedControllerLookupTick = Long.MIN_VALUE;
         cachedControllerPos =
                 foundController.getBlockPos()
                         .immutable();
@@ -515,6 +582,7 @@ public class FoundryFaucetBlockEntity
         if (
                 level == null
                         || tankPos == null
+                        || !level.hasChunkAt(tankPos)
                         || !level.getBlockState(tankPos)
                         .is(ModBlocks.FOUNDRY_TANK.get())
         ) {
@@ -720,7 +788,8 @@ public class FoundryFaucetBlockEntity
                         facing.getOpposite()
                 );
 
-        if (!level.getBlockState(tankPosition)
+        if (!level.hasChunkAt(tankPosition)
+                || !level.getBlockState(tankPosition)
                 .is(ModBlocks.FOUNDRY_TANK.get())) {
             return null;
         }
@@ -1078,9 +1147,9 @@ public class FoundryFaucetBlockEntity
 
         if (
                 pouringMetal == null
-                        && streamAnimationStep <= 0
         ) {
             pouring = false;
+            streamAnimationStep = 0;
         }
 
         if (!pouring) {

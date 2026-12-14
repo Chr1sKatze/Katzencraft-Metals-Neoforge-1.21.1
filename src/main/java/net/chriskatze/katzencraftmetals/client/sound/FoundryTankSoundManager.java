@@ -3,12 +3,14 @@ package net.chriskatze.katzencraftmetals.client.sound;
 import net.chriskatze.katzencraftmetals.KatzencraftMetalsMod;
 import net.chriskatze.katzencraftmetals.block.ModBlocks;
 import net.chriskatze.katzencraftmetals.block.entity.FoundryControllerBlockEntity;
+import net.chriskatze.katzencraftmetals.block.entity.FoundryTankNetwork;
 import net.chriskatze.katzencraftmetals.client.FoundryDetachedTankCache;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -17,6 +19,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import java.util.ArrayList;
+import java.util.Set;
 
 /** Uses existing Controller updates and detached chunk replicas; no new synchronization. */
 @EventBusSubscriber(modid = KatzencraftMetalsMod.MODID, value = Dist.CLIENT)
@@ -36,6 +39,7 @@ public final class FoundryTankSoundManager {
                 || minecraft.options.getSoundSourceVolume(SoundSource.BLOCKS) <= 0) { clear(); return; }
         var sources = new ArrayList<FoundryTankSoundTracker.Source>();
         BlockPos player = minecraft.player.blockPosition();
+        Vec3 playerPos = minecraft.player.position();
         // Include Controllers just beyond the audible tank's chunk. Read loaded chunks only.
         for (int x = (player.getX() >> 4) - 2; x <= (player.getX() >> 4) + 2; x++) {
             for (int z = (player.getZ() >> 4) - 2; z <= (player.getZ() >> 4) + 2; z++) {
@@ -44,18 +48,46 @@ public final class FoundryTankSoundManager {
                 for (var entity : chunk.getBlockEntities().values()) {
                     if (!(entity instanceof FoundryControllerBlockEntity controller) || controller.isRemoved()) continue;
                     var network = controller.getOwnedTankNetwork();
-                    if (network != null) sources.add(new FoundryTankSoundTracker.Source(network.getTankPositions(),
-                            !network.getMoltenContents().isEmpty()));
+                    if (network != null && withinRange(network.getTankPositions(), playerPos)) {
+                        int total = network.getTotalMoltenAmount();
+                        int capacity = Math.max(1, network.getCapacity());
+                        sources.add(new FoundryTankSoundTracker.Source(
+                                network.getTankPositions(),
+                                total > 0,
+                                (float) total / capacity,
+                                network.getTankPositions().size()
+                        ));
+                    }
                 }
             }
         }
-        FoundryDetachedTankCache.INSTANCE.views(level.dimension().location()).values().forEach(snapshot ->
-                sources.add(new FoundryTankSoundTracker.Source(snapshot.positions(), !snapshot.contents().isEmpty())));
-        // Only create audible sources, while keeping empty entries to suppress stale detached views.
-        sources.removeIf(source -> source.cells().stream().noneMatch(p -> p.closerToCenterThan(minecraft.player.position(), 16)));
+        for (var snapshot : FoundryDetachedTankCache.INSTANCE.views(level.dimension().location()).values()) {
+            if (!withinRange(snapshot.positions(), playerPos)) continue;
+            int total = 0;
+            for (int amount : snapshot.contents().values()) {
+                total += amount;
+            }
+            int capacity = Math.max(1, snapshot.positions().size() * FoundryTankNetwork.TANK_CAPACITY);
+            sources.add(new FoundryTankSoundTracker.Source(
+                    snapshot.positions(),
+                    total > 0,
+                    (float) total / capacity,
+                    snapshot.positions().size()
+            ));
+        }
         var sounds = minecraft.getSoundManager();
         TRACKER.update(sources, p -> level.hasChunkAt(p) && level.getBlockState(p).is(ModBlocks.FOUNDRY_TANK.get()),
                 sounds::play, sounds::stop);
+        TRACKER.updateListener(minecraft.player.getEyePosition());
+    }
+
+    private static boolean withinRange(Set<BlockPos> cells, Vec3 playerPos) {
+        for (BlockPos p : cells) {
+            if (p.closerToCenterThan(playerPos, 16)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void clear() {

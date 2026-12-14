@@ -13,8 +13,10 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,9 +25,13 @@ public class FoundryFaucetOutputMenu extends AbstractContainerMenu {
     public static final int CLEAR_SELECTION_BUTTON = 0;
     public static final int SELECT_METAL_BUTTON_BASE = 1;
 
-    private static final int DATA_COUNT =
+    private static final int SELECTED_METAL_DATA_INDEX =
             ModMoltenMetals.values().size();
 
+    private static final int DATA_COUNT =
+            SELECTED_METAL_DATA_INDEX + 1;
+
+    @Nullable
     private final FoundryFaucetBlockEntity faucet;
     private final ContainerLevelAccess access;
     private final ContainerData data;
@@ -38,10 +44,8 @@ public class FoundryFaucetOutputMenu extends AbstractContainerMenu {
         this(
                 containerId,
                 playerInventory,
-                getBlockEntity(
-                        playerInventory,
-                        extraData
-                ),
+                consumeBlockPos(extraData),
+                ContainerLevelAccess.NULL,
                 new SimpleContainerData(DATA_COUNT)
         );
     }
@@ -55,6 +59,10 @@ public class FoundryFaucetOutputMenu extends AbstractContainerMenu {
                 containerId,
                 playerInventory,
                 faucet,
+                ContainerLevelAccess.create(
+                        faucet.getLevel(),
+                        faucet.getBlockPos()
+                ),
                 createData(faucet)
         );
     }
@@ -62,7 +70,8 @@ public class FoundryFaucetOutputMenu extends AbstractContainerMenu {
     private FoundryFaucetOutputMenu(
             int containerId,
             Inventory playerInventory,
-            FoundryFaucetBlockEntity faucet,
+            @Nullable FoundryFaucetBlockEntity faucet,
+            ContainerLevelAccess access,
             ContainerData data
     ) {
         super(
@@ -71,13 +80,8 @@ public class FoundryFaucetOutputMenu extends AbstractContainerMenu {
         );
 
         this.faucet = faucet;
+        this.access = access;
         this.data = data;
-
-        this.access =
-                ContainerLevelAccess.create(
-                        faucet.getLevel(),
-                        faucet.getBlockPos()
-                );
 
         checkContainerDataCount(
                 data,
@@ -87,45 +91,50 @@ public class FoundryFaucetOutputMenu extends AbstractContainerMenu {
         addDataSlots(data);
     }
 
-    private static FoundryFaucetBlockEntity getBlockEntity(
-            Inventory playerInventory,
-            FriendlyByteBuf extraData
-    ) {
-        var pos =
-                extraData.readBlockPos();
-
-        var blockEntity =
-                playerInventory.player
-                        .level()
-                        .getBlockEntity(pos);
-
-        if (blockEntity instanceof FoundryFaucetBlockEntity faucet) {
-            return faucet;
-        }
-
-        throw new IllegalStateException(
-                "FoundryFaucetBlockEntity missing at " + pos
-        );
+    @Nullable
+    private static FoundryFaucetBlockEntity consumeBlockPos(FriendlyByteBuf extraData) {
+        extraData.readBlockPos();
+        return null;
     }
 
     private static ContainerData createData(
             FoundryFaucetBlockEntity faucet
     ) {
         return new ContainerData() {
+            private long cachedTick = Long.MIN_VALUE;
+            private boolean[] cachedDiscovered;
+
             @Override
             public int get(
                     int index
             ) {
-                return ModMoltenMetals.bySyncId(index)
-                        .map(
-                                definition ->
-                                        faucet.hasDiscoveredLockableMetal(
-                                                definition.id()
-                                        )
-                                                ? 1
-                                                : 0
-                        )
-                        .orElse(0);
+                if (index == SELECTED_METAL_DATA_INDEX) {
+                    return faucet.getSelectedOutputMetalId()
+                            .map(ModMoltenMetals::getSyncId)
+                            .map(id -> id >= 0 ? id + 1 : 0)
+                            .orElse(0);
+                }
+
+                var level = faucet.getLevel();
+                long tick = level == null ? Long.MIN_VALUE : level.getGameTime();
+                if (cachedDiscovered == null || tick != cachedTick || level == null) {
+                    cachedTick = tick;
+                    if (cachedDiscovered == null) {
+                        cachedDiscovered = new boolean[SELECTED_METAL_DATA_INDEX];
+                    } else {
+                        Arrays.fill(cachedDiscovered, false);
+                    }
+                    for (MoltenMetalDefinition definition : faucet.getDiscoveredLockableMetals()) {
+                        int syncId = ModMoltenMetals.getSyncId(definition.id());
+                        if (syncId >= 0 && syncId < cachedDiscovered.length) {
+                            cachedDiscovered[syncId] = true;
+                        }
+                    }
+                }
+
+                return index >= 0 && index < cachedDiscovered.length && cachedDiscovered[index]
+                        ? 1
+                        : 0;
             }
 
             @Override
@@ -165,7 +174,13 @@ public class FoundryFaucetOutputMenu extends AbstractContainerMenu {
     }
 
     public Optional<ResourceLocation> getSelectedMetalId() {
-        return faucet.getSelectedOutputMetalId();
+        if (faucet != null) {
+            return faucet.getSelectedOutputMetalId();
+        }
+        int encoded = data.get(SELECTED_METAL_DATA_INDEX);
+        return encoded <= 0
+                ? Optional.empty()
+                : ModMoltenMetals.bySyncId(encoded - 1).map(MoltenMetalDefinition::id);
     }
 
     public boolean isAutomaticSelected() {
@@ -197,7 +212,7 @@ public class FoundryFaucetOutputMenu extends AbstractContainerMenu {
             Player player,
             int buttonId
     ) {
-        if (player.isSpectator() || !stillValid(player)) return false;
+        if (faucet == null || player.isSpectator() || !stillValid(player)) return false;
 
         if (buttonId == CLEAR_SELECTION_BUTTON) {
 
@@ -230,6 +245,12 @@ public class FoundryFaucetOutputMenu extends AbstractContainerMenu {
             Player player
     ) {
         if (player.isSpectator()) return false;
+
+        if (faucet != null && (faucet.isRemoved()
+                || faucet.getLevel() != player.level()
+                || player.level().getBlockEntity(faucet.getBlockPos()) != faucet)) {
+            return false;
+        }
 
         return stillValid(
                 access,

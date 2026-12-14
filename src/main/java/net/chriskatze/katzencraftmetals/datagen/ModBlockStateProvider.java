@@ -40,6 +40,93 @@ public class ModBlockStateProvider extends BlockStateProvider {
         vanillaButton((ButtonBlock) ModBlocks.STEEL_BUTTON.get(), ModBlocks.STEEL_BLOCK.get());
         vanillaTrapdoor((TrapDoorBlock) ModBlocks.STEEL_TRAPDOOR.get(), "steel");
         vanillaLadder((LadderBlock) ModBlocks.STEEL_LADDER.get(), "steel");
+        vanillaLantern(ModBlocks.STEEL_LANTERN.get(), "steel_lantern");
+
+        copperChainSet(
+                ModBlocks.COPPER_CHAIN.get(), ModBlocks.EXPOSED_COPPER_CHAIN.get(),
+                ModBlocks.WEATHERED_COPPER_CHAIN.get(), ModBlocks.OXIDIZED_COPPER_CHAIN.get(),
+                ModBlocks.WAXED_COPPER_CHAIN.get(), ModBlocks.WAXED_EXPOSED_COPPER_CHAIN.get(),
+                ModBlocks.WAXED_WEATHERED_COPPER_CHAIN.get(), ModBlocks.WAXED_OXIDIZED_COPPER_CHAIN.get()
+        );
+        copperBarsSet(
+                ModBlocks.COPPER_BARS.get(), ModBlocks.EXPOSED_COPPER_BARS.get(),
+                ModBlocks.WEATHERED_COPPER_BARS.get(), ModBlocks.OXIDIZED_COPPER_BARS.get(),
+                ModBlocks.WAXED_COPPER_BARS.get(), ModBlocks.WAXED_EXPOSED_COPPER_BARS.get(),
+                ModBlocks.WAXED_WEATHERED_COPPER_BARS.get(), ModBlocks.WAXED_OXIDIZED_COPPER_BARS.get()
+        );
+        copperLanternSet(
+                ModBlocks.COPPER_LANTERN.get(), ModBlocks.EXPOSED_COPPER_LANTERN.get(),
+                ModBlocks.WEATHERED_COPPER_LANTERN.get(), ModBlocks.OXIDIZED_COPPER_LANTERN.get(),
+                ModBlocks.WAXED_COPPER_LANTERN.get(), ModBlocks.WAXED_EXPOSED_COPPER_LANTERN.get(),
+                ModBlocks.WAXED_WEATHERED_COPPER_LANTERN.get(), ModBlocks.WAXED_OXIDIZED_COPPER_LANTERN.get()
+        );
+        copperLadderSet(
+                ModBlocks.COPPER_LADDER.get(), ModBlocks.EXPOSED_COPPER_LADDER.get(),
+                ModBlocks.WEATHERED_COPPER_LADDER.get(), ModBlocks.OXIDIZED_COPPER_LADDER.get(),
+                ModBlocks.WAXED_COPPER_LADDER.get(), ModBlocks.WAXED_EXPOSED_COPPER_LADDER.get(),
+                ModBlocks.WAXED_WEATHERED_COPPER_LADDER.get(), ModBlocks.WAXED_OXIDIZED_COPPER_LADDER.get()
+        );
+
+        metalBuildingSet(
+                "gold", Blocks.GOLD_BLOCK,
+                ModBlocks.CUT_GOLD_BLOCK.get(), ModBlocks.CUT_GOLD_STAIRS.get(), ModBlocks.CUT_GOLD_SLAB.get(),
+                ModBlocks.GOLD_DOOR.get(), ModBlocks.GOLD_TRAPDOOR.get(), ModBlocks.GOLD_CHAIN.get(),
+                ModBlocks.GOLD_LANTERN.get(), ModBlocks.GOLD_LADDER.get(), ModBlocks.GOLD_BUTTON.get(), ModBlocks.GOLD_LEVER.get()
+        );
+        metalBuildingSet(
+                "platinum", ModBlocks.PLATINUM_BLOCK.get(),
+                ModBlocks.CUT_PLATINUM_BLOCK.get(), ModBlocks.CUT_PLATINUM_STAIRS.get(), ModBlocks.CUT_PLATINUM_SLAB.get(),
+                ModBlocks.PLATINUM_DOOR.get(), ModBlocks.PLATINUM_TRAPDOOR.get(), ModBlocks.PLATINUM_CHAIN.get(),
+                ModBlocks.PLATINUM_LANTERN.get(), ModBlocks.PLATINUM_LADDER.get(), ModBlocks.PLATINUM_BUTTON.get(), ModBlocks.PLATINUM_LEVER.get()
+        );
+        metalBuildingSet(
+                "netherite", Blocks.NETHERITE_BLOCK,
+                ModBlocks.CUT_NETHERITE_BLOCK.get(), ModBlocks.CUT_NETHERITE_STAIRS.get(), ModBlocks.CUT_NETHERITE_SLAB.get(),
+                ModBlocks.NETHERITE_DOOR.get(), ModBlocks.NETHERITE_TRAPDOOR.get(), ModBlocks.NETHERITE_CHAIN.get(),
+                ModBlocks.NETHERITE_LANTERN.get(), ModBlocks.NETHERITE_LADDER.get(), ModBlocks.NETHERITE_BUTTON.get(), ModBlocks.NETHERITE_LEVER.get()
+        );
+        metalBuildingSet(
+                "mythril", ModBlocks.MYTHRIL_BLOCK.get(),
+                ModBlocks.CUT_MYTHRIL_BLOCK.get(), ModBlocks.CUT_MYTHRIL_STAIRS.get(), ModBlocks.CUT_MYTHRIL_SLAB.get(),
+                ModBlocks.MYTHRIL_DOOR.get(), ModBlocks.MYTHRIL_TRAPDOOR.get(), ModBlocks.MYTHRIL_CHAIN.get(),
+                ModBlocks.MYTHRIL_LANTERN.get(), ModBlocks.MYTHRIL_LADDER.get(), ModBlocks.MYTHRIL_BUTTON.get(), ModBlocks.MYTHRIL_LEVER.get()
+        );
+        metalBuildingSet(
+                "bronze", ModBlocks.BRONZE_BLOCK.get(),
+                ModBlocks.CUT_BRONZE_BLOCK.get(), ModBlocks.CUT_BRONZE_STAIRS.get(), ModBlocks.CUT_BRONZE_SLAB.get(),
+                ModBlocks.BRONZE_DOOR.get(), ModBlocks.BRONZE_TRAPDOOR.get(), ModBlocks.BRONZE_CHAIN.get(),
+                ModBlocks.BRONZE_LANTERN.get(), ModBlocks.BRONZE_LADDER.get(), ModBlocks.BRONZE_BUTTON.get(), ModBlocks.BRONZE_LEVER.get()
+        );
+        metalBuildingSet(
+                "adamantium", ModBlocks.ADAMANTIUM_BLOCK.get(),
+                ModBlocks.CUT_ADAMANTIUM_BLOCK.get(), ModBlocks.CUT_ADAMANTIUM_STAIRS.get(), ModBlocks.CUT_ADAMANTIUM_SLAB.get(),
+                ModBlocks.ADAMANTIUM_DOOR.get(), ModBlocks.ADAMANTIUM_TRAPDOOR.get(), ModBlocks.ADAMANTIUM_CHAIN.get(),
+                ModBlocks.ADAMANTIUM_LANTERN.get(), ModBlocks.ADAMANTIUM_LADDER.get(), ModBlocks.ADAMANTIUM_BUTTON.get(), ModBlocks.ADAMANTIUM_LEVER.get()
+        );
+        metalBuildingSet(
+                "mandervillium", ModBlocks.MANDERVILLIUM_BLOCK.get(),
+                ModBlocks.CUT_MANDERVILLIUM_BLOCK.get(), ModBlocks.CUT_MANDERVILLIUM_STAIRS.get(), ModBlocks.CUT_MANDERVILLIUM_SLAB.get(),
+                ModBlocks.MANDERVILLIUM_DOOR.get(), ModBlocks.MANDERVILLIUM_TRAPDOOR.get(), ModBlocks.MANDERVILLIUM_CHAIN.get(),
+                ModBlocks.MANDERVILLIUM_LANTERN.get(), ModBlocks.MANDERVILLIUM_LADDER.get(), ModBlocks.MANDERVILLIUM_BUTTON.get(), ModBlocks.MANDERVILLIUM_LEVER.get()
+        );
+        metalBuildingSet(
+                "tin", ModBlocks.TIN_BLOCK.get(),
+                ModBlocks.CUT_TIN_BLOCK.get(), ModBlocks.CUT_TIN_STAIRS.get(), ModBlocks.CUT_TIN_SLAB.get(),
+                ModBlocks.TIN_DOOR.get(), ModBlocks.TIN_TRAPDOOR.get(), ModBlocks.TIN_CHAIN.get(),
+                ModBlocks.TIN_LANTERN.get(), ModBlocks.TIN_LADDER.get(), ModBlocks.TIN_BUTTON.get(), ModBlocks.TIN_LEVER.get()
+        );
+        metalBuildingSet(
+                "silver", ModBlocks.SILVER_BLOCK.get(),
+                ModBlocks.CUT_SILVER_BLOCK.get(), ModBlocks.CUT_SILVER_STAIRS.get(), ModBlocks.CUT_SILVER_SLAB.get(),
+                ModBlocks.SILVER_DOOR.get(), ModBlocks.SILVER_TRAPDOOR.get(), ModBlocks.SILVER_CHAIN.get(),
+                ModBlocks.SILVER_LANTERN.get(), ModBlocks.SILVER_LADDER.get(), ModBlocks.SILVER_BUTTON.get(), ModBlocks.SILVER_LEVER.get()
+        );
+        metalBuildingSet(
+                "whitegold", ModBlocks.WHITEGOLD_BLOCK.get(),
+                ModBlocks.CUT_WHITEGOLD_BLOCK.get(), ModBlocks.CUT_WHITEGOLD_STAIRS.get(), ModBlocks.CUT_WHITEGOLD_SLAB.get(),
+                ModBlocks.WHITEGOLD_DOOR.get(), ModBlocks.WHITEGOLD_TRAPDOOR.get(), ModBlocks.WHITEGOLD_CHAIN.get(),
+                ModBlocks.WHITEGOLD_LANTERN.get(), ModBlocks.WHITEGOLD_LADDER.get(), ModBlocks.WHITEGOLD_BUTTON.get(), ModBlocks.WHITEGOLD_LEVER.get()
+        );
 
         for (var form : StandardMetalForms.entries()) if (form.form().block) blockWithItem(form.block());
         blockWithItem(ModBlocks.PLATINUM_ORE.get());
@@ -51,6 +138,19 @@ public class ModBlockStateProvider extends BlockStateProvider {
         blockWithItem(ModBlocks.DEEPSLATE_MYTHRIL_ORE.get());
         blockWithItem(ModBlocks.NETHER_MYTHRIL_ORE.get());
         blockWithItem(ModBlocks.END_MYTHRIL_ORE.get());
+
+        blockWithItem(ModBlocks.ADAMANTIUM_ORE.get());
+        blockWithItem(ModBlocks.DEEPSLATE_ADAMANTIUM_ORE.get());
+        blockWithItem(ModBlocks.NETHER_ADAMANTIUM_ORE.get());
+        blockWithItem(ModBlocks.END_ADAMANTIUM_ORE.get());
+
+        blockWithItem(ModBlocks.MANDERVILLIUM_ORE.get());
+        blockWithItem(ModBlocks.DEEPSLATE_MANDERVILLIUM_ORE.get());
+        blockWithItem(ModBlocks.NETHER_MANDERVILLIUM_ORE.get());
+        blockWithItem(ModBlocks.END_MANDERVILLIUM_ORE.get());
+
+        blockWithItem(ModBlocks.SILVER_ORE.get());
+        blockWithItem(ModBlocks.DEEPSLATE_SILVER_ORE.get());
 
         blockWithItem(ModBlocks.FUEL_CHAMBER.get());
 
@@ -84,6 +184,12 @@ public class ModBlockStateProvider extends BlockStateProvider {
                     .rotationY(facing == Direction.DOWN ? FoundryFaucetBlock.downRotationDegrees(state) : ((int) facing.toYRot() + 180) % 360)
                     .build();
         });
+
+        for (var gem : net.chriskatze.katzencraftmetals.gem.GemType.values()) {
+            gemCrystal3d(gem);
+            gemFlowerStages(net.chriskatze.katzencraftmetals.gem.ModGems.wildFlower(gem), "wild_" + gem.id() + "_flower");
+            gemFlowerStages(net.chriskatze.katzencraftmetals.gem.ModGems.cultivatedFlower(gem), gem.id() + "_flower");
+        }
     }
 
     private void foundryControllerBlock() {
@@ -2077,7 +2183,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         .texture(
                                 "texture",
                                 modLoc("block/" + textureName + "_trapdoor")
-                        );
+                        )
+                        .renderType("cutout");
 
         ModelFile top =
                 models().withExistingParent(
@@ -2087,7 +2194,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         .texture(
                                 "texture",
                                 modLoc("block/" + textureName + "_trapdoor")
-                        );
+                        )
+                        .renderType("cutout");
 
         ModelFile open =
                 models().withExistingParent(
@@ -2097,7 +2205,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         .texture(
                                 "texture",
                                 modLoc("block/" + textureName + "_trapdoor")
-                        );
+                        )
+                        .renderType("cutout");
 
         trapdoorBlock(
                 block,
@@ -2141,7 +2250,8 @@ public class ModBlockStateProvider extends BlockStateProvider {
                         .texture(
                                 "all",
                                 modLoc("block/" + textureName + "_chain")
-                        );
+                        )
+                        .renderType("cutout");
 
         axisBlock(
                 block,
@@ -2149,10 +2259,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 chain
         );
 
-        simpleBlockItem(
-                block,
-                chain
-        );
+        simpleItemTexture(textureName + "_chain");
     }
 
     // =========================
@@ -2310,6 +2417,113 @@ public class ModBlockStateProvider extends BlockStateProvider {
         );
     }
 
+    private void copperChainSet(ChainBlock c, ChainBlock e, ChainBlock w, ChainBlock o,
+                                ChainBlock wc, ChainBlock we, ChainBlock ww, ChainBlock wo) {
+        copperChainPair(c, wc, "copper_chain");
+        copperChainPair(e, we, "exposed_copper_chain");
+        copperChainPair(w, ww, "weathered_copper_chain");
+        copperChainPair(o, wo, "oxidized_copper_chain");
+    }
+
+    private void copperChainPair(ChainBlock unwaxed, ChainBlock waxed, String name) {
+        ModelFile chain = models().withExistingParent(name, mcLoc("block/chain"))
+                .texture("all", modLoc("block/" + name))
+                .renderType("cutout");
+        axisBlock(unwaxed, chain, chain);
+        axisBlock(waxed, chain, chain);
+        simpleItemTexture(name);
+        itemModels().singleTexture(blockName(waxed), mcLoc("item/generated"), "layer0", modLoc("item/" + name));
+    }
+
+    private void copperBarsSet(IronBarsBlock c, IronBarsBlock e, IronBarsBlock w, IronBarsBlock o,
+                               IronBarsBlock wc, IronBarsBlock we, IronBarsBlock ww, IronBarsBlock wo) {
+        copperBarsPair(c, wc, "copper_bars");
+        copperBarsPair(e, we, "exposed_copper_bars");
+        copperBarsPair(w, ww, "weathered_copper_bars");
+        copperBarsPair(o, wo, "oxidized_copper_bars");
+    }
+
+    private void copperBarsPair(IronBarsBlock unwaxed, IronBarsBlock waxed, String textureName) {
+        var tex = modLoc("block/" + textureName);
+        paneBlockWithRenderType(unwaxed, tex, tex, "cutout");
+        paneBlockWithRenderType(waxed, tex, tex, "cutout");
+        itemModels().singleTexture(blockName(unwaxed), mcLoc("item/generated"), "layer0", tex);
+        itemModels().singleTexture(blockName(waxed), mcLoc("item/generated"), "layer0", tex);
+    }
+
+    private void copperLanternSet(LanternBlock c, LanternBlock e, LanternBlock w, LanternBlock o,
+                                  LanternBlock wc, LanternBlock we, LanternBlock ww, LanternBlock wo) {
+        copperLanternPair(c, wc, "copper_lantern");
+        copperLanternPair(e, we, "exposed_copper_lantern");
+        copperLanternPair(w, ww, "weathered_copper_lantern");
+        copperLanternPair(o, wo, "oxidized_copper_lantern");
+    }
+
+    private void vanillaLantern(LanternBlock block, String textureName) {
+        ModelFile standing = models().withExistingParent(textureName, mcLoc("block/template_lantern"))
+                .texture("lantern", modLoc("block/" + textureName))
+                .renderType("cutout");
+        ModelFile hanging = models().withExistingParent(textureName + "_hanging", mcLoc("block/template_hanging_lantern"))
+                .texture("lantern", modLoc("block/" + textureName))
+                .renderType("cutout");
+        getVariantBuilder(block).forAllStatesExcept(state ->
+                ConfiguredModel.builder().modelFile(state.getValue(LanternBlock.HANGING) ? hanging : standing).build(),
+                LanternBlock.WATERLOGGED);
+        simpleItemTexture(textureName);
+    }
+
+    private void copperLanternPair(LanternBlock unwaxed, LanternBlock waxed, String name) {
+        ModelFile standing = models().withExistingParent(name, mcLoc("block/template_lantern"))
+                .texture("lantern", modLoc("block/" + name))
+                .renderType("cutout");
+        ModelFile hanging = models().withExistingParent(name + "_hanging", mcLoc("block/template_hanging_lantern"))
+                .texture("lantern", modLoc("block/" + name))
+                .renderType("cutout");
+        getVariantBuilder(unwaxed).forAllStatesExcept(state ->
+                ConfiguredModel.builder().modelFile(state.getValue(LanternBlock.HANGING) ? hanging : standing).build(),
+                LanternBlock.WATERLOGGED);
+        getVariantBuilder(waxed).forAllStatesExcept(state ->
+                ConfiguredModel.builder().modelFile(state.getValue(LanternBlock.HANGING) ? hanging : standing).build(),
+                LanternBlock.WATERLOGGED);
+        simpleItemTexture(name);
+        itemModels().singleTexture(blockName(waxed), mcLoc("item/generated"), "layer0", modLoc("item/" + name));
+    }
+
+    private void copperLadderSet(LadderBlock c, LadderBlock e, LadderBlock w, LadderBlock o,
+                                 LadderBlock wc, LadderBlock we, LadderBlock ww, LadderBlock wo) {
+        copperLadderPair(c, wc, "copper_ladder");
+        copperLadderPair(e, we, "exposed_copper_ladder");
+        copperLadderPair(w, ww, "weathered_copper_ladder");
+        copperLadderPair(o, wo, "oxidized_copper_ladder");
+    }
+
+    private void copperLadderPair(LadderBlock unwaxed, LadderBlock waxed, String name) {
+        ModelFile model = models().withExistingParent(name, mcLoc("block/ladder"))
+                .texture("texture", modLoc("block/" + name))
+                .renderType("cutout");
+        horizontalBlock(unwaxed, model);
+        horizontalBlock(waxed, model);
+        var tex = modLoc("block/" + name);
+        itemModels().singleTexture(blockName(unwaxed), mcLoc("item/generated"), "layer0", tex);
+        itemModels().singleTexture(blockName(waxed), mcLoc("item/generated"), "layer0", tex);
+    }
+
+    private void metalBuildingSet(
+            String metal, Block baseStorageBlock, Block cutBlock, StairBlock cutStairs, SlabBlock cutSlab,
+            DoorBlock door, TrapDoorBlock trapdoor, ChainBlock chain, LanternBlock lantern,
+            LadderBlock ladder, ButtonBlock button, LeverBlock lever) {
+        blockWithItem(cutBlock);
+        vanillaStairs(cutStairs, cutBlock);
+        vanillaSlab(cutSlab, cutBlock);
+        vanillaDoor(door, metal);
+        vanillaTrapdoor(trapdoor, metal);
+        vanillaChain(chain, metal);
+        vanillaLantern(lantern, metal + "_lantern");
+        vanillaLadder(ladder, metal);
+        vanillaButton(button, baseStorageBlock);
+        customLever(lever, metal);
+    }
+
     // =========================
     // BLOCK NAME HELPER
     // =========================
@@ -2323,6 +2537,88 @@ public class ModBlockStateProvider extends BlockStateProvider {
     // =========================
     // HELPER TO GENERATE ITEM MODELS
     // =========================
+
+    private void gemCrystal3d(net.chriskatze.katzencraftmetals.gem.GemType gem) {
+        var block = net.chriskatze.katzencraftmetals.gem.ModGems.crystal(gem);
+        String name = blockName(block);
+        var tex = modLoc("block/" + gem.id() + "_crystal");
+        ModelFile m0 = models().withExistingParent(name, modLoc(gem.shape().parentModel()))
+                .texture("crystal", tex)
+                .renderType("cutout");
+        ModelFile m1 = models().withExistingParent(name + "_v1", modLoc(gem.shape().parentModel() + "_v1"))
+                .texture("crystal", tex)
+                .renderType("cutout");
+        ModelFile m2 = models().withExistingParent(name + "_v2", modLoc(gem.shape().parentModel() + "_v2"))
+                .texture("crystal", tex)
+                .renderType("cutout");
+        ModelFile m3 = models().withExistingParent(name + "_v3", modLoc(gem.shape().parentModel() + "_v3"))
+                .texture("crystal", tex)
+                .renderType("cutout");
+        ModelFile m4 = models().withExistingParent(name + "_v4", modLoc(gem.shape().parentModel() + "_v4"))
+                .texture("crystal", tex)
+                .renderType("cutout");
+        ModelFile[] variants = { m0, m1, m2, m3, m4 };
+
+        getVariantBuilder(block).forAllStatesExcept(state -> {
+            Direction facing = state.getValue(net.chriskatze.katzencraftmetals.gem.GemCrystalBlock.FACING);
+            int variantIdx = state.getValue(net.chriskatze.katzencraftmetals.gem.GemCrystalBlock.VARIANT);
+            ModelFile chosen = variants[variantIdx];
+            int rotX = switch (facing) {
+                case DOWN -> 180;
+                case NORTH, SOUTH, EAST, WEST -> 90;
+                default -> 0;
+            };
+            if (facing == Direction.UP || facing == Direction.DOWN) {
+                java.util.List<ConfiguredModel> list = new java.util.ArrayList<>(4);
+                for (int rotY : new int[] { 0, 90, 180, 270 }) {
+                    list.add(ConfiguredModel.builder()
+                            .modelFile(chosen)
+                            .rotationX(rotX)
+                            .rotationY(rotY)
+                            .build()[0]);
+                }
+                return list.toArray(ConfiguredModel[]::new);
+            }
+            int rotY = switch (facing) {
+                case EAST -> 90;
+                case SOUTH -> 180;
+                case WEST -> 270;
+                default -> 0;
+            };
+            return ConfiguredModel.builder()
+                    .modelFile(chosen)
+                    .rotationX(rotX)
+                    .rotationY(rotY)
+                    .build();
+        }, net.chriskatze.katzencraftmetals.gem.GemCrystalBlock.WATERLOGGED);
+        itemModels().withExistingParent(name, modLoc("block/" + name));
+    }
+
+    private void gemFlowerStages(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock flower, String baseName) {
+        ModelFile stage0 = models().cross(baseName + "_stage0", modLoc("block/" + baseName + "_stage0")).renderType("cutout");
+        ModelFile stage1 = models().cross(baseName + "_stage1", modLoc("block/" + baseName + "_stage1")).renderType("cutout");
+        ModelFile stage2Lower = models().cross(baseName + "_stage2", modLoc("block/" + baseName + "_stage2")).renderType("cutout");
+        ModelFile stage2Upper = models().cross(baseName + "_stage2_top", modLoc("block/" + baseName + "_stage2_top")).renderType("cutout");
+        ModelFile stage3Lower = models().cross(baseName + "_stage3", modLoc("block/" + baseName + "_stage3")).renderType("cutout");
+        ModelFile stage3Upper = models().cross(baseName + "_stage3_top", modLoc("block/" + baseName + "_stage3_top")).renderType("cutout");
+
+        getVariantBuilder(flower).forAllStates(state -> {
+            int age = state.getValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.AGE);
+            var half = state.getValue(net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.HALF);
+            ModelFile model;
+            if (half == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER) {
+                model = age >= net.chriskatze.katzencraftmetals.gem.AbstractGemFlowerBlock.MAX_AGE ? stage3Upper : stage2Upper;
+            } else {
+                model = switch (age) {
+                    case 0 -> stage0;
+                    case 1 -> stage1;
+                    case 2 -> stage2Lower;
+                    default -> stage3Lower;
+                };
+            }
+            return ConfiguredModel.builder().modelFile(model).build();
+        });
+    }
 
     private void simpleItemTexture(String itemName) {
 

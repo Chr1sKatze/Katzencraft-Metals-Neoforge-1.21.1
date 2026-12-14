@@ -1,0 +1,6 @@
+{
+  "type": "katzencraftmetals:gem_crystal_cluster",
+  "config": {
+    "crystal_block": "katzencraftmetals:onyx_crystal"
+  }
+}

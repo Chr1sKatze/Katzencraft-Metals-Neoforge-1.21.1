@@ -23,6 +23,7 @@ public final class MetalRecyclingRecipes {
         equipmentSet(recipes, "katzencraftmetals", "steel", "katzencraftmetals:steel");
         equipmentSet(recipes, "katzencraftmetals", "mythril", "katzencraftmetals:mythril");
         equipmentSet(recipes, "minecraft", "netherite", "minecraft:netherite");
+        equipmentSet(recipes, "katzencraftmetals", "silver", "katzencraftmetals:silver");
         return List.copyOf(recipes);
     }
 

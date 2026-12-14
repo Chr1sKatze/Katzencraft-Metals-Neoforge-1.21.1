@@ -61,6 +61,10 @@ public class FoundryFaucetBlockEntityRenderer
                 packedOverlay
         );
 
+        if (!faucet.isPouring() && faucet.getStreamAnimationStep() <= 0 && !streamRenderStates.containsKey(faucet)) {
+            return;
+        }
+
         float animationProgress =
                 FoundryFaucetStreamAnimation
                         .updateAndGetAnimationProgress(
@@ -115,7 +119,16 @@ public class FoundryFaucetBlockEntityRenderer
                         ? renderState.drainStartProgress
                         : 0.0f;
 
-        boolean bottomMounted = faucet.getBlockState().getValue(FoundryFaucetBlock.FACING) == Direction.DOWN;
+        BlockState faucetState = faucet.getBlockState();
+        if (!faucetState.hasProperty(FoundryFaucetBlock.FACING)) {
+            return;
+        }
+
+        Direction facing = faucetState.getValue(FoundryFaucetBlock.FACING);
+        boolean bottomMounted = facing == Direction.DOWN;
+        Direction downRotation = bottomMounted && faucetState.hasProperty(FoundryFaucetBlock.DOWN_ROTATION)
+                ? faucetState.getValue(FoundryFaucetBlock.DOWN_ROTATION)
+                : Direction.NORTH;
         FoundryFaucetStreamGeometry geometry = bottomMounted
                 ? FoundryFaucetStreamGeometry.resolveDown(
                         pouring,
@@ -144,18 +157,14 @@ public class FoundryFaucetBlockEntityRenderer
 
         if (context.tableMold() != null) {
             consumer = new FoundryFaucetTableStreamClip(consumer, faucet.getBlockPos(),
-                    faucet.getBlockState().getValue(FoundryFaucetBlock.FACING), context.tableMold(), bottomMounted
-                            ? faucet.getBlockState().getValue(FoundryFaucetBlock.DOWN_ROTATION) : Direction.NORTH);
+                    facing, context.tableMold(), downRotation);
         }
         poseStack.pushPose();
 
-        if (bottomMounted) FoundryFaucetRenderTransform.rotateDownAssembly(poseStack, faucet.getBlockState());
+        if (bottomMounted) FoundryFaucetRenderTransform.rotateDownAssembly(poseStack, downRotation);
         FoundryFaucetRenderTransform.rotateForFacing(
                 poseStack,
-                faucet.getBlockState()
-                        .getValue(
-                                FoundryFaucetBlock.FACING
-                        )
+                facing
         );
 
         FoundryFaucetStreamRenderer.render(
@@ -258,10 +267,19 @@ public class FoundryFaucetBlockEntityRenderer
         );
     }
 
+    /**
+     * Render Faucets in LevelRenderer's globalBlockEntities pass (after chunk-section BERs).
+     *
+     * FoundryControllerBlockEntityRenderer renders molten tank liquid during the chunk-section
+     * pass (shouldRenderOffScreen == false). Because FoundryTankFaucetOverlayRenderer draws the
+     * depth-writing translucent faucet entrance behind the faucet, drawing the Faucet afterwards
+     * ensures the tank liquid inside is rendered before the translucent entrance overlay rather than
+     * being depth-occluded when looking through the opening.
+     */
     @Override
     public boolean shouldRenderOffScreen(
             FoundryFaucetBlockEntity faucet
     ) {
-        return false;
+        return true;
     }
 }

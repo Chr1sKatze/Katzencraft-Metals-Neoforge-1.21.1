@@ -1,0 +1,9 @@
+{
+  "type": "katzencraftmetals:foundry_melting",
+  "ingredient": {
+    "item": "katzencraftmetals:silver_nugget"
+  },
+  "molten_amount": 1,
+  "molten_metal": "katzencraftmetals:silver",
+  "processing_time": 17
+}

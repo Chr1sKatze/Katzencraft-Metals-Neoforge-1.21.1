@@ -1,0 +1,6 @@
+{
+  "parent": "katzencraftmetals:block/custom_lever_on",
+  "textures": {
+    "lever": "katzencraftmetals:block/platinum_lever"
+  }
+}

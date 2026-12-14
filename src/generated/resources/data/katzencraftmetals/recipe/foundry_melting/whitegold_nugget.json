@@ -1,0 +1,9 @@
+{
+  "type": "katzencraftmetals:foundry_melting",
+  "ingredient": {
+    "item": "katzencraftmetals:whitegold_nugget"
+  },
+  "molten_amount": 1,
+  "molten_metal": "katzencraftmetals:whitegold",
+  "processing_time": 17
+}

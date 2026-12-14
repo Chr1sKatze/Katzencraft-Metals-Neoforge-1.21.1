@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_emerald_crystal_core": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:emerald_crystal_core"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_emerald_wild_seed": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:wild_emerald_seed"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "katzencraftmetals:emerald_flower_seed"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_emerald_wild_seed",
+      "has_emerald_crystal_core"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "katzencraftmetals:emerald_flower_seed"
+    ]
+  }
+}

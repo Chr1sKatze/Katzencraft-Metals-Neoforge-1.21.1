@@ -19,6 +19,7 @@ This document maps package responsibilities, authoritative state ownership, sync
 | `worldgen` / `mixin` | Catalog-driven ore placement & replacement (`CatalogOreBiomeModifier`, `OreReplacementFilter`, `NoiseOreOverrides`), plus mixins (`NoiseOreGenerationMixin`, `CreativeModeInventoryScreenMixin`). |
 | `event` | Server/client interaction, spectator protection, Creeper explosion protection, recovery tooltips, custom anvil/enchanting/XP/mob-gear/tool-requirement handlers. |
 | `datagen` / `datagen.recipe` | Data generators for models, blockstates, languages, recipes, tags, loot tables (mod + vanilla overwrites), and worldgen. |
+| `compat.jei` | Strictly isolated optional JEI integration (`@JeiPlugin`, custom `MoltenMetalStack` animated ingredient, Melting/Recycling/Alloying/Casting/Fuels categories, and `FoundryControllerScreen` click area). |
 
 ## 2. Authoritative State Ownership
 

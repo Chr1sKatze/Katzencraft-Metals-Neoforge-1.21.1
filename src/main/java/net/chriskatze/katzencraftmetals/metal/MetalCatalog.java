@@ -69,6 +69,7 @@ public final class MetalCatalog {
 
             vanilla("copper", "Copper", false)
                     .density(8960)
+                    .form(NUGGET, "katzencraftmetals:copper_nugget")
                     .equipment(MetalEquipmentProfiles.COPPER)
                     .oreMiningLevel(3).storageMiningLevel(3)
                     .foundry()
@@ -87,6 +88,7 @@ public final class MetalCatalog {
                     .density(9500)
                     .equipment(MetalEquipmentProfiles.MYTHRIL)
                     .oreMiningLevel(7).storageMiningLevel(7)
+                    .storageSound(COPPER)
                     .meltingTime(160)
                     .ingotCoolingTime(120)
                     .blockCoolingTime(240)
@@ -118,7 +120,8 @@ public final class MetalCatalog {
 
             oreMetal("platinum", "Platinum")
                     .density(21450)
-                    .oreMiningLevel(6).storageMiningLevel(6)
+                    .oreMiningLevel(5).storageMiningLevel(5)
+                    .storageSound(COPPER)
                     // Explicit deposits only; forms alone never enable generation.
                     .oreGeneration(ORE, c -> c.dimension("minecraft:overworld").biomes("#minecraft:is_overworld")
                             .replace("#minecraft:stone_ore_replaceables").veinSize(10).attemptsPerChunk(5)
@@ -147,6 +150,85 @@ public final class MetalCatalog {
                     .equipment(MetalEquipmentProfiles.NETHERITE)
                     .oreMiningLevel(6).storageMiningLevel(6)
                     .foundry()
+                    .build(),
+
+            metal("bronze", "Bronze")
+                    .density(8800)
+                    .storageMiningLevel(3)
+                    .storageSound(COPPER)
+                    .foundry()
+                    .alloy(input("copper", 1), input("iron", 1))
+                    .build(),
+
+            oreMetal("adamantium", "Adamantium")
+                    .density(10800)
+                    .oreMiningLevel(5).storageMiningLevel(5)
+                    .storageSound(COPPER)
+                    .oreGeneration(ORE, c -> c.dimension("minecraft:overworld").biomes("#minecraft:is_overworld")
+                            .replace("#minecraft:stone_ore_replaceables").veinSize(10).attemptsPerChunk(5)
+                            .height(0, 64).distribution(TRIANGLE))
+                    .oreGeneration(DEEPSLATE_ORE, c -> c.dimension("minecraft:overworld").biomes("#minecraft:is_overworld")
+                            .replace("#minecraft:deepslate_ore_replaceables").veinSize(10).attemptsPerChunk(5)
+                            .height(-64, 0).distribution(BOTTOM_HEAVY))
+                    .oreGeneration(NETHER_ORE, c -> c.dimension("minecraft:the_nether").biomes("#minecraft:is_nether")
+                            .replace("minecraft:netherrack").veinSize(10).attemptsPerChunk(5)
+                            .height(8, 112).distribution(UNIFORM))
+                    .oreGeneration(END_ORE, c -> c.dimension("minecraft:the_end").biomes("#minecraft:is_end")
+                            .replace("minecraft:end_stone").veinSize(10).attemptsPerChunk(5)
+                            .height(0, 80).distribution(TRIANGLE))
+                    .foundry()
+                    .build(),
+
+            oreMetal("mandervillium", "Mandervillium")
+                    .density(13200)
+                    .oreMiningLevel(5).storageMiningLevel(5)
+                    .storageSound(COPPER)
+                    .oreGeneration(ORE, c -> c.dimension("minecraft:overworld").biomes("#minecraft:is_overworld")
+                            .replace("#minecraft:stone_ore_replaceables").veinSize(8).attemptsPerChunk(3)
+                            .height(0, 64).distribution(TRIANGLE))
+                    .oreGeneration(DEEPSLATE_ORE, c -> c.dimension("minecraft:overworld").biomes("#minecraft:is_overworld")
+                            .replace("#minecraft:deepslate_ore_replaceables").veinSize(8).attemptsPerChunk(3)
+                            .height(-64, 0).distribution(BOTTOM_HEAVY))
+                    .oreGeneration(NETHER_ORE, c -> c.dimension("minecraft:the_nether").biomes("#minecraft:is_nether")
+                            .replace("minecraft:netherrack").veinSize(8).attemptsPerChunk(3)
+                            .height(8, 112).distribution(UNIFORM))
+                    .oreGeneration(END_ORE, c -> c.dimension("minecraft:the_end").biomes("#minecraft:is_end")
+                            .replace("minecraft:end_stone").veinSize(8).attemptsPerChunk(3)
+                            .height(0, 80).distribution(TRIANGLE))
+                    .foundry()
+                    .build(),
+
+            metal("tin", "Tin")
+                    .density(7310)
+                    .storageMiningLevel(3)
+                    .storageSound(COPPER)
+                    .foundry()
+                    .alloy(input("iron", 1), input("copper", 1))
+                    .build(),
+
+            metal("silver", "Silver")
+                    .density(10490)
+                    .equipment(MetalEquipmentProfiles.SILVER)
+                    .oreMiningLevel(4).storageMiningLevel(4)
+                    .storageSound(COPPER)
+                    .form(RAW, "katzencraftmetals:raw_silver")
+                    .form(ORE, "katzencraftmetals:silver_ore")
+                    .form(DEEPSLATE_ORE, "katzencraftmetals:deepslate_silver_ore")
+                    .oreGeneration(ORE, c -> c.dimension("minecraft:overworld").biomes("#minecraft:is_overworld")
+                            .replace("#minecraft:stone_ore_replaceables").veinSize(9).attemptsPerChunk(5)
+                            .height(0, 48).distribution(TRIANGLE))
+                    .oreGeneration(DEEPSLATE_ORE, c -> c.dimension("minecraft:overworld").biomes("#minecraft:is_overworld")
+                            .replace("#minecraft:deepslate_ore_replaceables").veinSize(9).attemptsPerChunk(5)
+                            .height(-64, 0).distribution(BOTTOM_HEAVY))
+                    .foundry()
+                    .build(),
+
+            metal("whitegold", "White Gold")
+                    .density(15400)
+                    .storageMiningLevel(4)
+                    .storageSound(COPPER)
+                    .foundry()
+                    .alloy(input("gold", 1), input("silver", 1))
                     .build());
 
     // 3. INTERNAL LOOKUP AND VALIDATION — normally leave unchanged
@@ -197,8 +279,8 @@ public final class MetalCatalog {
 
     /**
      * References existing Minecraft ingot/block/raw/raw-block/normal/deepslate ore forms,
-     * optionally a nugget. Does not register duplicates or change vanilla block properties.
-     * Only use existing vanilla forms; copper has no nugget. Density and Foundry are explicit.
+     * optionally a vanilla nugget (Copper uses a mod-registered nugget via .form(...)).
+     * Does not register duplicates or change vanilla block properties. Density and Foundry are explicit.
      */
     private static MetalDefinition.Builder vanilla(String id, String name, boolean nugget) {
         var builder = MetalDefinition.builder("minecraft:" + id, name, 0, 6)

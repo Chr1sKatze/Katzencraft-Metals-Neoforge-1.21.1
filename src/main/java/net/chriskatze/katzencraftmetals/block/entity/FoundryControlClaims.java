@@ -61,6 +61,17 @@ public final class FoundryControlClaims extends SavedData {
     Set<BlockPos> tanks(BlockPos pos) {var c=claims.get(pos);return c==null?Set.of():c.tanks();}
     public String choice(BlockPos pos) {var c=claims.get(pos);return c==null?"":c.choice();}
     public void remove(BlockPos pos) {if(claims.remove(pos)!=null){changed();reconcile();}}
+    void pruneLoadedInvalid(ServerLevel level) {
+        if(level==null||claims.isEmpty())return;
+        boolean removed=false;
+        for(var iterator=claims.entrySet().iterator();iterator.hasNext();) {
+            var pos=iterator.next().getKey();
+            if(level.hasChunkAt(pos)&&!level.getBlockState(pos).is(net.chriskatze.katzencraftmetals.block.ModBlocks.FOUNDRY_LEVER.get())) {
+                iterator.remove();removed=true;
+            }
+        }
+        if(removed){changed();reconcile();}
+    }
     /** Lowest Y/X/Z wins, independent of block-entity load/menu order. Cleared claims never resurrect. */
     private void reconcile() {
         // Every snapshot participates, including Unassigned controls. A newly merged

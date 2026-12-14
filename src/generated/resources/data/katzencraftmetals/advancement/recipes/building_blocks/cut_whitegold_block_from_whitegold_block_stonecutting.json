@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "katzencraftmetals:cut_whitegold_block_from_whitegold_block_stonecutting"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_whitegold_block": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:whitegold_block"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_whitegold_block"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "katzencraftmetals:cut_whitegold_block_from_whitegold_block_stonecutting"
+    ]
+  }
+}

@@ -2,6 +2,8 @@
   "values": [
     "katzencraftmetals:copper_shovel",
     "katzencraftmetals:steel_shovel",
-    "katzencraftmetals:mythril_shovel"
+    "katzencraftmetals:diamond_steel_shovel",
+    "katzencraftmetals:mythril_shovel",
+    "katzencraftmetals:silver_shovel"
   ]
 }

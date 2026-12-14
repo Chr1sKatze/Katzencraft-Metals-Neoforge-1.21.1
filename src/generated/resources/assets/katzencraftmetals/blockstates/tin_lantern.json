@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "katzencraftmetals:block/tin_lantern"
+    },
+    "hanging=true": {
+      "model": "katzencraftmetals:block/tin_lantern_hanging"
+    }
+  }
+}

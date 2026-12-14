@@ -65,20 +65,54 @@ public final class MetalEquipmentItemTagsProvider extends ItemTagsProvider {
                 net.chriskatze.katzencraftmetals.block.ModBlocks.END_MYTHRIL_ORE.get().asItem());
         tag(net.neoforged.neoforge.common.Tags.Items.ORES).addTag(mythrilOreTag);
 
+        var rawAdamantiumTag = cTag("raw_materials/adamantium");
+        tag(rawAdamantiumTag).add(ModItems.RAW_ADAMANTIUM.get());
+        tag(net.neoforged.neoforge.common.Tags.Items.RAW_MATERIALS).addTag(rawAdamantiumTag);
+
+        var rawMandervilliumTag = cTag("raw_materials/mandervillium");
+        tag(rawMandervilliumTag).add(ModItems.RAW_MANDERVILLIUM.get());
+        tag(net.neoforged.neoforge.common.Tags.Items.RAW_MATERIALS).addTag(rawMandervilliumTag);
+
+        var rawSilverTag = cTag("raw_materials/silver");
+        tag(rawSilverTag).add(ModItems.RAW_SILVER.get());
+        tag(net.neoforged.neoforge.common.Tags.Items.RAW_MATERIALS).addTag(rawSilverTag);
+
+        var adamantiumOreTag = cTag("ores/adamantium");
+        tag(adamantiumOreTag).add(
+                net.chriskatze.katzencraftmetals.block.ModBlocks.ADAMANTIUM_ORE.get().asItem(),
+                net.chriskatze.katzencraftmetals.block.ModBlocks.DEEPSLATE_ADAMANTIUM_ORE.get().asItem(),
+                net.chriskatze.katzencraftmetals.block.ModBlocks.NETHER_ADAMANTIUM_ORE.get().asItem(),
+                net.chriskatze.katzencraftmetals.block.ModBlocks.END_ADAMANTIUM_ORE.get().asItem());
+        tag(net.neoforged.neoforge.common.Tags.Items.ORES).addTag(adamantiumOreTag);
+
+        var mandervilliumOreTag = cTag("ores/mandervillium");
+        tag(mandervilliumOreTag).add(
+                net.chriskatze.katzencraftmetals.block.ModBlocks.MANDERVILLIUM_ORE.get().asItem(),
+                net.chriskatze.katzencraftmetals.block.ModBlocks.DEEPSLATE_MANDERVILLIUM_ORE.get().asItem(),
+                net.chriskatze.katzencraftmetals.block.ModBlocks.NETHER_MANDERVILLIUM_ORE.get().asItem(),
+                net.chriskatze.katzencraftmetals.block.ModBlocks.END_MANDERVILLIUM_ORE.get().asItem());
+        tag(net.neoforged.neoforge.common.Tags.Items.ORES).addTag(mandervilliumOreTag);
+
+        var silverOreTag = cTag("ores/silver");
+        tag(silverOreTag).add(
+                net.chriskatze.katzencraftmetals.block.ModBlocks.SILVER_ORE.get().asItem(),
+                net.chriskatze.katzencraftmetals.block.ModBlocks.DEEPSLATE_SILVER_ORE.get().asItem());
+        tag(net.neoforged.neoforge.common.Tags.Items.ORES).addTag(silverOreTag);
+
         for(int level=1;level<=8;level++)tag(ToolLevels.tag(level));
         for(var profile:MetalEquipmentProfiles.activeProfiles()){
             var id=ResourceLocation.fromNamespaceAndPath(profile.vanilla()?"minecraft":"katzencraftmetals",profile.id()+"_pickaxe");
             tag(ToolLevels.tag(profile.miningLevel())).add(BuiltInRegistries.ITEM.getOptional(id).orElseThrow());
         }
-        tag(ItemTags.SWORDS).add(ModItems.COPPER_SWORD.get(), ModItems.STEEL_SWORD.get(), ModItems.MYTHRIL_SWORD.get());
-        tag(ItemTags.PICKAXES).add(ModItems.COPPER_PICKAXE.get(), ModItems.STEEL_PICKAXE.get(), ModItems.MYTHRIL_PICKAXE.get());
-        tag(ItemTags.AXES).add(ModItems.COPPER_AXE.get(), ModItems.STEEL_AXE.get(), ModItems.MYTHRIL_AXE.get());
-        tag(ItemTags.SHOVELS).add(ModItems.COPPER_SHOVEL.get(), ModItems.STEEL_SHOVEL.get(), ModItems.MYTHRIL_SHOVEL.get());
-        tag(ItemTags.HOES).add(ModItems.COPPER_HOE.get(), ModItems.STEEL_HOE.get(), ModItems.MYTHRIL_HOE.get());
-        tag(ItemTags.HEAD_ARMOR).add(ModItems.COPPER_HELMET.get(), ModItems.STEEL_HELMET.get(), ModItems.MYTHRIL_HELMET.get());
-        tag(ItemTags.CHEST_ARMOR).add(ModItems.COPPER_CHESTPLATE.get(), ModItems.STEEL_CHESTPLATE.get(), ModItems.MYTHRIL_CHESTPLATE.get());
-        tag(ItemTags.LEG_ARMOR).add(ModItems.COPPER_LEGGINGS.get(), ModItems.STEEL_LEGGINGS.get(), ModItems.MYTHRIL_LEGGINGS.get());
-        tag(ItemTags.FOOT_ARMOR).add(ModItems.COPPER_BOOTS.get(), ModItems.STEEL_BOOTS.get(), ModItems.MYTHRIL_BOOTS.get());
+        tag(ItemTags.SWORDS).add(ModItems.COPPER_SWORD.get(), ModItems.STEEL_SWORD.get(), ModItems.DIAMOND_STEEL_SWORD.get(), ModItems.MYTHRIL_SWORD.get(), ModItems.SILVER_SWORD.get());
+        tag(ItemTags.PICKAXES).add(ModItems.COPPER_PICKAXE.get(), ModItems.STEEL_PICKAXE.get(), ModItems.DIAMOND_STEEL_PICKAXE.get(), ModItems.MYTHRIL_PICKAXE.get(), ModItems.SILVER_PICKAXE.get());
+        tag(ItemTags.AXES).add(ModItems.COPPER_AXE.get(), ModItems.STEEL_AXE.get(), ModItems.DIAMOND_STEEL_AXE.get(), ModItems.MYTHRIL_AXE.get(), ModItems.SILVER_AXE.get());
+        tag(ItemTags.SHOVELS).add(ModItems.COPPER_SHOVEL.get(), ModItems.STEEL_SHOVEL.get(), ModItems.DIAMOND_STEEL_SHOVEL.get(), ModItems.MYTHRIL_SHOVEL.get(), ModItems.SILVER_SHOVEL.get());
+        tag(ItemTags.HOES).add(ModItems.COPPER_HOE.get(), ModItems.STEEL_HOE.get(), ModItems.DIAMOND_STEEL_HOE.get(), ModItems.MYTHRIL_HOE.get(), ModItems.SILVER_HOE.get());
+        tag(ItemTags.HEAD_ARMOR).add(ModItems.COPPER_HELMET.get(), ModItems.STEEL_HELMET.get(), ModItems.MYTHRIL_HELMET.get(), ModItems.SILVER_HELMET.get());
+        tag(ItemTags.CHEST_ARMOR).add(ModItems.COPPER_CHESTPLATE.get(), ModItems.STEEL_CHESTPLATE.get(), ModItems.MYTHRIL_CHESTPLATE.get(), ModItems.SILVER_CHESTPLATE.get());
+        tag(ItemTags.LEG_ARMOR).add(ModItems.COPPER_LEGGINGS.get(), ModItems.STEEL_LEGGINGS.get(), ModItems.MYTHRIL_LEGGINGS.get(), ModItems.SILVER_LEGGINGS.get());
+        tag(ItemTags.FOOT_ARMOR).add(ModItems.COPPER_BOOTS.get(), ModItems.STEEL_BOOTS.get(), ModItems.MYTHRIL_BOOTS.get(), ModItems.SILVER_BOOTS.get());
     }
 
     private static net.minecraft.tags.TagKey<net.minecraft.world.item.Item> cTag(String path) {

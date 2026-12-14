@@ -17,6 +17,7 @@ public class ModConfiguredFeatures {
 
     public static void bootstrap(BootstrapContext<ConfiguredFeature<?, ?>> context) {
         ModOreGeneration.configured(context);
+        ModGemWorldgen.configured(context);
 
         register(context, EXTRA_MONSTER_ROOM, Feature.MONSTER_ROOM, NoneFeatureConfiguration.INSTANCE);
     }

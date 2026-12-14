@@ -50,8 +50,13 @@ final class FoundryFaucetMetalResolver {
             return null;
         }
 
+        var state = faucet.getBlockState();
+        if (!state.hasProperty(FoundryFaucetBlock.FACING)) {
+            return null;
+        }
+
         Direction facing =
-                faucet.getBlockState().getValue(
+                state.getValue(
                         FoundryFaucetBlock.FACING
                 );
 

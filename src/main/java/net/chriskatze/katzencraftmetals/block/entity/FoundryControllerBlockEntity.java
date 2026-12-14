@@ -290,6 +290,14 @@ public class FoundryControllerBlockEntity
         return processing.canMelt(stack);
     }
 
+    public static int effectiveMeltingTicks(
+            int baseTicks
+    ) {
+        return FoundryControllerProcessing.getProcessingTime(
+                baseTicks
+        );
+    }
+
     @Nullable
     public ResourceLocation getSelectedOutputMetal() {
         return processing.getSelectedOutputMetal();
@@ -532,6 +540,10 @@ public class FoundryControllerBlockEntity
         return fuelSystem.isBurning();
     }
 
+    public boolean isActivelyAlloying() {
+        return alloying.hasActiveJob();
+    }
+
     public boolean hasAvailableFuel() {
         return fuelSystem.hasAvailableFuel();
     }
@@ -575,13 +587,39 @@ public class FoundryControllerBlockEntity
     // CLIENT SYNCHRONIZATION
     // =========================
 
+    void markDataDirty() {
+        if (level != null && level.getChunkSource() != null) {
+            level.blockEntityChanged(worldPosition);
+        }
+    }
+
     @Override
     public CompoundTag getUpdateTag(
             HolderLookup.Provider registries
     ) {
         CompoundTag tag = new CompoundTag();
-        saveAdditional(tag, registries);
+        FoundryControllerPersistence.saveClientUpdate(this, tag, registries);
         return tag;
+    }
+
+    @Override
+    public void handleUpdateTag(
+            CompoundTag tag,
+            HolderLookup.Provider lookupProvider
+    ) {
+        FoundryControllerPersistence.loadClientUpdate(this, tag, lookupProvider);
+    }
+
+    @Override
+    public void onDataPacket(
+            net.minecraft.network.Connection net,
+            ClientboundBlockEntityDataPacket pkt,
+            HolderLookup.Provider lookupProvider
+    ) {
+        CompoundTag tag = pkt.getTag();
+        if (!tag.isEmpty()) {
+            FoundryControllerPersistence.loadClientUpdate(this, tag, lookupProvider);
+        }
     }
 
     @Override

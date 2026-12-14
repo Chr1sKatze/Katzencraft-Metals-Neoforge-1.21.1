@@ -112,7 +112,7 @@ public class FoundryBasinBlockEntityRenderer
                                     basin.getCoolingProgress()
                                             + partialTick
                             )
-                                    / basin.getCoolingDuration(),
+                                    / Math.max(1, basin.getCoolingDuration()),
                             0.0f,
                             1.0f
                     );

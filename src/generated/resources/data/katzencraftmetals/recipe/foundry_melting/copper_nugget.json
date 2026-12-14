@@ -1,0 +1,9 @@
+{
+  "type": "katzencraftmetals:foundry_melting",
+  "ingredient": {
+    "item": "katzencraftmetals:copper_nugget"
+  },
+  "molten_amount": 1,
+  "molten_metal": "minecraft:copper",
+  "processing_time": 17
+}

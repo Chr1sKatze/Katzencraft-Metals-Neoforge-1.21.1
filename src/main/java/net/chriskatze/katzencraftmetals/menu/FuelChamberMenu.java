@@ -4,6 +4,7 @@ import net.chriskatze.katzencraftmetals.block.ModBlocks;
 import net.chriskatze.katzencraftmetals.block.entity.FuelChamberBlockEntity;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -11,11 +12,14 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.jetbrains.annotations.Nullable;
 
 public class FuelChamberMenu extends AbstractContainerMenu {
 
     private static final int FUEL_SLOT_COUNT = 3;
 
+    @Nullable
+    private final FuelChamberBlockEntity blockEntity;
     private final Container container;
     private final ContainerLevelAccess access;
 
@@ -32,7 +36,9 @@ public class FuelChamberMenu extends AbstractContainerMenu {
         this(
                 containerId,
                 playerInventory,
-                getBlockEntity(playerInventory, extraData)
+                consumeBlockPos(extraData),
+                new SimpleContainer(FUEL_SLOT_COUNT),
+                ContainerLevelAccess.NULL
         );
     }
 
@@ -44,13 +50,30 @@ public class FuelChamberMenu extends AbstractContainerMenu {
             Inventory playerInventory,
             FuelChamberBlockEntity blockEntity
     ) {
+        this(
+                containerId,
+                playerInventory,
+                blockEntity,
+                blockEntity.getFuelInventory(),
+                ContainerLevelAccess.create(
+                        blockEntity.getLevel(),
+                        blockEntity.getBlockPos()
+                )
+        );
+    }
+
+    private FuelChamberMenu(
+            int containerId,
+            Inventory playerInventory,
+            @Nullable FuelChamberBlockEntity blockEntity,
+            Container container,
+            ContainerLevelAccess access
+    ) {
         super(ModMenuTypes.FUEL_CHAMBER_MENU.get(), containerId);
 
-        this.container = blockEntity.getFuelInventory();
-        this.access = ContainerLevelAccess.create(
-                blockEntity.getLevel(),
-                blockEntity.getBlockPos()
-        );
+        this.blockEntity = blockEntity;
+        this.container = container;
+        this.access = access;
 
         checkContainerSize(container, FUEL_SLOT_COUNT);
         container.startOpen(playerInventory.player);
@@ -74,25 +97,21 @@ public class FuelChamberMenu extends AbstractContainerMenu {
         addPlayerHotbar(playerInventory);
     }
 
-    private static FuelChamberBlockEntity getBlockEntity(
-            Inventory playerInventory,
-            FriendlyByteBuf extraData
-    ) {
-        var pos = extraData.readBlockPos();
-        var blockEntity = playerInventory.player.level().getBlockEntity(pos);
-
-        if (!(blockEntity instanceof FuelChamberBlockEntity fuelChamber)) {
-            throw new IllegalStateException(
-                    "Fuel Chamber block entity not found at " + pos
-            );
-        }
-
-        return fuelChamber;
+    @Nullable
+    private static FuelChamberBlockEntity consumeBlockPos(FriendlyByteBuf extraData) {
+        extraData.readBlockPos();
+        return null;
     }
 
     @Override
     public boolean stillValid(Player player) {
         if (player.isSpectator()) {
+            return false;
+        }
+
+        if (blockEntity != null && (blockEntity.isRemoved()
+                || blockEntity.getLevel() != player.level()
+                || player.level().getBlockEntity(blockEntity.getBlockPos()) != blockEntity)) {
             return false;
         }
 
@@ -105,7 +124,7 @@ public class FuelChamberMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        if (player.isSpectator()) {
+        if (player.isSpectator() || index < 0 || index >= this.slots.size()) {
             return ItemStack.EMPTY;
         }
 
@@ -135,32 +154,33 @@ public class FuelChamberMenu extends AbstractContainerMenu {
             )) {
                 return ItemStack.EMPTY;
             }
-        } else if (stack.is(Items.COAL)) {
-            if (!moveItemStackTo(
+        } else {
+            boolean moved = stack.is(Items.COAL) && moveItemStackTo(
                     stack,
                     0,
                     FUEL_SLOT_COUNT,
                     false
-            )) {
-                return ItemStack.EMPTY;
-            }
-        } else if (index < 30) {
-            if (!moveItemStackTo(
-                    stack,
-                    30,
-                    39,
-                    false
-            )) {
-                return ItemStack.EMPTY;
-            }
-        } else {
-            if (!moveItemStackTo(
-                    stack,
-                    3,
-                    30,
-                    false
-            )) {
-                return ItemStack.EMPTY;
+            );
+            if (!moved) {
+                if (index < 30) {
+                    if (!moveItemStackTo(
+                            stack,
+                            30,
+                            39,
+                            false
+                    )) {
+                        return ItemStack.EMPTY;
+                    }
+                } else {
+                    if (!moveItemStackTo(
+                            stack,
+                            3,
+                            30,
+                            false
+                    )) {
+                        return ItemStack.EMPTY;
+                    }
+                }
             }
         }
 

@@ -19,6 +19,7 @@ public final class FoundryFaucetStreamAnimation {
      */
     public static boolean hasVisibleStream(FoundryFaucetBlockEntity faucet,
                                           net.chriskatze.katzencraftmetals.block.entity.FoundryBasinBlockEntity basin) {
+        if (faucet.getLevel() == null) return false;
         var visual = VISUAL_STATES.get(faucet);
         var sound = SOUND_STATES.get(faucet);
         if (visual == null && sound == null && !faucet.isPouring() && !faucet.isDraining()) return false;
@@ -45,6 +46,9 @@ public final class FoundryFaucetStreamAnimation {
             Map<FoundryFaucetBlockEntity, FoundryFaucetStreamRenderState>
                     streamRenderStates
     ) {
+        if (faucet.getLevel() == null) {
+            return faucet.isPouring() ? 0.0f : 1.0f;
+        }
         double currentRenderTime =
                 faucet.getLevel().getGameTime()
                         + partialTick;
@@ -165,9 +169,10 @@ public final class FoundryFaucetStreamAnimation {
     private static FoundryFaucetDripStyle chooseDripStyle(
             FoundryFaucetBlockEntity faucet
     ) {
+        long gameTime = faucet.getLevel() != null ? faucet.getLevel().getGameTime() : 0L;
         long mixed =
                 faucet.getBlockPos().asLong()
-                        ^ faucet.getLevel().getGameTime()
+                        ^ gameTime
                         * 31L;
 
         mixed ^=

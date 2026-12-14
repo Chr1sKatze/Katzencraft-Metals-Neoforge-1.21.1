@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "hanging=false": {
+      "model": "katzencraftmetals:block/exposed_copper_lantern"
+    },
+    "hanging=true": {
+      "model": "katzencraftmetals:block/exposed_copper_lantern_hanging"
+    }
+  }
+}

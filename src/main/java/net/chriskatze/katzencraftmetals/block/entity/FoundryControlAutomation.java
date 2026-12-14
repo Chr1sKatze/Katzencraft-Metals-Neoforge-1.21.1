@@ -57,6 +57,8 @@ public final class FoundryControlAutomation {
         int allReserve;
         Map<BlockPos,Request> starts=Map.of();
         final Map<BlockPos,Request> policies=new HashMap<>();
+        long faucetsTick=Long.MIN_VALUE;
+        List<FoundryFaucetBlockEntity> cachedFaucets=List.of();
     }
     private static final Map<Level,State> STATES=new WeakHashMap<>();
     private FoundryControlAutomation() {}
@@ -95,6 +97,7 @@ public final class FoundryControlAutomation {
     static int sharedReserve(Level level,FoundryTankNetwork network,ResourceLocation metal) {
         if(!(level instanceof ServerLevel server))return 0;
         var t=topology(level,network);var claims=FoundryControlClaims.get(server);
+        claims.pruneLoadedInvalid(server);
         if(t.reserveRevision!=claims.revision()) {
             var rules=claims.reserveRules(t.tanks);t.allReserve=rules.getOrDefault(FoundryControlSettings.ALL,0);
             var metals=new HashMap<ResourceLocation,Integer>();
@@ -127,23 +130,32 @@ public final class FoundryControlAutomation {
                 ||faucet.getSelectedOutputMetalId().map(id->id.toString().equals(settings.choice())).orElse(false);
     }
     private static List<FoundryFaucetBlockEntity> faucets(Level level,Topology t) {
+        long now=level.getGameTime();
+        if(t.faucetsTick==now) {
+            boolean valid=true;
+            for(var f:t.cachedFaucets)if(f.isRemoved()||f.getLevel()!=level){valid=false;break;}
+            if(valid)return t.cachedFaucets;
+        }
         var result=new ArrayList<FoundryFaucetBlockEntity>();
         for(var pos:t.candidates)if(level.hasChunkAt(pos)&&level.getBlockEntity(pos) instanceof FoundryFaucetBlockEntity f&&!f.isRemoved()
                 &&f.getBlockState().hasProperty(FoundryFaucetBlock.FACING)
                 &&t.tanks.contains(pos.relative(f.getBlockState().getValue(FoundryFaucetBlock.FACING).getOpposite())))result.add(f);
-        return result;
+        t.cachedFaucets=List.copyOf(result);
+        t.faucetsTick=now;
+        return t.cachedFaucets;
     }
     private static Map<BlockPos,Request> plan(Level level,FoundryTankNetwork network,Topology t,Request button) {
         var result=new LinkedHashMap<BlockPos,Request>();var available=new HashMap<>(network.getMoltenContents());
         var heights=FoundryTankAutoPourScheduler.createHeightAvailabilityMap(network);var busy=new HashSet<BlockPos>();
         var faucets=faucets(level,t);
+        int maxCompleteCastY=Integer.MIN_VALUE;
         for(var f:faucets)if(f.isPouring()) {
             var candidate=FoundryTankAutoPourScheduler.createCandidate(level,network,f.getBlockPos(),f,true);
             if(candidate!=null) {
-                if(f.controlJob!=null) {
-                    if(!f.controlJob.settings.completeCast())candidate=new FoundryTankAutoPourScheduler.FaucetPlanCandidate(candidate.faucetPos(),candidate.tankPos(),candidate.tankY(),candidate.metal(),6);
-                }
+                boolean fullCast=f.controlJob==null||f.controlJob.settings.completeCast();
+                if(f.controlJob!=null&&!f.controlJob.settings.completeCast())candidate=new FoundryTankAutoPourScheduler.FaucetPlanCandidate(candidate.faucetPos(),candidate.tankPos(),candidate.tankY(),candidate.metal(),6);
                 FoundryTankAutoPourScheduler.reserveActivePour(candidate,available,heights);
+                if(fullCast)maxCompleteCastY=Math.max(maxCompleteCastY,candidate.tankY());
             }
             var target=FoundryFaucetBlockEntity.findBasinTarget(level,f.getBlockPos());if(target!=null)busy.add(target.basin().getBlockPos());
         }
@@ -161,6 +173,7 @@ public final class FoundryControlAutomation {
             var beforeAvailable=request.settings().together()?new HashMap<>(available):null;
             var beforeHeights=request.settings().together()?new HashMap<>(heights):null;
             var beforeBusy=request.settings().together()?new HashSet<>(busy):null;
+            int beforeMaxY=maxCompleteCastY;
             var admitted=new LinkedHashMap<BlockPos,Request>();
             for(var f:group.getValue()) {
                 if(f.isPouring()||f.isDraining())continue;
@@ -172,12 +185,14 @@ public final class FoundryControlAutomation {
                 int amount=request.settings().completeCast()?candidate.requiredAmount():FoundryFaucetBlockEntity.TRANSFER_AMOUNT;
                 int reserve=Math.max(request.settings().reserveMoltenUnits(),sharedReserve(level,network,candidate.metal()));
                 var reservation=new FoundryTankAutoPourScheduler.FaucetPlanCandidate(candidate.faucetPos(),candidate.tankPos(),candidate.tankY(),candidate.metal(),amount);
-                if(available.getOrDefault(candidate.metal(),0)-reserve<amount||!FoundryTankAutoPourScheduler.canReserve(reservation,available,heights))continue;
+                if(available.getOrDefault(candidate.metal(),0)-reserve<amount||!FoundryTankAutoPourScheduler.canReserve(reservation,available,heights,maxCompleteCastY))continue;
                 allowance-=cost;
-                FoundryTankAutoPourScheduler.reserve(reservation,available,heights);busy.add(target.basin().getBlockPos());admitted.put(f.getBlockPos(),request);
+                FoundryTankAutoPourScheduler.reserve(reservation,available,heights);
+                if(request.settings().completeCast())maxCompleteCastY=Math.max(maxCompleteCastY,reservation.tankY());
+                busy.add(target.basin().getBlockPos());admitted.put(f.getBlockPos(),request);
             }
             if(request.settings().together()&&admitted.size()!=group.getValue().size()) {
-                available.clear();available.putAll(beforeAvailable);heights.clear();heights.putAll(beforeHeights);busy.clear();busy.addAll(beforeBusy);
+                available.clear();available.putAll(beforeAvailable);heights.clear();heights.putAll(beforeHeights);busy.clear();busy.addAll(beforeBusy);maxCompleteCastY=beforeMaxY;
             } else result.putAll(admitted);
         }
         return result;
@@ -185,7 +200,7 @@ public final class FoundryControlAutomation {
     private static FoundryTankNetwork network(FoundryFaucetBlockEntity f) {
         var state=f.getBlockState();if(!state.hasProperty(FoundryFaucetBlock.FACING))return null;
         var tank=f.getBlockPos().relative(state.getValue(FoundryFaucetBlock.FACING).getOpposite());
-        return f.getLevel().hasChunkAt(tank)?f.resolveOwnedNetworkForTank(tank):null;
+        return f.getLevel().hasChunkAt(tank)?f.resolveOwnedNetworkForTank(tank,true):null;
     }
     static void tick(FoundryFaucetBlockEntity f) {
         var level=f.getLevel();var state=STATES.get(level);if(state==null&&f.controlJob==null)return;
@@ -218,12 +233,12 @@ public final class FoundryControlAutomation {
         var source=control(f.getLevel(),request.source());if(source==null||!source.identity().equals(request.identity()))return;
         var job=new Job(request,network,target.basin());
         if(source.pourBudget.claim(job.jobId,f.getBlockPos(),job.remaining,request.settings().completeCast())<6)return;
-        source.budgetChanged();f.startPouring(metal.get());f.controlJob=job;f.setChanged();changed(f.getLevel());
+        source.budgetChanged();f.startPouring(metal.get());f.controlJob=job;f.setChanged();
     }
     public static void press(FoundryControlBlockEntity c) {
         if(!(c.getLevel() instanceof ServerLevel level)||c.settings().choice().isEmpty())return;c.refreshNow();var settings=c.settings();
         if(settings.choice().isEmpty()||!c.associated())return;
-        var network=FoundryTankNetwork.find(level,c.connectedTanks().iterator().next());
+        var network=FoundryTankNetwork.findLoaded(level,c.connectedTanks().iterator().next());
         if(network==null||!network.isActive()||!network.getTankPositions().equals(c.connectedTanks()))return;
         var t=topology(level,network);var request=new Request(c.getBlockPos(),c.identity(),true,settings);
         var starts=plan(level,network,t,request);
@@ -238,7 +253,9 @@ public final class FoundryControlAutomation {
         if(!source.connectedTanks().equals(network.getTankPositions()))source.refreshNow();
         if(!source.connectedTanks().equals(network.getTankPositions()))return false;
         if(source.pourRemaining()==0)return false;
+        int availBefore=source.pourBudget.available();
         if(source.pourBudget.claim(j.jobId,f.getBlockPos(),j.remaining,source.settings().completeCast())<6)return false;
+        if(source.pourBudget.available()!=availBefore)source.budgetChanged();
         if(j.button) {
             var current=source.settings();
             if(source.isLever()||!current.choice().equals(j.settings.choice()))return false;
@@ -264,8 +281,8 @@ public final class FoundryControlAutomation {
         var sourceControl=control(f.getLevel(),j.source);
         if(sourceControl==null||!sourceControl.identity().equals(j.sourceIdentity)||!sourceControl.pourBudget.canSpend(j.jobId,6))return false;
         int floor=Math.max(j.settings.reserveMoltenUnits(),sharedReserve(f.getLevel(),network,metal)),committed=0;
-        for(var pos:topology(f.getLevel(),network).candidates) {
-            if(!f.getLevel().hasChunkAt(pos)||!(f.getLevel().getBlockEntity(pos) instanceof FoundryFaucetBlockEntity other))continue;
+        var t=topology(f.getLevel(),network);
+        for(var other:faucets(f.getLevel(),t)) {
             var job=other.controlJob;if(job==null||!other.isPouring()||!metal.equals(other.getPouringMetal()))continue;
             var source=control(f.getLevel(),job.source);
             if(source==null||!source.identity().equals(job.sourceIdentity))continue;
@@ -273,7 +290,7 @@ public final class FoundryControlAutomation {
             if(job.button) {
                 policy=source.settings();if(!policy.choice().equals(job.settings.choice()))continue;
             } else {
-                var request=leverRequest(f.getLevel(),network,other,topology(f.getLevel(),network));if(request==null)continue;
+                var request=leverRequest(f.getLevel(),network,other,t);if(request==null)continue;
                 policy=request.settings();
             }
             if(policy.completeCast()&&other!=f)committed+=job.remaining;
@@ -317,7 +334,7 @@ public final class FoundryControlAutomation {
         reconcile(c);if(c.pourRemaining()==0){exhausted(c);return;}
         if(!c.isLever()||!c.getBlockState().getValue(BlockStateProperties.POWERED))return;
         var s=c.settings();if(!s.autoOff()||s.choice().isEmpty()||!c.associated())return;
-        var network=FoundryTankNetwork.find(c.getLevel(),c.connectedTanks().iterator().next());if(network==null||!network.isActive())return;
+        var network=FoundryTankNetwork.findLoaded(c.getLevel(),c.connectedTanks().iterator().next());if(network==null||!network.isActive())return;
         boolean depleted=s.choice().equals(FoundryControlSettings.ALL)?network.isEmpty():network.getMoltenAmount(ResourceLocation.parse(s.choice()))==0;
         if(depleted){((net.minecraft.world.level.block.LeverBlock)c.getBlockState().getBlock()).pull(c.getBlockState(),c.getLevel(),c.getBlockPos(),null);changed(c.getLevel());}
     }

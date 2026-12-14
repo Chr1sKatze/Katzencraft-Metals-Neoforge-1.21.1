@@ -94,6 +94,25 @@ final class MoltenTextureColor {
         return hsv(hue, saturation, value);
     }
 
+    static int deriveHaze(Profile texture) {
+        if (texture == null) {
+            return 0xF0A868;
+        }
+        if (!texture.neutral()) {
+            double sat = clamp(0.30 + 0.52 * texture.saturation(), 0.32, 0.72);
+            double val = clamp(0.72 + 0.24 * texture.highlight(), 0.74, 0.96);
+            return hsv(texture.hue(), sat, val);
+        }
+        if (texture.median() < 0.50) {
+            double darkSat = clamp(0.28 + 0.14 * (1.0 - texture.median()), 0.28, 0.40);
+            double darkVal = clamp(0.26 + 0.65 * texture.median(), 0.34, 0.56);
+            return hsv(0.065, darkSat, darkVal);
+        }
+        double sat = clamp(texture.saturation() * 0.65, 0.04, 0.22);
+        double val = clamp(0.74 + 0.22 * texture.highlight(), 0.76, 0.96);
+        return hsv(texture.hue(), sat, val);
+    }
+
     private static double baseSaturation(Profile texture) {
         return texture.neutral() ? .58 + .10 * (1 - texture.median())
                 : clamp(.24 + .62 * texture.saturation() + .08 * (1 - texture.median()), .36, .72);

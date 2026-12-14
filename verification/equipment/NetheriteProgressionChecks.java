@@ -36,7 +36,7 @@ public final class NetheriteProgressionChecks {
     }
     public static void run(HolderLookup.Provider registries) throws Exception {
         var metal=MetalCatalog.get(id("netherite")).orElseThrow();
-        check(MetalCatalog.values().size()==7&&MetalCatalog.values().get(6)==metal,"Seventh metal append");
+        check(MetalCatalog.values().size()>=7&&MetalCatalog.values().get(6)==metal,"Seventh metal append");
         check(ModMoltenMetals.getSyncId(id("netherite"))==6,"Netherite synchronization ID");
         check(metal.equipment()==MetalEquipmentProfiles.NETHERITE&&metal.equipment().miningLevel()==7,"Equipment identity/capability");
         check(metal.density()==20000&&metal.meltingTime()==100&&metal.ingotCoolingTime()==100&&metal.blockCoolingTime()==100,"Provisional density/default times");
@@ -124,7 +124,7 @@ public final class NetheriteProgressionChecks {
         try(var lookup=new LookupScope(registries)) {
         var table=LootTable.DIRECT_CODEC.parse(lookup.access.createSerializationContext(JsonOps.INSTANCE),json(resources,id("loot_table/blocks/ancient_debris.json"))).getOrThrow();
         for(int mode=0;mode<3;mode++)for(int seed=1;seed<=256;seed++) {
-            var tool=new ItemStack(net.chriskatze.katzencraftmetals.item.ModItems.STEEL_PICKAXE.get());
+            var tool=new ItemStack(net.chriskatze.katzencraftmetals.item.ModItems.DIAMOND_STEEL_PICKAXE.get());
             if(mode>0)tool.enchant(lookup.access.lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(mode==1?Enchantments.FORTUNE:Enchantments.SILK_TOUCH),mode==1?3:1);
             var params=new LootParams(lookup.level,Map.of(LootContextParams.TOOL,tool,LootContextParams.BLOCK_STATE,Blocks.ANCIENT_DEBRIS.defaultBlockState(),LootContextParams.ORIGIN,Vec3.ZERO),Map.of(),0);
             var context=constructor.newInstance(params,RandomSource.create(seed * 0x9E3779B97F4A7C15L),null);

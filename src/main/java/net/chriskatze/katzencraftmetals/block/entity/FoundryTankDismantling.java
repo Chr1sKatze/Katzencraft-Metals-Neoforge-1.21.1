@@ -61,7 +61,11 @@ public final class FoundryTankDismantling {
             var affected=new HashSet<FoundryControllerBlockEntity>(sortedControllers);
             affected.addAll(nearby(server,snapshot.positions()));
             for(var c:affected)c.markTankStructureDirty();
-            for(var c:affected){c.ensureTankNetwork();c.syncToClient();}
+            for(var c:affected) {
+                long beforeRev=c.getTankStructure().getRevision();
+                c.ensureTankNetwork();
+                if(c==owner&&c.getTankStructure().getRevision()==beforeRev)c.syncToClient();
+            }
         }finally{ACTIVE.get().remove(level);if(ACTIVE.get().isEmpty())ACTIVE.remove();}
     }
     private static List<FoundryControllerBlockEntity> nearby(ServerLevel level,Collection<BlockPos> positions) {

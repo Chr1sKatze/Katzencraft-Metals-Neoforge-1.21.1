@@ -96,6 +96,100 @@ public final class FoundryTankSoundChecks {
             System.out.println("Tank ambient recording decoded: "+duration+" seconds.");
         }
         System.out.println("PASS: tank ambient first fill, partial/complete drain, four-tick fade, exact loop identity through persisted detached state and Controller reconnection, stale-source deduplication, unload/reload, independent Foundries/clients, native sound properties and authored Vorbis decoding. Minecraft audio verification remains required.");
+        fillScaling(field, resolved);
+        dynamicShapePositioning();
+        intermittentCadence(field, resolved);
+    }
+    private static void intermittentCadence(java.lang.reflect.Field soundField, Sound resolved) throws Exception {
+        var loop = new FoundryTankLoopSoundInstance(new net.minecraft.world.phys.Vec3(0.5, 0.5, 0.5), 0.75F, 4);
+        soundField.set(loop, resolved);
+        check(loop.getVolume() == 0.0F, "In-game tank ambient loop swells in silently on first tick");
+
+        boolean sawPeak = false;
+        boolean sawQuiet = false;
+        boolean sawSecondPeak = false;
+        for (int i = 0; i < 400; i++) {
+            loop.tick();
+            check(!loop.isStopped(), "Intermittent tank loop remains owned while molten during quiet pauses");
+            float v = loop.getVolume();
+            if (!sawPeak && v > 0.15F) sawPeak = true;
+            else if (sawPeak && !sawQuiet && v == 0.0F) sawQuiet = true;
+            else if (sawQuiet && v > 0.15F) sawSecondPeak = true;
+        }
+        check(sawPeak && sawQuiet && sawSecondPeak,
+                "Intermittent tank loop cycles active swell -> quiet pause -> next active swell");
+
+        // Advance into a quiet pause and verify draining still completes cleanly in 4 ticks.
+        while (loop.getVolume() > 0.0F) loop.tick();
+        loop.setMolten(false);
+        for (int i = 0; i < 3; i++) {
+            loop.tick();
+            check(!loop.isStopped(), "Paused tank loop stays alive until tick 4 of complete drain");
+        }
+        loop.tick();
+        check(loop.isStopped(), "Paused tank loop retires cleanly on tick 4 of complete drain");
+        System.out.println("PASS: tank ambient intermittent 2-4s active / 7-10s quiet swell cadence and 4-tick retirement.");
+    }
+    private static void dynamicShapePositioning() {
+        var origin = new BlockPos(0, 10, 0);
+        var ring = Set.of(origin, origin.east(), origin.east(2), origin.east(2).south(),
+                origin.east(2).south(2), origin.east().south(2), origin.south(2), origin.south());
+        var client = new Playback();
+        client.update(List.of(new FoundryTankSoundTracker.Source(ring, true, 1.0F, ring.size())), true);
+        check(client.starts.size() == 1 && client.playing.size() == 1,
+                "Multi-cell hollow tank spawns strictly one ambient loop (no multi-tank layering)");
+        var sound = client.starts.getFirst();
+
+        // Near east wall: snaps to east wing rather than staying in the empty ring center (1.5, 10.5, 1.5).
+        client.tracker.updateListener(new net.minecraft.world.phys.Vec3(4.5, 10.5, 1.5));
+        check(sound.getX() >= 2.99D, "Emitter projects onto nearest east tank wall (x=" + sound.getX() + ")");
+
+        // Move listener near west wall: single instance glides over without starting a second sound.
+        for (int i = 0; i < 25; i++) {
+            client.tracker.updateListener(new net.minecraft.world.phys.Vec3(-1.5, 10.5, 1.5));
+        }
+        check(client.starts.size() == 1 && sound.getX() <= 0.05D,
+                "Walking around dynamic ring glides the same single emitter to west wall (x=" + sound.getX() + ")");
+        client.tracker.clear(client.playing::remove);
+
+        // Tall 4-block column at 15% fill: listener at top still hears liquid down near filled bottom.
+        var tower = Set.of(origin, origin.above(), origin.above(2), origin.above(3));
+        var towerClient = new Playback();
+        towerClient.update(List.of(new FoundryTankSoundTracker.Source(tower, true, 0.15F, tower.size())), true);
+        var towerSound = towerClient.starts.getFirst();
+        towerClient.tracker.updateListener(new net.minecraft.world.phys.Vec3(0.5, 14.0, 0.5));
+        check(towerSound.getY() <= 10.65D, "Low-fill tall column anchors emitter to molten surface height (y=" + towerSound.getY() + ")");
+        towerClient.tracker.clear(towerClient.playing::remove);
+        System.out.println("PASS: single-instance nearest-surface volumetric tank emitter positioning across hollow and partially filled shapes.");
+    }
+    private static void fillScaling(java.lang.reflect.Field soundField, Sound resolved) throws Exception {
+        var low = new FoundryTankLoopSoundInstance(new net.minecraft.world.phys.Vec3(0.5, 0.5, 0.5));
+        var mid = new FoundryTankLoopSoundInstance(new net.minecraft.world.phys.Vec3(0.5, 0.5, 0.5));
+        var full = new FoundryTankLoopSoundInstance(new net.minecraft.world.phys.Vec3(0.5, 0.5, 0.5));
+        var bigFull = new FoundryTankLoopSoundInstance(new net.minecraft.world.phys.Vec3(0.5, 0.5, 0.5));
+        soundField.set(low, resolved); soundField.set(mid, resolved); soundField.set(full, resolved); soundField.set(bigFull, resolved);
+
+        low.updateFill(0.10F, 1);
+        mid.updateFill(0.50F, 1);
+        full.updateFill(1.00F, 1);
+        bigFull.updateFill(1.00F, 16);
+        for (int i = 0; i < 60; i++) {
+            low.tick(); mid.tick(); full.tick(); bigFull.tick();
+        }
+        check(low.getVolume() < mid.getVolume() && mid.getVolume() < full.getVolume() && full.getVolume() < bigFull.getVolume(),
+                "Tank loop volume scales upward with fullness and vessel size");
+        check(low.getPitch() > mid.getPitch() && mid.getPitch() > full.getPitch() && full.getPitch() > bigFull.getPitch(),
+                "Tank loop pitch deepens as vessel fills and grows");
+
+        // Draining from a low fill settles into exact 4-tick fade as well.
+        low.setMolten(false);
+        for (int i = 0; i < 3; i++) {
+            low.tick();
+            check(!low.isStopped(), "Low-fill drain still active at fade tick " + (i + 1));
+        }
+        low.tick();
+        check(low.isStopped(), "Low-fill drain stops cleanly on tick 4");
+        System.out.println("PASS: tank ambient fill-ratio and vessel-size pitch/volume scaling and 4-tick drain fade from any fill level.");
     }
     private static void position(FoundryTankLoopSoundInstance sound,double x,double y,double z) {
         check(Math.abs(sound.getX()-x)<1e-10&&Math.abs(sound.getY()-y)<1e-10&&Math.abs(sound.getZ()-z)<1e-10,

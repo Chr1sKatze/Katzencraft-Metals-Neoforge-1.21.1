@@ -20,14 +20,14 @@ public final class ModSounds {
             FOUNDRY_SMELTING_START =
             registerFixedRange(
                     "foundry_smelting_start",
-                    6.0F
+                    8.0F
             );
 
     public static final DeferredHolder<SoundEvent, SoundEvent>
             FOUNDRY_SMELTING_LOOP =
             registerFixedRange(
                     "foundry_smelting_loop",
-                    6.0F
+                    8.0F
             );
 
     public static final DeferredHolder<SoundEvent, SoundEvent> FOUNDRY_POURING_LOOP =

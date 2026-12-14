@@ -149,6 +149,7 @@ final class FoundryAlloyStarter {
         );
 
         controller.setChanged();
+        controller.syncToClient();
         return true;
     }
 }

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_mandervillium_nugget": {
+      "conditions": {
+        "items": [
+          {
+            "items": "katzencraftmetals:mandervillium_nugget"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "katzencraftmetals:mandervillium_ingot_from_nuggets"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_mandervillium_nugget"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "katzencraftmetals:mandervillium_ingot_from_nuggets"
+    ]
+  }
+}

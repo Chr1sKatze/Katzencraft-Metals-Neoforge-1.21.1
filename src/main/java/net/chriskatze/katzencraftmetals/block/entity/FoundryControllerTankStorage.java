@@ -15,7 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * Controller-owned authoritative molten storage for the Foundry Tank structure.
@@ -56,6 +55,12 @@ final class FoundryControllerTankStorage {
      */
     private Set<BlockPos> boundTankPositions =
             Set.of();
+
+    private Set<BlockPos> cachedLayerPositions = Set.of();
+    private int cachedLayerMinY;
+    private int[] cachedTanksPerLayer = new int[0];
+    private long cachedContentsRevision = -1L;
+    private Map<ResourceLocation, Integer> cachedContentsSnapshot = Map.of();
 
     FoundryControllerTankStorage(
             FoundryControllerBlockEntity controller
@@ -135,14 +140,14 @@ final class FoundryControllerTankStorage {
      * changes. Existing Controller contents remain authoritative; only capacity
      * may force top-layer overflow.
      */
-    void onTankStructureChanged(
+    boolean onTankStructureChanged(
             Set<BlockPos> oldPositions,
             Set<BlockPos> newPositions
     ) {
         Level level = controller.getLevel();
 
         if (level == null || level.isClientSide()) {
-            return;
+            return false;
         }
 
         Set<BlockPos> normalizedNew =
@@ -189,8 +194,11 @@ final class FoundryControllerTankStorage {
         revision++;
         refreshLighting();
         controller.setChanged();
-        if(visualHandoff && level instanceof net.minecraft.server.level.ServerLevel server)
+        if(visualHandoff && level instanceof net.minecraft.server.level.ServerLevel server && !server.players().isEmpty()) {
             net.chriskatze.katzencraftmetals.network.FoundryDetachedSync.handoff(server,controller,normalizedNew);
+            return true;
+        }
+        return false;
     }
 
     private void refreshLighting() {
@@ -245,7 +253,11 @@ final class FoundryControllerTankStorage {
             FoundryTankNetwork network
     ) {
         ensureBound(network);
-        return Map.copyOf(contents);
+        if (cachedContentsRevision != revision) {
+            cachedContentsSnapshot = Map.copyOf(contents);
+            cachedContentsRevision = revision;
+        }
+        return cachedContentsSnapshot;
     }
 
     int getAmount(
@@ -445,21 +457,16 @@ final class FoundryControllerTankStorage {
             return false;
         }
 
-        Map<Integer, Integer> tanksPerLayer =
-                getTanksPerLayer(
-                        network.getTankPositions()
-                );
+        ensureLayerCache(network.getTankPositions());
 
         Map<ResourceLocation, Integer> remaining =
                 new HashMap<>(contents);
 
-        for (
-                Map.Entry<Integer, Integer> layer :
-                tanksPerLayer.entrySet()
-        ) {
-            int freeInLayer =
-                    layer.getValue()
-                            * FoundryTankNetwork.TANK_CAPACITY;
+        for (int i = 0; i < cachedTanksPerLayer.length; i++) {
+            int count = cachedTanksPerLayer[i];
+            if (count <= 0) continue;
+            int layerY = cachedLayerMinY + i;
+            int freeInLayer = count * FoundryTankNetwork.TANK_CAPACITY;
 
             for (
                     MoltenMetalDefinition definition :
@@ -486,7 +493,7 @@ final class FoundryControllerTankStorage {
                         );
 
                 if (
-                        layer.getKey() == tankY
+                        layerY == tankY
                                 && definition.id().equals(metal)
                                 && placed > 0
                 ) {
@@ -529,22 +536,16 @@ final class FoundryControllerTankStorage {
 
         ensureBound(network);
 
-
-        Map<Integer, Integer> tanksPerLayer =
-                getTanksPerLayer(
-                        network.getTankPositions()
-                );
+        ensureLayerCache(network.getTankPositions());
 
         int remaining =
                 total(contents);
 
-        for (
-                Map.Entry<Integer, Integer> layer :
-                tanksPerLayer.entrySet()
-        ) {
-            int layerCapacity =
-                    layer.getValue()
-                            * FoundryTankNetwork.TANK_CAPACITY;
+        for (int i = 0; i < cachedTanksPerLayer.length; i++) {
+            int count = cachedTanksPerLayer[i];
+            if (count <= 0) continue;
+            int layerY = cachedLayerMinY + i;
+            int layerCapacity = count * FoundryTankNetwork.TANK_CAPACITY;
 
             int amountInLayer =
                     Math.min(
@@ -552,10 +553,10 @@ final class FoundryControllerTankStorage {
                             layerCapacity
                     );
 
-            if (layer.getKey() == tankPos.getY()) {
+            if (layerY == tankPos.getY()) {
                 return Mth.clamp(
                         (float) amountInLayer
-                                / layer.getValue(),
+                                / count,
                         0.0f,
                         FoundryTankNetwork.TANK_CAPACITY
                 );
@@ -604,12 +605,23 @@ final class FoundryControllerTankStorage {
         );
     }
 
+    void saveClientUpdate(CompoundTag parent) {
+        CompoundTag storageTag = new CompoundTag();
+        storageTag.put(CONTENTS_TAG, FoundryAlloyAmounts.writeAmounts(contents));
+        if (!boundTankPositions.isEmpty()) {
+            storageTag.putLong("Anchor", snapshot().anchor().asLong());
+        }
+        parent.put(ROOT_TAG, storageTag);
+    }
+
     void load(
             CompoundTag parent
     ) {
         contents.clear();
         boundTankPositions = Set.of();
         vesselAnchor = null;
+        cachedContentsRevision = -1L;
+        cachedContentsSnapshot = Map.of();
         revision++;
 
         if (!parent.contains(ROOT_TAG, Tag.TAG_COMPOUND)) {
@@ -633,6 +645,11 @@ final class FoundryControllerTankStorage {
             }
 
             boundTankPositions = Set.copyOf(loadedPositions);
+        } else {
+            boundTankPositions = controller.getTankStructureForPersistence().peekTankPositions();
+        }
+
+        if (!boundTankPositions.isEmpty()) {
             vesselAnchor=storageTag.contains("Anchor")?BlockPos.of(storageTag.getLong("Anchor")):boundTankPositions.stream().min(FoundryVesselSnapshot.ORDER).orElse(null);
         }
 
@@ -776,21 +793,30 @@ final class FoundryControllerTankStorage {
         return (int) total;
     }
 
-    private static Map<Integer, Integer> getTanksPerLayer(
-            Set<BlockPos> positions
-    ) {
-        Map<Integer, Integer> result =
-                new TreeMap<>();
-
-        for (BlockPos position : positions) {
-            result.merge(
-                    position.getY(),
-                    1,
-                    Integer::sum
-            );
+    private void ensureLayerCache(Set<BlockPos> positions) {
+        if (positions == cachedLayerPositions) {
+            return;
         }
-
-        return result;
+        if (positions == null || positions.isEmpty()) {
+            cachedLayerPositions = Set.of();
+            cachedLayerMinY = 0;
+            cachedTanksPerLayer = new int[0];
+            return;
+        }
+        int minY = Integer.MAX_VALUE;
+        int maxY = Integer.MIN_VALUE;
+        for (BlockPos position : positions) {
+            int y = position.getY();
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+        }
+        int[] counts = new int[maxY - minY + 1];
+        for (BlockPos position : positions) {
+            counts[position.getY() - minY]++;
+        }
+        cachedLayerPositions = positions;
+        cachedLayerMinY = minY;
+        cachedTanksPerLayer = counts;
     }
 
     private static Set<BlockPos> immutablePositions(

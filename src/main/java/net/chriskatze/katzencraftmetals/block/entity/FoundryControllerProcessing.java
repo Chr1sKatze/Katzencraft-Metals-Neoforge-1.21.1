@@ -31,6 +31,8 @@ final class FoundryControllerProcessing {
     private final FoundryMeltingJobState job =
             new FoundryMeltingJobState();
 
+    private long lastLegacyFuelMigrationStructure = Long.MIN_VALUE;
+
     FoundryControllerProcessing(
             FoundryControllerBlockEntity controller
     ) {
@@ -124,7 +126,9 @@ final class FoundryControllerProcessing {
         network.ensureMoltenContentsMigrated();
         normalizeSelectedOutputMetal(network);
 
-        if (level.getGameTime() % 20L == 0L) {
+        if (lastLegacyFuelMigrationStructure != network.getStructureRevision()
+                || level.getGameTime() % 200L == 0L) {
+            lastLegacyFuelMigrationStructure = network.getStructureRevision();
             controller.getFuelSystem()
                     .migrateNearbyLegacyFuelChambers(network);
         }
@@ -198,7 +202,7 @@ final class FoundryControllerProcessing {
             );
         }
 
-        controller.setChanged();
+        controller.markDataDirty();
     }
 
     private int findNextInputSlot() {
