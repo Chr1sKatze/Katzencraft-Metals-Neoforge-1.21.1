@@ -55,6 +55,10 @@ public final class FoundryTankIntakeHatchInteractionEvents {
             return;
         }
 
+        if (!player.mayBuild() || !level.mayInteract(player, pos)) {
+            return;
+        }
+
         event.setCanceled(true);
         event.setCancellationResult(
                 InteractionResult.SUCCESS
@@ -157,6 +161,9 @@ public final class FoundryTankIntakeHatchInteractionEvents {
             Player player
     ) {
         BlockPos faucetPos = tankPos.relative(side);
+        if (!level.mayInteract(player, faucetPos)) {
+            return;
+        }
         BlockState currentState = level.getBlockState(faucetPos);
 
         if (isMatchingFaucet(currentState, side)) {

@@ -357,6 +357,15 @@ public final class FoundryTankNetwork {
                 : extract(metal, requestedAmount);
     }
 
+    boolean applyAlloyBatch(
+            Map<ResourceLocation, Integer> requiredIngredients,
+            ResourceLocation outputMetal,
+            int outputAmount
+    ) {
+        return controller.getTankStorage()
+                .applyAlloyBatch(this, requiredIngredients, outputMetal, outputAmount);
+    }
+
     public boolean hasMetalAtHeight(
             int tankY,
             ResourceLocation metal

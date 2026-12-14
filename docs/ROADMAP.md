@@ -30,25 +30,17 @@ Milestones are ordered P0 -> P5 so foundational correctness, persistence, and bu
 
 ## P1 — Architectural Weaknesses & Essential Reliability
 
-### P1.1 — Controller `IItemHandler` Fuel/Input Automation
-- **Purpose**: Enable hopper/pipe fuel automation on the Controller.
-- **Why It Matters**: Fuel currently has zero automation path (only meltable inputs can enter via top tank Intake Hatches).
-- **Dependencies**: P0.
-- **Technical Risk**: Low-Medium (ensure Controller `IItemHandler` respects `canMelt`/`isFuel` and doesn't bypass slot-index preservation).
-- **Implementation Strategy**: Register sided `IItemHandler` on `FOUNDRY_CONTROLLER` (e.g. bottom/side fuel, top/side input) in `FoundryCapabilities`.
-- **Validation & Completion Criteria**: Automated hopper fuel insertion tests in `FoundryIntegrityChecks`.
+### P1.1 — Controller `IItemHandler` Fuel/Input Automation *(COMPLETED)*
+- **Scope**: Registered `Capabilities.ItemHandler.BLOCK` for `FOUNDRY_CONTROLLER` in `FoundryCapabilities` exposing 12 insert-only slots (`0..7` melting inputs, `8..11` fuel) respecting unlock counts and item filters (`canMelt` / `FoundryFuelCatalog.isFuel`).
+- **Completion Criteria**: Verified via `FoundryIntegrityChecks.checkControllerItemHandler`. Live hopper/pipe attachment requires in-game verification.
 
-### P1.2 — Harden Alloying, Faucet Menus, Detached Normalization & `FoundryControlPourBudget`
-- **Purpose**: Close remaining state/validation edge cases: `FoundryFaucetOutputMenu` stable sync IDs; `FoundryAlloyRecipe` duplicate-ingredient rejection + post-batch output normalization + single-packet batch commit + `FoundryAlloyJobState` output validation; `FoundryDetachedVessels.load()` over-capacity normalization; `FoundryControlPourBudget` dynamic claim expansion; `FoundryTankIntakeHatchInteractionEvents` `mayBuild`/`mayInteract` guards; `FoundryMeltingRecipe` tag-safe validation & dynamic `unitsPerOre`.
-- **Why It Matters**: Prevents multiplayer menu desyncs, NBT/reload stalls, and adventure/spawn-protection bypasses.
-- **Technical Risk**: Low.
-- **Validation & Completion Criteria**: Headless regression tests for each condition + `FoundryControlChecks` & `FoundryDismantlingChecks` passing.
+### P1.2 — Harden Alloying, Faucet Menus, Detached Normalization & `FoundryControlPourBudget` *(COMPLETED)*
+- **Scope**: Switched `FoundryFaucetOutputMenu`/`Screen` to compact `ModMoltenMetals` sync IDs; rejected duplicate alloy ingredients (`FoundryAlloyRecipe`); validated alloy output/input IDs on load (`FoundryAlloyJobState`); unified batch extract+insert+normalize+single-sync in `applyAlloyBatch`; normalized over-capacity `FoundryDetachedVessels.load()`; expanded active `FoundryControlPourBudget` claims when budget increases mid-pour; added `mayBuild`/`mayInteract` guards in `FoundryTankIntakeHatchInteractionEvents`; made `FoundryMeltingRecipe` validation tag-safe and dynamic (`unitsPerOre`).
+- **Completion Criteria**: Verified via `FoundryIntegrityChecks` + `FoundryControlAutomationChecks` + `FoundryControlChecks`.
 
-### P1.3 — Structure Scan Bounding, `ModArmorMaterials` `DeferredRegister`, `NoiseOreGenerationMixin` & `build.gradle` `.cache`
-- **Purpose**: Migrate `ModArmorMaterials` to `DeferredRegister`; collapse `FoundryControllerTankStructure` / `FoundryTankDismantling` per-tank neighbor scans into single AABB scans with `hasChunkAt`; bound `FoundryTankBlock.collectLogicalComponent`; switch `NoiseOreGenerationMixin` to `@WrapOperation` + ore fast-path; fix `exclude(".cache/**")` in `build.gradle`.
-- **Dependencies**: None (unblocked).
-- **Technical Risk**: Low-Medium.
-- **Validation & Completion Criteria**: `OreGenerationChecks`, `FoundryDismantlingChecks`, JAR inspection showing no `.cache/**`, and `runServer` clean boot.
+### P1.3 — Structure Scan Bounding, `ModArmorMaterials` `DeferredRegister`, `NoiseOreGenerationMixin` & `build.gradle` `.cache` *(COMPLETED)*
+- **Scope**: Migrated `ModArmorMaterials` to `DeferredRegister<ArmorMaterial>` registered in `KatzencraftMetalsMod`; guarded `FoundryDetachedNetworking` client cache dispatch with `FMLEnvironment.dist.isClient()`; collapsed per-tank controller/dismantling scans into single expanded bounding-box scans with `MutableBlockPos` + `hasChunkAt`; bounded `FoundryTankBlock.collectLogicalComponent`; switched `NoiseOreGenerationMixin` to `@WrapOperation` + `NoiseOreOverrides.isTargetBlock` fast-path; excluded `.cache/**` and `**/.cache/**` in `build.gradle`.
+- **Completion Criteria**: Verified via `OreGenerationChecks`, `FoundryDismantlingChecks`, `FoundryIntegrityChecks`, and JAR inspection confirming zero `.cache/` entries.
 
 ---
 

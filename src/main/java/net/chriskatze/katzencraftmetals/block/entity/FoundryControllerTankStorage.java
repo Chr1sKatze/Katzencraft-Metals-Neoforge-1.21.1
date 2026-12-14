@@ -377,6 +377,59 @@ final class FoundryControllerTankStorage {
         return extracted;
     }
 
+    boolean applyAlloyBatch(
+            FoundryTankNetwork network,
+            Map<ResourceLocation, Integer> requiredIngredients,
+            ResourceLocation outputMetal,
+            int outputAmount
+    ) {
+        if (
+                requiredIngredients == null
+                        || requiredIngredients.isEmpty()
+                        || outputMetal == null
+                        || !ModMoltenMetals.contains(outputMetal)
+                        || outputAmount <= 0
+        ) {
+            return false;
+        }
+
+        ensureBound(network);
+
+        long totalInput = 0L;
+        for (Map.Entry<ResourceLocation, Integer> entry : requiredIngredients.entrySet()) {
+            ResourceLocation metal = entry.getKey();
+            int required = entry.getValue() == null ? 0 : entry.getValue();
+            if (metal == null || required <= 0 || contents.getOrDefault(metal, 0) < required) {
+                return false;
+            }
+            totalInput += required;
+        }
+
+        long resultingTotal = (long) total(contents) - totalInput + outputAmount;
+        if (resultingTotal > network.getCapacity()) {
+            return false;
+        }
+
+        for (Map.Entry<ResourceLocation, Integer> entry : requiredIngredients.entrySet()) {
+            ResourceLocation metal = entry.getKey();
+            int remaining = contents.getOrDefault(metal, 0) - entry.getValue();
+            if (remaining > 0) {
+                contents.put(metal, remaining);
+            } else {
+                contents.remove(metal);
+            }
+        }
+
+        contents.merge(outputMetal, outputAmount, Integer::sum);
+        normalizeToCapacity(network.getCapacity());
+
+        revision++;
+        refreshLighting();
+        controller.setChanged();
+        controller.syncToClient();
+        return true;
+    }
+
     boolean hasMetalAtHeight(
             FoundryTankNetwork network,
             int tankY,

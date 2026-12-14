@@ -47,7 +47,7 @@ This document maps package responsibilities, authoritative state ownership, sync
 ## 4. Capabilities & External Automation
 
 - **Basin & Table**: Implement `WorldlyContainer` (output-only slot `0`, rejecting item insertion) **and** register `Capabilities.ItemHandler.BLOCK` via `FoundryCapabilities` so NeoForge's `VanillaInventoryCodeHooks` / pipe mods simulate extraction before committing. `FoundryBasinBlockEntity.setItem` also implements same-tick rollback protection against raw `Container` callers (e.g. full hopper minecarts).
-- **Controller & Fuel Chamber**: Implement neither `Container` nor `IItemHandler`/`IFluidHandler`. Item automation enters the Controller exclusively through top `FoundryTankBlock` `HATCH_OPEN` intake hatches (`FoundryTankIntakeHatch`). Fuel currently requires manual insertion.
+- **Controller & Fuel Chamber**: Controller exposes an insert-only 12-slot `Capabilities.ItemHandler.BLOCK` via `FoundryCapabilities` (`0..7` unlocked input slots filtered by `canMelt`, `8..11` unlocked fuel slots filtered by `FoundryFuelCatalog.isFuel`) for hopper/pipe automation, while melting inputs can also enter through top `FoundryTankBlock` `HATCH_OPEN` intake hatches (`FoundryTankIntakeHatch`). Legacy `FuelChamber` has no active gameplay capability.
 
 ## 5. Rendering & Shader Pipeline
 
@@ -62,5 +62,5 @@ This document maps package responsibilities, authoritative state ownership, sync
 ## 6. Datagen, Built-in Packs & Mixins
 
 - **Datagen (`DataGenerators.gatherData`)**: Generates `src/generated/resources/` (item models, blockstates/block models including `FoundryBasinModelAdapter`, `en_us` lang, standard/Foundry/equipment recipes, block tags, mod + vanilla-override loot tables, and worldgen features/modifiers).
-- **Required High-Priority Datapacks (`CatoDisableItemsEvents`)**: `datapacks/disabled_diamond_equipment` (9 disabled Diamond gear recipes) and `datapacks/netherite_progression` (13 disabled vanilla Netherite refining/smithing recipes). A third pack, `datapacks/katzencraft_overrides`, is currently unregistered and dormant.
+- **Required High-Priority Datapacks (`CatoDisableItemsEvents`)**: `datapacks/disabled_diamond_equipment` (9 disabled Diamond gear recipes), `datapacks/netherite_progression` (13 disabled vanilla Netherite refining/smithing recipes), and `datapacks/six_nugget_ingots` (aligns vanilla Iron/Gold nugget crafting to `6:1`).
 - **Mixins (`katzencraftmetals.mixins.json`)**: `CreativeModeInventoryScreenMixin` (removes disabled items from search/scroll lists) and `NoiseOreGenerationMixin` (filters large vanilla Iron/Copper noise veins when `NoiseOreOverrides.SCOPES` is populated).

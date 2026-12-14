@@ -28,11 +28,7 @@ public final class FoundryTankDismantling {
             // state restores the removed cell for this pre-edit component read.
             var preEditPositions=logicalComponent(server,removed,oldState);
             FoundryDetachedVessels.get(server).expand(preEditPositions);
-            var nearbyControllers=new LinkedHashSet<FoundryControllerBlockEntity>();
-            for(var p:preEditPositions)nearbyControllers.addAll(nearby(server,p));
-            var sortedControllers=nearbyControllers.stream()
-                    .sorted(Comparator.comparing(FoundryControllerBlockEntity::getBlockPos,FoundryVesselSnapshot.ORDER))
-                    .toList();
+            var sortedControllers=nearby(server,preEditPositions);
             FoundryControllerBlockEntity owner=null;
             for(var c:sortedControllers)if(c.getTankStorage().getBoundTankPositions().contains(removed)){owner=c;break;}
             if(owner==null)for(var c:sortedControllers)if(!Collections.disjoint(c.getTankStorage().getBoundTankPositions(),preEditPositions)){owner=c;break;}
@@ -63,15 +59,25 @@ public final class FoundryTankDismantling {
                     server.destroyBlock(p,true); // Vanilla dropSelf + block removal; no manual duplicate item spawn.
             }
             var affected=new HashSet<FoundryControllerBlockEntity>(sortedControllers);
-            for(var p:snapshot.positions())affected.addAll(nearby(server,p));
+            affected.addAll(nearby(server,snapshot.positions()));
             for(var c:affected)c.markTankStructureDirty();
             for(var c:affected){c.ensureTankNetwork();c.syncToClient();}
         }finally{ACTIVE.get().remove(level);if(ACTIVE.get().isEmpty())ACTIVE.remove();}
     }
-    private static List<FoundryControllerBlockEntity> nearby(ServerLevel level,BlockPos at) {
+    private static List<FoundryControllerBlockEntity> nearby(ServerLevel level,Collection<BlockPos> positions) {
+        if(positions.isEmpty())return List.of();
+        int minX=Integer.MAX_VALUE,minY=Integer.MAX_VALUE,minZ=Integer.MAX_VALUE;
+        int maxX=Integer.MIN_VALUE,maxY=Integer.MIN_VALUE,maxZ=Integer.MIN_VALUE;
+        for(var pos:positions) {
+            if(pos.getX()<minX)minX=pos.getX();if(pos.getY()<minY)minY=pos.getY();if(pos.getZ()<minZ)minZ=pos.getZ();
+            if(pos.getX()>maxX)maxX=pos.getX();if(pos.getY()>maxY)maxY=pos.getY();if(pos.getZ()>maxZ)maxZ=pos.getZ();
+        }
         var result=new ArrayList<FoundryControllerBlockEntity>();
-        for(var p:BlockPos.betweenClosed(at.offset(-5,-4,-5),at.offset(5,4,5)))
-            if(level.getBlockEntity(p) instanceof FoundryControllerBlockEntity c)result.add(c);
+        var cursor=new BlockPos.MutableBlockPos();
+        for(int y=minY-4;y<=maxY+4;y++)for(int x=minX-5;x<=maxX+5;x++)for(int z=minZ-5;z<=maxZ+5;z++) {
+            cursor.set(x,y,z);
+            if(level.hasChunkAt(cursor)&&level.getBlockEntity(cursor) instanceof FoundryControllerBlockEntity c)result.add(c);
+        }
         result.sort(Comparator.comparing(FoundryControllerBlockEntity::getBlockPos,FoundryVesselSnapshot.ORDER));return result;
     }
     static boolean connected(Level level,BlockPos a,BlockPos b) {
@@ -87,7 +93,9 @@ public final class FoundryTankDismantling {
         while(!queue.isEmpty()&&result.size()<=FoundryTankNetwork.MAX_TANK_COUNT) {
             var p=queue.remove();var state=p.equals(removed)?old:level.getBlockState(p);
             for(var d:Direction.values()) {
-                var n=p.relative(d);var next=n.equals(removed)?old:level.getBlockState(n);
+                var n=p.relative(d);
+                if(!n.equals(removed)&&!level.hasChunkAt(n))continue;
+                var next=n.equals(removed)?old:level.getBlockState(n);
                 if(result.contains(n)||!(next.getBlock() instanceof FoundryTankBlock))continue;
                 if(state.getValue(FoundryTankBlock.connectionProperty(d))&&next.getValue(FoundryTankBlock.connectionProperty(d.getOpposite()))){result.add(n);queue.add(n);}
             }

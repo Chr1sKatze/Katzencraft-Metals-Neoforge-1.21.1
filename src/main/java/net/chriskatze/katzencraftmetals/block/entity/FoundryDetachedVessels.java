@@ -80,8 +80,33 @@ public final class FoundryDetachedVessels extends SavedData {
         for(var value:tag.getList("Vessels",Tag.TAG_COMPOUND)) {
             var entry=(CompoundTag)value;var positions=new HashSet<BlockPos>();
             for(long p:entry.getLongArray("Positions"))positions.add(BlockPos.of(p));
-            var contents=new LinkedHashMap<net.minecraft.resources.ResourceLocation,Integer>();FoundryAlloyAmounts.readAmounts(entry.getCompound("Contents"),contents);
-            var snapshot=new FoundryVesselSnapshot(BlockPos.of(entry.getLong("Anchor")),positions,contents,BlockPos.of(entry.getLong(entry.contains("RenderOrigin")?"RenderOrigin":"Anchor")));
+            if(positions.isEmpty())continue;
+            var rawContents=new LinkedHashMap<net.minecraft.resources.ResourceLocation,Integer>();
+            FoundryAlloyAmounts.readAmounts(entry.getCompound("Contents"),rawContents);
+            var contents=new LinkedHashMap<net.minecraft.resources.ResourceLocation,Integer>();
+            int total=0;
+            for(var e:rawContents.entrySet()) {
+                if(e.getKey()!=null&&e.getValue()!=null&&e.getValue()>0&&net.chriskatze.katzencraftmetals.metal.ModMoltenMetals.contains(e.getKey())) {
+                    contents.put(e.getKey(),e.getValue());
+                    total+=e.getValue();
+                }
+            }
+            int capacity=positions.size()*FoundryTankNetwork.TANK_CAPACITY;
+            if(total>capacity) {
+                int excess=total-capacity;
+                for(var def:net.chriskatze.katzencraftmetals.metal.ModMoltenMetals.lightestFirst()) {
+                    if(excess<=0)break;
+                    int present=contents.getOrDefault(def.id(),0);
+                    if(present<=0)continue;
+                    int trim=Math.min(present,excess);
+                    if(present-trim>0)contents.put(def.id(),present-trim);else contents.remove(def.id());
+                    excess-=trim;
+                }
+            }
+            BlockPos loadedAnchor=BlockPos.of(entry.getLong("Anchor"));
+            BlockPos anchor=positions.contains(loadedAnchor)?loadedAnchor:positions.stream().min(FoundryVesselSnapshot.ORDER).orElseThrow();
+            BlockPos renderOrigin=BlockPos.of(entry.getLong(entry.contains("RenderOrigin")?"RenderOrigin":"Anchor"));
+            var snapshot=new FoundryVesselSnapshot(anchor,positions,contents,renderOrigin);
             if(result.vessels.putIfAbsent(entry.getUUID("Id"),snapshot)!=null)throw new IllegalStateException("Duplicate Foundry vessel ID");
         }return result;
     }

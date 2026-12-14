@@ -51,12 +51,12 @@ This document traces the complete execution of the Foundry from physical constru
 - **Alloying (`FoundryControllerAlloying`, `FoundryAlloyStarter`)**:
   - Explicitly started from the Controller GUI (`1..99` batches) once `FoundryControllerMetalDiscovery` has observed all ingredient metals.
   - Mutually exclusive with melting while active; runs at `1.0×` base `processingTime`.
-  - Processes one batch at a time: ingredients remain in the tank until a batch finishes, then `completeCurrentBatch` extracts ingredients and inserts `outputAmount` (default `6`) with full rollback on failure. Cancelling keeps completed batches without refund.
+  - Processes one batch at a time: ingredients remain in the tank until a batch finishes, then `completeCurrentBatch` delegates to `FoundryControllerTankStorage.applyAlloyBatch` for single-packet transactional extraction, insertion, capacity normalization, and lighting update. Cancelling keeps completed batches without refund.
 
 ## 4. Fuel & Intake Hatches
 
-- **Fuel (`FoundryControllerFuelSystem`, `FoundryFuelCatalog`)**:
-  - `4` fuel slots accepting `minecraft:coal` (`800` ticks), `minecraft:charcoal` (`800` ticks), `minecraft:blaze_rod` (`1,200` ticks).
+- **Fuel (`FoundryControllerFuelSystem`, `FoundryFuelCatalog`, `FoundryCapabilities`)**:
+  - `4` fuel slots accepting `minecraft:coal` (`800` ticks), `minecraft:charcoal` (`800` ticks), `minecraft:blaze_rod` (`1,200` ticks). Both unlocked fuel slots and unlocked melting input slots accept automated insertion via `FOUNDRY_CONTROLLER`'s insert-only `IItemHandler` capability.
   - Active burn time ticks down even if melting/alloying stalls (vanilla furnace behavior), driving `FoundryControllerBlock.LIT`; new fuel ignites only when a valid operation is ready to advance.
   - Legacy `FuelChamberBlockEntity` coal/burn time migrates automatically every 20 melting ticks.
 - **Top Intake Hatches (`FoundryTankIntakeHatch`, `FoundryTankIntakeHatchInteractionEvents`)**:

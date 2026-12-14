@@ -16,7 +16,18 @@ public class FoundryFaucetOutputScreen extends FoundryMetalCardsScreen<FoundryFa
     @Override protected boolean metalSelected(MoltenMetalDefinition metal) { return menu.isSelected(metal); }
     @Override protected Component cardTitle() { return Component.literal("FAUCET LOCK"); }
     @Override protected void selectRow(int row) {
-        sendButton(row == 0 ? FoundryFaucetOutputMenu.CLEAR_SELECTION_BUTTON
-                : FoundryFaucetOutputMenu.SELECT_METAL_BUTTON_BASE + row - 1);
+        if (row == 0) {
+            sendButton(FoundryFaucetOutputMenu.CLEAR_SELECTION_BUTTON);
+            return;
+        }
+        List<MoltenMetalDefinition> list = metals();
+        int index = row - 1;
+        if (index < 0 || index >= list.size()) {
+            return;
+        }
+        int button = menu.getButtonForMetal(list.get(index));
+        if (button >= 0) {
+            sendButton(button);
+        }
     }
 }

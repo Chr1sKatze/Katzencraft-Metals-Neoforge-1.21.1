@@ -3,6 +3,8 @@ package net.chriskatze.katzencraftmetals.recipe;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.chriskatze.katzencraftmetals.metal.ModMoltenMetals;
+import net.chriskatze.katzencraftmetals.metal.MoltenMetalDefinition;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -22,15 +24,23 @@ public record FoundryMeltingRecipe(Ingredient ingredient, ResourceLocation molte
         this(ingredient, metal, amount, ticks, Optional.empty());
     }
 
+    private static int unitsPerOre(ResourceLocation metal) {
+        return ModMoltenMetals.get(metal).map(MoltenMetalDefinition::unitsPerOre).orElse(6);
+    }
+
     public FoundryMeltingRecipe {
         if (moltenAmount <= 0 || processingTime <= 0) throw new IllegalArgumentException("Melting yield/time must be positive");
         if (recycling.isPresent()) {
             var recovery = recycling.get();
-            if (moltenAmount % 6 != 0 || recovery.minimumOre() > moltenAmount / 6)
+            int unitPerOre = unitsPerOre(moltenMetal);
+            if (moltenAmount % unitPerOre != 0 || recovery.minimumOre() > moltenAmount / unitPerOre)
                 throw new IllegalArgumentException("Recycling requires whole ore quantities and minimum <= maximum");
             if (recovery.durabilityScaling()) {
-                for (var input : ingredient.getItems()) if (input.getMaxDamage() <= 0)
-                    throw new IllegalArgumentException("Durability recycling requires a damageable input: " + input);
+                for (var value : ingredient.getValues()) {
+                    if (value instanceof Ingredient.ItemValue itemValue && itemValue.item().getMaxDamage() <= 0) {
+                        throw new IllegalArgumentException("Durability recycling requires a damageable input: " + itemValue.item());
+                    }
+                }
             }
         }
     }
@@ -45,13 +55,16 @@ public record FoundryMeltingRecipe(Ingredient ingredient, ResourceLocation molte
             if (minimumOre < 0) throw new IllegalArgumentException("Minimum recovery cannot be negative");
         }
         public int units(ItemStack stack, int maximumUnits) {
+            return units(stack, maximumUnits, 6);
+        }
+        public int units(ItemStack stack, int maximumUnits, int unitsPerOre) {
             if (!durabilityScaling) return maximumUnits;
             int durability = stack.getMaxDamage();
-            if (durability <= 0) return 0;
+            if (durability <= 0 || unitsPerOre <= 0) return 0;
             long remaining = Math.max(0L, Math.min((long) durability, (long) durability - stack.getDamageValue()));
-            int maxOre = maximumUnits / 6;
+            int maxOre = maximumUnits / unitsPerOre;
             long ore = minimumOre + Math.round((double) (maxOre - minimumOre) * remaining / durability);
-            return Math.multiplyExact((int) Math.max(minimumOre, Math.min(maxOre, ore)), 6);
+            return Math.multiplyExact((int) Math.max(minimumOre, Math.min(maxOre, ore)), unitsPerOre);
         }
     }
 
@@ -59,7 +72,7 @@ public record FoundryMeltingRecipe(Ingredient ingredient, ResourceLocation molte
     public Optional<FoundryMeltingRecipe> resolve(ItemStack stack) {
         if (stack.isEmpty() || !ingredient.test(stack)) return Optional.empty();
         if (recycling.isEmpty()) return Optional.of(this);
-        int amount = recycling.get().units(stack, moltenAmount);
+        int amount = recycling.get().units(stack, moltenAmount, unitsPerOre(moltenMetal));
         return amount > 0 ? Optional.of(new FoundryMeltingRecipe(ingredient, moltenMetal, amount, processingTime)) : Optional.empty();
     }
 

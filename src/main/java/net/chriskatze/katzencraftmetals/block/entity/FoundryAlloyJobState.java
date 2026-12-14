@@ -1,5 +1,6 @@
 package net.chriskatze.katzencraftmetals.block.entity;
 
+import net.chriskatze.katzencraftmetals.metal.ModMoltenMetals;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
@@ -201,6 +202,7 @@ final class FoundryAlloyJobState {
         if (
                 recipeId == null
                         || loadedOutput == null
+                        || !ModMoltenMetals.contains(loadedOutput)
                         || loadedOutputAmount <= 0
         ) {
             return;
@@ -257,6 +259,13 @@ final class FoundryAlloyJobState {
                 ),
                 requiredIngredients
         );
+
+        for (ResourceLocation ingredientMetal : requiredIngredients.keySet()) {
+            if (!ModMoltenMetals.contains(ingredientMetal)) {
+                clear();
+                return;
+            }
+        }
 
         if (!hasActiveJob()) {
             clear();

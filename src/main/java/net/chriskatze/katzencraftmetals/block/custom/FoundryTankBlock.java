@@ -530,6 +530,10 @@ public class FoundryTankBlock extends Block {
         Set<BlockPos> connected =
                 new HashSet<>();
 
+        if (level instanceof Level world && !world.hasChunkAt(startPos)) {
+            return connected;
+        }
+
         if (!isTank(level, startPos)) {
             return connected;
         }
@@ -548,6 +552,15 @@ public class FoundryTankBlock extends Block {
                     queue.removeFirst();
 
             for (Direction direction : Direction.values()) {
+                BlockPos next =
+                        current.relative(
+                                direction
+                        );
+
+                if (level instanceof Level world && !world.hasChunkAt(next)) {
+                    continue;
+                }
+
                 if (
                         !areTanksConnected(
                                 level,
@@ -558,15 +571,14 @@ public class FoundryTankBlock extends Block {
                     continue;
                 }
 
-                BlockPos next =
-                        current.relative(
-                                direction
-                        );
-
                 if (!connected.add(
                         next.immutable()
                 )) {
                     continue;
+                }
+
+                if (connected.size() > FoundryTankNetwork.MAX_TANK_COUNT) {
+                    return connected;
                 }
 
                 queue.addLast(

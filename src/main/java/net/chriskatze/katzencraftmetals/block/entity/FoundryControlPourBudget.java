@@ -14,7 +14,15 @@ public final class FoundryControlPourBudget {
     public void setRemaining(int units){remaining=Math.clamp(units,UNLIMITED,MAX_UNITS);}
     public int available(){return remaining==UNLIMITED?Integer.MAX_VALUE:Math.max(0,remaining-claims.values().stream().mapToInt(Claim::units).sum());}
     public int claim(UUID id,BlockPos faucet,int requested,boolean complete) {
-        var existing=claims.get(id);if(existing!=null)return existing.units();
+        var existing=claims.get(id);
+        if(existing!=null) {
+            int target=(int)Math.min((long)requested,(long)existing.units()+(long)available());
+            if(target>existing.units()) {
+                claims.put(id,new Claim(existing.faucet(),target));
+                return target;
+            }
+            return existing.units();
+        }
         int amount=Math.min(requested,available());
         if(amount<6||complete&&amount<requested)return 0;
         claims.put(id,new Claim(faucet.immutable(),amount));return amount;

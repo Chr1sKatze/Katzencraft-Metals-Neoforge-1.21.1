@@ -11,17 +11,25 @@ import net.chriskatze.katzencraftmetals.block.custom.FoundryTankBlock;
 import net.chriskatze.katzencraftmetals.config.KatzencraftCommonConfig;
 import net.chriskatze.katzencraftmetals.event.HeroOfTheVillageEvents;
 import net.chriskatze.katzencraftmetals.event.MobEquipmentEvents;
+import net.chriskatze.katzencraftmetals.item.ModArmorMaterials;
 import net.chriskatze.katzencraftmetals.item.ModItems;
+import net.chriskatze.katzencraftmetals.menu.FoundryFaucetOutputMenu;
 import net.chriskatze.katzencraftmetals.menu.KatzencraftAnvilMenu;
+import net.chriskatze.katzencraftmetals.metal.ModMoltenMetals;
 import net.chriskatze.katzencraftmetals.network.ModNetworking;
+import net.chriskatze.katzencraftmetals.recipe.FoundryAlloyIngredient;
+import net.chriskatze.katzencraftmetals.recipe.FoundryAlloyRecipe;
+import net.chriskatze.katzencraftmetals.recipe.FoundryMeltingRecipe;
 import net.chriskatze.katzencraftmetals.recipe.ModRecipes;
 import net.chriskatze.katzencraftmetals.repair.CatoRepairConfig;
+import net.chriskatze.katzencraftmetals.worldgen.NoiseOreOverrides;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.PackType;
@@ -29,6 +37,7 @@ import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.packs.resources.MultiPackResourceManager;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -50,6 +59,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -79,6 +89,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -171,7 +182,15 @@ public final class FoundryIntegrityChecks {
         checkHeroOfTheVillageBlocking();
         checkMobEquipmentPreservation(lookup);
         checkPackagingAndDeletedArtifacts();
-        System.out.println("PASS: Phase H Foundry integrity + P0 verification checks (Basin/Table IItemHandler & rollback, same-tick dismantling, piston immobility, paused alloy burn-down, incumbent continuity, locked-hopper guard, load normalization, faucet rotate/mirror, ModNetworking dist, STEEL_HOE/STEEL_DOOR, six-nugget Iron/Gold parity, full CatoRepairConfig coverage, HOTV blocking, MobEquipmentEvents reload/type safety, packaging/deleted artifacts).");
+        checkControllerItemHandler(lookup);
+        checkFaucetOutputMenuSyncIds(lookup);
+        checkAlloyHardening(lookup);
+        checkDetachedOverCapacityLoad(lookup);
+        checkPourBudgetDynamicExpansion();
+        checkMeltingRecipeTagSafety();
+        checkModArmorMaterialsDeferredRegister();
+        checkNoiseOreFastPath();
+        System.out.println("PASS: Phase H + P0 + P1 verification checks (Basin/Table & Controller IItemHandler, same-tick dismantling, piston immobility, paused alloy burn-down, incumbent continuity, locked-hopper guard, over-capacity load normalization, faucet sync IDs & rotate/mirror, ModNetworking dist, STEEL_HOE/STEEL_DOOR, six-nugget parity, CatoRepairConfig, HOTV/MobEquipment, alloy hardening, budget expansion, melting tag safety, ModArmorMaterials DeferredRegister, NoiseOre fast-path).");
     }
 
     private static void checkBasinAndTableHopperSafety(HolderLookup.Provider lookup) throws Exception {
@@ -606,11 +625,248 @@ public final class FoundryIntegrityChecks {
                 "KatzencraftCommonConfig safe getters default to true when queried prior to config load");
     }
 
+    private static void checkControllerItemHandler(HolderLookup.Provider lookup) throws Exception {
+        var repository = ServerPacksSource.createVanillaTrustedRepository();
+        repository.reload();
+        repository.setSelected(List.of("vanilla", "mod_data"));
+        var recipes = new RecipeManagerAccess();
+        try (var resources = new MultiPackResourceManager(PackType.SERVER_DATA, repository.openAllSelected())) {
+            var all = new LinkedHashMap<ResourceLocation, JsonElement>();
+            SimpleJsonResourceReloadListener.scanDirectory(resources, "recipe", new Gson(), all);
+            var meltId = ResourceLocation.parse("katzencraftmetals:foundry_melting/raw_iron");
+            check(all.containsKey(meltId), "Raw iron melting recipe JSON exists");
+            recipes.load(Map.of(meltId, all.get(meltId)), resources);
+        }
+
+        var w = alloyWorld(lookup, recipes);
+        var tankPos = new BlockPos(0, 10, 0);
+        var controllerPos = tankPos.west();
+        var controllerState = ModBlocks.FOUNDRY_CONTROLLER.get().defaultBlockState().setValue(FoundryControllerBlock.FACING, Direction.WEST);
+        var controller = new FoundryControllerBlockEntity(controllerPos, controllerState);
+        controller.setLevel(w);
+        w.blocks.put(tankPos, ModBlocks.FOUNDRY_TANK.get().defaultBlockState());
+        w.blocks.put(controllerPos, controllerState);
+        w.entities.put(controllerPos, controller);
+        check(controller.ensureTankNetwork(), "Controller attaches tank for IItemHandler test");
+
+        var handler = FoundryCapabilities.itemHandler(controller);
+        check(handler.getSlots() == FoundryControllerBlockEntity.SLOT_COUNT, "Controller IItemHandler exposes 12 slots");
+
+        // Fuel slots (8..11) accept fuel only; input slots (0..7) accept meltable items only; out-of-range slots reject.
+        int fuelSlot0 = FoundryControllerBlockEntity.INPUT_SLOT_COUNT;
+        check(handler.isItemValid(fuelSlot0, new ItemStack(Items.COAL)), "Fuel slot accepts Coal");
+        check(handler.isItemValid(fuelSlot0 + FoundryControllerBlockEntity.FUEL_SLOT_COUNT - 1, new ItemStack(Items.BLAZE_ROD)),
+                "Last fuel slot accepts Blaze Rod");
+        check(!handler.isItemValid(FoundryControllerBlockEntity.SLOT_COUNT, new ItemStack(Items.COAL)),
+                "Out-of-range slot rejects Coal");
+        check(!handler.isItemValid(0, new ItemStack(Items.COAL)), "Input slot rejects non-meltable Coal");
+        check(!handler.isItemValid(fuelSlot0, new ItemStack(Items.RAW_IRON)), "Fuel slot rejects non-fuel Raw Iron");
+
+        var simCoal = handler.insertItem(fuelSlot0, new ItemStack(Items.COAL, 4), true);
+        check(simCoal.isEmpty() && controller.getFuelInventory().getItem(0).isEmpty(), "Simulated fuel insert does not mutate inventory");
+        var remCoal = handler.insertItem(fuelSlot0, new ItemStack(Items.COAL, 4), false);
+        check(remCoal.isEmpty() && controller.getFuelInventory().getItem(0).getCount() == 4, "Fuel insert stores 4 Coal");
+
+        // Input slot 0 accepts Raw Iron; extractItem never removes items.
+        var remIron = handler.insertItem(0, new ItemStack(Items.RAW_IRON, 3), false);
+        check(remIron.isEmpty() && controller.getInputInventory().getItem(0).getCount() == 3, "Input insert stores 3 Raw Iron");
+        check(handler.extractItem(0, 64, false).isEmpty() && controller.getInputInventory().getItem(0).getCount() == 3,
+                "Controller IItemHandler is insert-only on inputs");
+        check(handler.extractItem(fuelSlot0, 64, false).isEmpty() && controller.getFuelInventory().getItem(0).getCount() == 4,
+                "Controller IItemHandler is insert-only on fuel");
+    }
+
+    private static void checkFaucetOutputMenuSyncIds(HolderLookup.Provider lookup) throws Exception {
+        var w = alloyWorld(lookup, new RecipeManagerAccess());
+        var tankPos = new BlockPos(0, 10, 0);
+        var controllerPos = tankPos.west();
+        var faucetPos = tankPos.east();
+        var controllerState = ModBlocks.FOUNDRY_CONTROLLER.get().defaultBlockState().setValue(FoundryControllerBlock.FACING, Direction.WEST);
+        var controller = new FoundryControllerBlockEntity(controllerPos, controllerState);
+        controller.setLevel(w);
+        var faucetState = ModBlocks.FOUNDRY_FAUCET.get().defaultBlockState().setValue(FoundryFaucetBlock.FACING, Direction.EAST);
+        var faucet = new FoundryFaucetBlockEntity(faucetPos, faucetState);
+        faucet.setLevel(w);
+
+        w.blocks.put(tankPos, ModBlocks.FOUNDRY_TANK.get().defaultBlockState());
+        w.blocks.put(controllerPos, controllerState);
+        w.blocks.put(faucetPos, faucetState);
+        w.entities.put(controllerPos, controller);
+        w.entities.put(faucetPos, faucet);
+
+        check(controller.ensureTankNetwork(), "Controller attaches tank for Faucet menu sync ID check");
+        ResourceLocation gold = ResourceLocation.withDefaultNamespace("gold");
+        controller.getOwnedTankNetwork().insert(IRON, 6);
+        controller.getOwnedTankNetwork().insert(gold, 6);
+        controller.getMetalDiscoveryForPersistence().discoverCurrentTankMetals();
+
+        var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        f.setAccessible(true);
+        var unsafe = (sun.misc.Unsafe) f.get(null);
+        var player = (TestPlayer) unsafe.allocateInstance(TestPlayer.class);
+        var levelField = Entity.class.getDeclaredField("level");
+        levelField.setAccessible(true);
+        levelField.set(player, w);
+        var posField = Entity.class.getDeclaredField("blockPosition");
+        posField.setAccessible(true);
+        posField.set(player, faucetPos);
+
+        var menu = new FoundryFaucetOutputMenu(0, new Inventory(player), faucet);
+        int ironSync = ModMoltenMetals.getSyncId(IRON);
+        int goldSync = ModMoltenMetals.getSyncId(gold);
+        int netheriteSync = ModMoltenMetals.getSyncId(ResourceLocation.withDefaultNamespace("netherite"));
+        check(menu.getButtonForMetal(ModMoltenMetals.bySyncId(ironSync).orElseThrow()) == FoundryFaucetOutputMenu.SELECT_METAL_BUTTON_BASE + ironSync,
+                "Faucet button ID matches compact sync ID for Iron");
+        check(menu.getButtonForMetal(ModMoltenMetals.bySyncId(goldSync).orElseThrow()) == FoundryFaucetOutputMenu.SELECT_METAL_BUTTON_BASE + goldSync,
+                "Faucet button ID matches compact sync ID for Gold");
+        check(menu.clickMenuButton(player, FoundryFaucetOutputMenu.SELECT_METAL_BUTTON_BASE + ironSync)
+                        && faucet.getSelectedOutputMetalId().equals(Optional.of(IRON)),
+                "Faucet menu selects Iron by sync ID");
+        check(!menu.clickMenuButton(player, FoundryFaucetOutputMenu.SELECT_METAL_BUTTON_BASE + netheriteSync)
+                        && faucet.getSelectedOutputMetalId().equals(Optional.of(IRON)),
+                "Faucet menu rejects undiscovered metal sync ID without altering selection");
+    }
+
+    private static void checkAlloyHardening(HolderLookup.Provider lookup) throws Exception {
+        boolean threw = false;
+        try {
+            new FoundryAlloyRecipe(
+                    List.of(new FoundryAlloyIngredient(IRON, 6), new FoundryAlloyIngredient(IRON, 6)),
+                    ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "steel"),
+                    6,
+                    100
+            );
+        } catch (IllegalArgumentException expected) {
+            threw = true;
+        }
+        check(threw, "FoundryAlloyRecipe rejects duplicate ingredient metals");
+
+        var job = new FoundryAlloyJobState();
+        var badTag = new CompoundTag();
+        badTag.putString("ActiveAlloyRecipe", "katzencraftmetals:foundry_alloy/steel");
+        badTag.putString("ActiveAlloyOutput", "katzencraftmetals:nonexistent");
+        badTag.putInt("ActiveAlloyOutputAmount", 6);
+        badTag.putInt("ActiveAlloyBatchCount", 1);
+        badTag.putInt("ActiveAlloyMaxProgress", 100);
+        var ingTag = new CompoundTag();
+        ingTag.putInt(IRON.toString(), 6);
+        badTag.put("RequiredAlloyIngredients", ingTag);
+        job.load(badTag);
+        check(!job.hasActiveJob(), "FoundryAlloyJobState rejects unknown output metal on load");
+
+        var w = alloyWorld(lookup, new RecipeManagerAccess());
+        var tankPos = new BlockPos(0, 10, 0);
+        var controllerPos = tankPos.west();
+        var controllerState = ModBlocks.FOUNDRY_CONTROLLER.get().defaultBlockState().setValue(FoundryControllerBlock.FACING, Direction.WEST);
+        var controller = new FoundryControllerBlockEntity(controllerPos, controllerState);
+        controller.setLevel(w);
+        w.blocks.put(tankPos, ModBlocks.FOUNDRY_TANK.get().defaultBlockState());
+        w.blocks.put(controllerPos, controllerState);
+        w.entities.put(controllerPos, controller);
+        check(controller.ensureTankNetwork(), "Controller attaches tank for alloy batch check");
+
+        ResourceLocation steel = ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "steel");
+        var net = controller.getOwnedTankNetwork();
+        net.insert(IRON, 6);
+        long revBefore = net.getStorageRevision();
+        check(net.applyAlloyBatch(Map.of(IRON, 6), steel, 6), "Single-step alloy batch succeeds");
+        check(net.getStorageRevision() == revBefore + 1, "Single-step alloy batch increments revision once");
+        check(net.getMoltenAmount(IRON) == 0 && net.getMoltenAmount(steel) == 6, "Single-step alloy batch updates inventory cleanly");
+    }
+
+    private static void checkDetachedOverCapacityLoad(HolderLookup.Provider lookup) {
+        var vessel = new CompoundTag();
+        vessel.putUUID("Id", UUID.randomUUID());
+        vessel.putLong("Anchor", BlockPos.ZERO.asLong());
+        vessel.putLong("RenderOrigin", BlockPos.ZERO.asLong());
+        vessel.putLongArray("Positions", new long[]{BlockPos.ZERO.asLong()});
+        var contents = new CompoundTag();
+        contents.putInt(IRON.toString(), 500);
+        contents.putInt("katzencraftmetals:nonexistent", 50);
+        vessel.put("Contents", contents);
+
+        var root = new CompoundTag();
+        var list = new ListTag();
+        list.add(vessel);
+        root.put("Vessels", list);
+
+        var loaded = FoundryDetachedVessels.load(root, lookup);
+        check(loaded.snapshots().size() == 1, "Detached over-capacity load succeeds without throwing");
+        var snap = loaded.snapshots().values().iterator().next();
+        int totalLoaded = snap.contents().values().stream().mapToInt(Integer::intValue).sum();
+        check(totalLoaded == FoundryTankNetwork.TANK_CAPACITY
+                        && snap.contents().getOrDefault(IRON, 0) == FoundryTankNetwork.TANK_CAPACITY
+                        && snap.contents().size() == 1,
+                "Detached load normalizes over-capacity contents and strips unknown metals");
+    }
+
+    private static void checkPourBudgetDynamicExpansion() {
+        var budget = new FoundryControlPourBudget();
+        var jobId = UUID.randomUUID();
+        budget.setRemaining(12);
+        check(budget.claim(jobId, BlockPos.ZERO, 54, false) == 12, "Initial claim gets 12");
+        check(budget.spend(jobId, 6) && budget.remaining() == 6, "Spend 6 leaves 6 remaining");
+        budget.setRemaining(54);
+        check(budget.claim(jobId, BlockPos.ZERO, 48, false) == 48, "Raising limit expands existing active claim dynamically");
+        budget.setRemaining(FoundryControlPourBudget.UNLIMITED);
+        check(budget.claim(jobId, BlockPos.ZERO, 108, false) == 108, "UNLIMITED expansion never overflows int");
+    }
+
+    private static void checkMeltingRecipeTagSafety() {
+        var tagRecipe = new FoundryMeltingRecipe(
+                Ingredient.of(ItemTags.PICKAXES),
+                IRON,
+                18,
+                100,
+                Optional.of(new FoundryMeltingRecipe.Recovery(1, true))
+        );
+        check(tagRecipe.moltenAmount() == 18, "Tag-backed durability recycling recipe constructs before tag bind");
+
+        boolean threwNonDamageable = false;
+        try {
+            new FoundryMeltingRecipe(
+                    Ingredient.of(Items.STICK),
+                    IRON,
+                    18,
+                    100,
+                    Optional.of(new FoundryMeltingRecipe.Recovery(1, true))
+            );
+        } catch (IllegalArgumentException expected) {
+            threwNonDamageable = true;
+        }
+        check(threwNonDamageable, "Direct non-damageable item still fails durability recycling validation");
+    }
+
+    private static void checkModArmorMaterialsDeferredRegister() {
+        check(ModArmorMaterials.STEEL.is(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "steel"))
+                        && ModArmorMaterials.MYTHRIL.is(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "mythril"))
+                        && ModArmorMaterials.COPPER.is(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "copper")),
+                "DeferredRegister ModArmorMaterials hold expected IDs");
+        check(BuiltInRegistries.ARMOR_MATERIAL.containsKey(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "steel"))
+                        && BuiltInRegistries.ARMOR_MATERIAL.containsKey(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "mythril"))
+                        && BuiltInRegistries.ARMOR_MATERIAL.containsKey(ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "copper")),
+                "ArmorMaterials registered in BuiltInRegistries.ARMOR_MATERIAL");
+    }
+
+    private static void checkNoiseOreFastPath() {
+        check(NoiseOreOverrides.isTargetBlock(Blocks.DEEPSLATE_IRON_ORE.defaultBlockState())
+                        && NoiseOreOverrides.isTargetBlock(Blocks.RAW_IRON_BLOCK.defaultBlockState())
+                        && NoiseOreOverrides.isTargetBlock(Blocks.COPPER_ORE.defaultBlockState())
+                        && NoiseOreOverrides.isTargetBlock(Blocks.RAW_COPPER_BLOCK.defaultBlockState()),
+                "NoiseOreOverrides targets Iron/Copper noise vein blocks");
+        check(!NoiseOreOverrides.isTargetBlock(Blocks.STONE.defaultBlockState())
+                        && !NoiseOreOverrides.isTargetBlock(Blocks.DEEPSLATE.defaultBlockState())
+                        && !NoiseOreOverrides.isTargetBlock(Blocks.AIR.defaultBlockState())
+                        && !NoiseOreOverrides.isTargetBlock(Blocks.GOLD_ORE.defaultBlockState()),
+                "NoiseOreOverrides skips non-target blocks before biome lookup");
+    }
+
     private static final class TestPlayer extends Player {
         private TestPlayer() {
             super(null, BlockPos.ZERO, 0, new GameProfile(UUID.randomUUID(), "fixture"));
         }
         @Override public boolean isSpectator() { return false; }
         @Override public boolean isCreative() { return false; }
+        @Override public boolean canInteractWithBlock(BlockPos pos, double distance) { return true; }
     }
 }

@@ -7,9 +7,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 /**
  * One persistent, explicitly started alloy job owned by a Controller.
  *
@@ -211,68 +208,10 @@ final class FoundryControllerAlloying {
     private boolean completeCurrentBatch(
             FoundryTankNetwork network
     ) {
-        Map<ResourceLocation, Integer> extracted =
-                new LinkedHashMap<>();
-
-        for (
-                Map.Entry<ResourceLocation, Integer> entry :
-                job.requiredIngredients.entrySet()
-        ) {
-            int amount =
-                    network.extract(
-                            entry.getKey(),
-                            entry.getValue()
-                    );
-
-            if (amount != entry.getValue()) {
-                if (amount > 0) {
-                    extracted.merge(
-                            entry.getKey(),
-                            amount,
-                            Integer::sum
-                    );
-                }
-
-                FoundryAlloyAmounts.refund(
-                        network,
-                        extracted
-                );
-
-                job.statusCode =
-                        FoundryControllerProcessing.STATUS_ALLOYING;
-
-                controller.setChanged();
-                return false;
-            }
-
-            extracted.put(
-                    entry.getKey(),
-                    amount
-            );
-        }
-
-        int inserted =
-                network.insert(
-                        job.outputMetal,
-                        job.outputAmount
-                );
-
-        if (inserted != job.outputAmount) {
-            if (inserted > 0) {
-                network.extract(
-                        job.outputMetal,
-                        inserted
-                );
-            }
-
-            FoundryAlloyAmounts.refund(
-                    network,
-                    extracted
-            );
-
-            job.statusCode =
-                    FoundryControllerProcessing.STATUS_TANK_FULL;
-
+        if (!network.applyAlloyBatch(job.requiredIngredients, job.outputMetal, job.outputAmount)) {
+            job.statusCode = FoundryAlloyAmounts.hasIngredients(network, job.requiredIngredients)
+                    ? FoundryControllerProcessing.STATUS_TANK_FULL
+                    : FoundryControllerProcessing.STATUS_ALLOYING;
             controller.setChanged();
             return false;
         }

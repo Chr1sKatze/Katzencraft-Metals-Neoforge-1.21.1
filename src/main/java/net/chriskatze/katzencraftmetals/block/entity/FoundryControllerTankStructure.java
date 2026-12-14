@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -238,13 +239,11 @@ final class FoundryControllerTankStructure {
                 tankPositions
         );
 
-        for (BlockPos changedPos : changedPositions) {
-            markNearbyControllersDirty(
-                    level,
-                    changedPos,
-                    controller
-            );
-        }
+        markNearbyControllersDirty(
+                level,
+                changedPositions,
+                controller
+        );
     }
 
     /**
@@ -581,63 +580,58 @@ final class FoundryControllerTankStructure {
             BlockPos changedTankPos,
             @Nullable FoundryControllerBlockEntity excludedController
     ) {
+        if (changedTankPos == null) {
+            return;
+        }
+        markNearbyControllersDirty(level, Set.of(changedTankPos), excludedController);
+    }
+
+    private static void markNearbyControllersDirty(
+            Level level,
+            Collection<BlockPos> changedPositions,
+            @Nullable FoundryControllerBlockEntity excludedController
+    ) {
         if (
                 level == null
                         || level.isClientSide()
-                        || changedTankPos == null
+                        || changedPositions == null
+                        || changedPositions.isEmpty()
         ) {
             return;
         }
 
-        int horizontalRadius =
-                FoundryTankNetwork.MAX_LONG_SIDE;
+        int minX = Integer.MAX_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int maxY = Integer.MIN_VALUE;
+        int maxZ = Integer.MIN_VALUE;
+        for (BlockPos pos : changedPositions) {
+            if (pos.getX() < minX) minX = pos.getX();
+            if (pos.getY() < minY) minY = pos.getY();
+            if (pos.getZ() < minZ) minZ = pos.getZ();
+            if (pos.getX() > maxX) maxX = pos.getX();
+            if (pos.getY() > maxY) maxY = pos.getY();
+            if (pos.getZ() > maxZ) maxZ = pos.getZ();
+        }
 
-        int verticalRadius =
-                FoundryTankNetwork.MAX_HEIGHT
-                        - 1;
+        int horizontalRadius = FoundryTankNetwork.MAX_LONG_SIDE;
+        int verticalRadius = FoundryTankNetwork.MAX_HEIGHT - 1;
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
 
-        for (
-                int y =
-                changedTankPos.getY()
-                        - verticalRadius;
-                y <= changedTankPos.getY()
-                        + verticalRadius;
-                y++
-        ) {
-            for (
-                    int x =
-                    changedTankPos.getX()
-                            - horizontalRadius;
-                    x <= changedTankPos.getX()
-                            + horizontalRadius;
-                    x++
-            ) {
-                for (
-                        int z =
-                        changedTankPos.getZ()
-                                - horizontalRadius;
-                        z <= changedTankPos.getZ()
-                                + horizontalRadius;
-                        z++
-                ) {
-                    BlockEntity blockEntity =
-                            level.getBlockEntity(
-                                    new BlockPos(
-                                            x,
-                                            y,
-                                            z
-                                    )
-                            );
-
+        for (int y = minY - verticalRadius; y <= maxY + verticalRadius; y++) {
+            for (int x = minX - horizontalRadius; x <= maxX + horizontalRadius; x++) {
+                for (int z = minZ - horizontalRadius; z <= maxZ + horizontalRadius; z++) {
+                    cursor.set(x, y, z);
+                    if (!level.hasChunkAt(cursor)) {
+                        continue;
+                    }
+                    BlockEntity blockEntity = level.getBlockEntity(cursor);
                     if (
-                            blockEntity
-                                    instanceof FoundryControllerBlockEntity
-                                    foundryController
-                                    && foundryController
-                                    != excludedController
+                            blockEntity instanceof FoundryControllerBlockEntity foundryController
+                                    && foundryController != excludedController
                     ) {
-                        foundryController
-                                .markTankStructureDirty();
+                        foundryController.markTankStructureDirty();
                     }
                 }
             }
@@ -670,6 +664,8 @@ final class FoundryControllerTankStructure {
         FoundryControllerBlockEntity best =
                 null;
 
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
         for (
                 int y =
                 tankPos.getY()
@@ -694,15 +690,10 @@ final class FoundryControllerTankStructure {
                             + horizontalRadius;
                     z++
             ) {
-                    if(loadedOnly&&!level.hasChunkAt(new BlockPos(x,y,z)))continue;
+                    cursor.set(x, y, z);
+                    if (loadedOnly && !level.hasChunkAt(cursor)) continue;
                     BlockEntity blockEntity =
-                            level.getBlockEntity(
-                                    new BlockPos(
-                                            x,
-                                            y,
-                                            z
-                                    )
-                            );
+                            level.getBlockEntity(cursor);
 
                     if (
                             !(blockEntity
@@ -765,6 +756,8 @@ final class FoundryControllerTankStructure {
         int verticalRadius =
                 FoundryTankNetwork.MAX_HEIGHT;
 
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+
         for (
                 int y =
                 around.getY()
@@ -789,14 +782,12 @@ final class FoundryControllerTankStructure {
                             + horizontalRadius;
                     z++
             ) {
+                    cursor.set(x, y, z);
+                    if (!level.hasChunkAt(cursor)) {
+                        continue;
+                    }
                     BlockEntity blockEntity =
-                            level.getBlockEntity(
-                                    new BlockPos(
-                                            x,
-                                            y,
-                                            z
-                                    )
-                            );
+                            level.getBlockEntity(cursor);
 
                     if (
                             blockEntity

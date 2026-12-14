@@ -14,7 +14,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Converts one to three stored molten metals into another molten metal.
@@ -36,6 +38,15 @@ public record FoundryAlloyRecipe(
             throw new IllegalArgumentException(
                     "Foundry alloy recipes require between one and three ingredients."
             );
+        }
+
+        Set<ResourceLocation> seenMetals = new HashSet<>();
+        for (FoundryAlloyIngredient ingredient : ingredients) {
+            if (!seenMetals.add(ingredient.metal())) {
+                throw new IllegalArgumentException(
+                        "Duplicate Foundry alloy ingredient metal: " + ingredient.metal()
+                );
+            }
         }
 
         if (outputMetal == null) {

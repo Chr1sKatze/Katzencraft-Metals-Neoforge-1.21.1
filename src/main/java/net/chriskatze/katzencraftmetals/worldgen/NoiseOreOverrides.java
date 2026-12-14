@@ -21,6 +21,11 @@ public final class NoiseOreOverrides {
         result.replaceAll((id, scopes) -> List.copyOf(scopes));
         return Collections.unmodifiableMap(result);
     }
+    public static boolean isTargetBlock(BlockState state) {
+        return state != null && (state.is(Blocks.DEEPSLATE_IRON_ORE) || state.is(Blocks.RAW_IRON_BLOCK)
+                || state.is(Blocks.COPPER_ORE) || state.is(Blocks.RAW_COPPER_BLOCK));
+    }
+
     public static BlockState filter(BlockState state, ResourceLocation dimension, Holder<Biome> biome,
                                     Map<ResourceLocation, List<OreGenerationScope>> scopes) {
         if (state == null || scopes.isEmpty()) return state;

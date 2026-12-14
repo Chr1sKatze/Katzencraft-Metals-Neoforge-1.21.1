@@ -5,6 +5,7 @@ import net.chriskatze.katzencraftmetals.block.ModBlocks;
 import net.chriskatze.katzencraftmetals.block.entity.ModBlockEntities;
 import net.chriskatze.katzencraftmetals.config.CatoToolTierConfig;
 import net.chriskatze.katzencraftmetals.config.KatzencraftCommonConfig;
+import net.chriskatze.katzencraftmetals.item.ModArmorMaterials;
 import net.chriskatze.katzencraftmetals.item.ModItems;
 import net.chriskatze.katzencraftmetals.item.ModCreativeModeTabs;
 import net.chriskatze.katzencraftmetals.menu.ModMenuTypes;
@@ -40,6 +41,10 @@ public class KatzencraftMetalsMod {
             ModContainer modContainer
     ) {
         net.chriskatze.katzencraftmetals.worldgen.ModOreGeneration.register(modEventBus);
+
+        ModArmorMaterials.register(
+                modEventBus
+        );
 
         ModItems.register(
                 modEventBus

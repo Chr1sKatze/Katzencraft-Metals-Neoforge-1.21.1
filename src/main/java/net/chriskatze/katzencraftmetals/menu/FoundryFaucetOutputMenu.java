@@ -183,12 +183,13 @@ public class FoundryFaucetOutputMenu extends AbstractContainerMenu {
     public int getButtonForMetal(
             MoltenMetalDefinition definition
     ) {
-        int index =
-                getMetals().indexOf(definition);
-
-        return index < 0
+        if (definition == null) {
+            return -1;
+        }
+        int syncId = ModMoltenMetals.getSyncId(definition.id());
+        return syncId < 0
                 ? -1
-                : SELECT_METAL_BUTTON_BASE + index;
+                : SELECT_METAL_BUTTON_BASE + syncId;
     }
 
     @Override
@@ -204,21 +205,21 @@ public class FoundryFaucetOutputMenu extends AbstractContainerMenu {
             return true;
         }
 
-        int index =
+        int syncId =
                 buttonId - SELECT_METAL_BUTTON_BASE;
 
-        List<MoltenMetalDefinition> metals =
-                getMetals();
+        Optional<MoltenMetalDefinition> metal =
+                ModMoltenMetals.bySyncId(syncId);
 
         if (
-                index < 0
-                        || index >= metals.size()
+                metal.isEmpty()
+                        || !faucet.hasDiscoveredLockableMetal(metal.get().id())
         ) {
             return false;
         }
 
         faucet.setSelectedOutputMetal(
-                metals.get(index).id()
+                metal.get().id()
         );
 
         return true;
