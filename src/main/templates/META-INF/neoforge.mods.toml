@@ -16,7 +16,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 
 description='''
-Example mod description.
+Katzencraft Metals is a NeoForge metallurgy and modular foundry mod for Minecraft 1.21.1, featuring density-layered molten metal vessels, multi-metal alloying, casting basins and tables, metal recycling, redstone foundry controls, and integrated metal equipment progression.
 '''
 
 # ============================================================
@@ -46,7 +46,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 
 modId="spell_engine"
-type="required"
+type="optional"
 versionRange="[1.0,)"
 ordering="NONE"
 side="BOTH"
@@ -54,7 +54,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 
 modId="spell_power"
-type="required"
+type="optional"
 versionRange="[1.0,)"
 ordering="NONE"
 side="BOTH"
@@ -62,7 +62,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 
 modId="bettercombat"
-type="required"
+type="optional"
 versionRange="[1.0,)"
 ordering="NONE"
 side="BOTH"
@@ -70,7 +70,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 
 modId="accessories"
-type="required"
+type="optional"
 versionRange="[1.0,)"
 ordering="NONE"
 side="BOTH"
@@ -78,7 +78,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 
 modId="critical_strike"
-type="required"
+type="optional"
 versionRange="[1.0,)"
 ordering="NONE"
 side="BOTH"
@@ -86,7 +86,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 
 modId="rogues"
-type="required"
+type="optional"
 versionRange="[1.0,)"
 ordering="NONE"
 side="BOTH"
@@ -94,7 +94,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 
 modId="armory_rpgs"
-type="required"
+type="optional"
 versionRange="[1.0,)"
 ordering="NONE"
 side="BOTH"
@@ -102,7 +102,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 
 modId="ranged_weapon_api"
-type="required"
+type="optional"
 versionRange="[1.0,)"
 ordering="NONE"
 side="BOTH"
@@ -110,7 +110,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 
 modId="arsenal"
-type="required"
+type="optional"
 versionRange="[1.0,)"
 ordering="NONE"
 side="BOTH"
@@ -118,7 +118,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 
 modId="paladins"
-type="required"
+type="optional"
 versionRange="[1.0,)"
 ordering="NONE"
 side="BOTH"
@@ -126,7 +126,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 
 modId="runes"
-type="required"
+type="optional"
 versionRange="[1.0,)"
 ordering="NONE"
 side="BOTH"

@@ -52,6 +52,9 @@ public class CatoDisableItemsEvents {
         event.addPackFinders(id(KatzencraftMetalsMod.MODID, "datapacks/disabled_diamond_equipment"),
                 PackType.SERVER_DATA, Component.literal("Katzencraft disabled Diamond equipment recipes"),
                 PackSource.BUILT_IN, true, Pack.Position.TOP);
+        event.addPackFinders(id(KatzencraftMetalsMod.MODID, "datapacks/six_nugget_ingots"),
+                PackType.SERVER_DATA, Component.literal("Katzencraft six-nugget Iron and Gold recipes"),
+                PackSource.BUILT_IN, true, Pack.Position.TOP);
     }
 
     public static boolean isDisabled(ItemStack stack) {

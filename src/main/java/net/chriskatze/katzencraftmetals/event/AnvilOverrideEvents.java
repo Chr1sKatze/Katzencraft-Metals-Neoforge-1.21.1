@@ -1,6 +1,7 @@
 package net.chriskatze.katzencraftmetals.event;
 
 import net.chriskatze.katzencraftmetals.KatzencraftMetalsMod;
+import net.chriskatze.katzencraftmetals.config.KatzencraftCommonConfig;
 import net.chriskatze.katzencraftmetals.menu.KatzencraftAnvilMenu;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,6 +23,10 @@ public class AnvilOverrideEvents {
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!KatzencraftCommonConfig.overrideVanillaAnvil()) {
+            return;
+        }
+
         if (event.getLevel().isClientSide) {
             return;
         }
@@ -37,6 +42,14 @@ public class AnvilOverrideEvents {
         }
 
         if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+
+        if (player.isSpectator()) {
+            return;
+        }
+
+        if (player.isSecondaryUseActive() && !player.getMainHandItem().isEmpty()) {
             return;
         }
 

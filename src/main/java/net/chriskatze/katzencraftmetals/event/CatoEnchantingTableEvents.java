@@ -1,6 +1,7 @@
 package net.chriskatze.katzencraftmetals.event;
 
 import net.chriskatze.katzencraftmetals.KatzencraftMetalsMod;
+import net.chriskatze.katzencraftmetals.config.KatzencraftCommonConfig;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.Blocks;
@@ -13,6 +14,10 @@ public class CatoEnchantingTableEvents {
 
     @SubscribeEvent
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!KatzencraftCommonConfig.disableEnchantingTable()) {
+            return;
+        }
+
         if (event.getLevel().isClientSide()) {
             return;
         }
@@ -20,6 +25,14 @@ public class CatoEnchantingTableEvents {
         if (!event.getLevel()
                 .getBlockState(event.getPos())
                 .is(Blocks.ENCHANTING_TABLE)) {
+            return;
+        }
+
+        if (event.getEntity().isSpectator()) {
+            return;
+        }
+
+        if (event.getEntity().isSecondaryUseActive() && !event.getEntity().getMainHandItem().isEmpty()) {
             return;
         }
 

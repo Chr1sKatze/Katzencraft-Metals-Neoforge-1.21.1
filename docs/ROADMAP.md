@@ -10,48 +10,33 @@ Milestones are ordered P0 -> P5 so foundational correctness, persistence, and bu
 - **Scope**: Basin/Table full-hopper voiding (`FoundryCapabilities` + same-tick `setItem` rollback), dedicated-server `ModNetworking` registration, same-tick Tank add+remove phantom escrow crash (`FoundryTankDismantling`), Tank piston immovability (`PushReaction.BLOCK`), paused alloy fuel burn freeze (`FoundryControllerAlloying`), incumbent vessel priority (`FoundryControllerTankStructure`), locked-hopper intake guard (`FoundryTankIntakeHatch`), over-capacity load normalization (`FoundryControllerTankStorage`), `STEEL_DOOR` double-drop & `STEEL_HOE` translation fixes, plus `FoundryIntegrityChecks`.
 - **Completion Criteria**: Verified in headless `FoundryIntegrityChecks` + full `build`. Still requires live Minecraft verification of hopper/piston/multiplayer behavior.
 
-### P0.2 — Resolve Vanilla 9-Nugget Infinite Duplication Exploit *(NEEDS USER DECISION)*
-- **Purpose**: Eliminate the +50% infinite Iron/Gold/Steel/Platinum/Mythril dupe (`1` ingot -> `9` vanilla nuggets -> `9` molten units = `1.5` ingots).
-- **Why It Matters**: Breaks survival resource balance across every metal in the mod.
-- **Dependencies**: User decision on economy strategy (A: override vanilla Iron/Gold nugget <-> ingot recipes to 6:1 in a required datapack; B: rescale Foundry units to `9` or `18` per ingot; C: adjust vanilla nugget melting yields).
-- **Expected Gameplay Impact**: Restores strict metal conservation from nuggets to ingots.
-- **Technical Risk**: High if changing internal molten unit scale (`6 -> 9/18`) because existing worlds store integer units; low if overriding Iron/Gold nugget crafting via datapack.
-- **Implementation Strategy**: Prefer datapack 6-nugget Iron/Gold recipe alignment (or unit migration if rescaling). Add conservation assertions across all catalog metals in `FoundryIntegrityChecks`.
-- **Validation & Completion Criteria**: `1` ingot -> nuggets -> melted units `==` `1` ingot -> melted units for every metal.
+### P0.2 — Resolve Vanilla 9-Nugget Infinite Duplication Exploit *(COMPLETED)*
+- **Scope**: Added required high-priority built-in datapack `src/main/resources/datapacks/six_nugget_ingots` overriding vanilla `iron_nugget`, `iron_ingot_from_nuggets`, `gold_nugget`, and `gold_ingot_from_nuggets` to `6 <-> 1`, registered in `CatoDisableItemsEvents.addEquipmentRecipePack`.
+- **Completion Criteria**: Verified via `FoundryIntegrityChecks.checkSixNuggetVanillaIngotParity` (crafting round-trips, `3x3` non-match, and `1:6` Foundry melt conservation).
 
-### P0.3 — Fix `MobEquipmentEvents` Chunk-Reload Gear Wipe *(NEEDS USER DECISION)*
-- **Purpose**: Stop wiping mob equipment on chunk reload and stop turning Wither Skeletons/Illagers/Allays into stripped/bow-wielding mobs.
-- **Why It Matters**: Destroys world state (named/geared mobs, Raid mobs, Allays, Piglins, Wither Skeletons) every time a chunk reloads.
-- **Dependencies**: User confirmation of intended mob gear behavior.
-- **Technical Risk**: Low.
-- **Implementation Strategy**: Move logic from `EntityJoinLevelEvent` to `FinalizeSpawnEvent` (or check `!event.loadedFromDisk()`) and restrict replacement strictly to `EntityType.ZOMBIE` / `EntityType.SKELETON` (plus explicitly intended variants).
-- **Validation & Completion Criteria**: Regression test verifying chunk reload preserves existing mob gear and leaves Wither Skeletons/Pillagers/Allays untouched.
+### P0.3 — Fix `MobEquipmentEvents` Chunk-Reload Gear Wipe *(COMPLETED)*
+- **Scope**: Added `!event.loadedFromDisk()`, restricted overrides strictly to Zombies/Husks/ZombieVillagers & Skeletons/Strays/Bogged, made Zombie sword rolls mutually exclusive, and gated behind `KatzencraftCommonConfig.overrideMobEquipment()`.
+- **Completion Criteria**: Verified via `FoundryIntegrityChecks.checkMobEquipmentPreservation`. Live survival spawning still requires in-game check.
 
-### P0.4 — Fix `neoforge.mods.toml` Version Range & Required Dependencies *(NEEDS USER DECISION)*
-- **Purpose**: Allow the mod to load cleanly on Minecraft `1.21.1` without requiring 11 unrelated RPG mods.
-- **Why It Matters**: Currently `[1.21]` excludes `1.21.1` and 11 `required` RPG dependencies prevent standalone NeoForge launch.
-- **Dependencies**: User decision on whether RPG mods should become `optional` or be removed, and real mod description text.
-- **Technical Risk**: Low.
-- **Implementation Strategy**: Set `minecraft_version_range=[1.21.1,1.22)` in `gradle.properties`; remove/optionalize unused RPG dependencies and replace placeholder description in `neoforge.mods.toml`.
-- **Validation & Completion Criteria**: Standalone `runClient` and `runServer` launch cleanly with only NeoForge + Katzencraft Metals loaded.
+### P0.4 — Fix `neoforge.mods.toml` Version Range & Required Dependencies *(COMPLETED)*
+- **Scope**: Updated `minecraft_version_range=[1.21.1,1.22)` in `gradle.properties`, changed all 11 RPG dependencies in `neoforge.mods.toml` to `type="optional"`, replaced placeholder description, and gated global RPG overrides behind `KatzencraftCommonConfig` (`katzencraftmetals-common.toml`).
+- **Completion Criteria**: Verified via `FoundryIntegrityChecks.checkPackagingAndDeletedArtifacts` + full `build`. Standalone `runClient` / `runServer` launch remains recommended for live smoke check.
 
-### P0.5 — Fix Malformed `tags/worldgen/placed_feature/monster_room*.json` *(NEEDS USER DECISION)*
-- **Purpose**: Eliminate datapack tag loading errors on server startup.
-- **Why It Matters**: `PlacedFeature` JSONs placed in `tags/worldgen/placed_feature/` fail tag parsing.
-- **Dependencies**: User decision to delete obsolete files (superseded by `ModBiomeModifiers.add_extra_monster_room`) or relocate them.
-- **Validation & Completion Criteria**: Zero worldgen tag parse errors in `runServer` / `runData` logs.
+### P0.5 — Worldgen Tag Cleanup, `HeroOfTheVillageEvents`, `CatoRepairConfig` & `experience_level` *(COMPLETED)*
+- **Scope**: Deleted malformed `monster_room*.json` tags and dormant `datapacks/katzencraft_overrides`; fixed `HeroOfTheVillageEvents` with `MobEffectEvent.Applicable` (`DO_NOT_APPLY`) + `.is(...)` check; populated `CatoRepairConfig` for Steel, Mythril, Netherite, Gold, Diamond, Stone, Wood, Leather, Chainmail, Turtle Helmet, Elytra, Shield, and Mace; cancelled `experience_level` alongside `experience_bar` in `ClientEvents`.
+- **Completion Criteria**: Verified via `FoundryIntegrityChecks`; Anvil UI, HUD rendering, and village raids still require live in-game verification.
 
 ---
 
 ## P1 — Architectural Weaknesses & Essential Reliability
 
-### P1.1 — Controller `IItemHandler` Fuel/Input Automation & `CatoRepairConfig` Completion
-- **Purpose**: Enable hopper/pipe fuel automation on the Controller and allow repairing Steel, Mythril, Netherite, Gold, and vanilla gear in `KatzencraftAnvilMenu`.
-- **Why It Matters**: Fuel currently has zero automation path, and mid/end-game mod tools/armor cannot be repaired at all.
+### P1.1 — Controller `IItemHandler` Fuel/Input Automation
+- **Purpose**: Enable hopper/pipe fuel automation on the Controller.
+- **Why It Matters**: Fuel currently has zero automation path (only meltable inputs can enter via top tank Intake Hatches).
 - **Dependencies**: P0.
 - **Technical Risk**: Low-Medium (ensure Controller `IItemHandler` respects `canMelt`/`isFuel` and doesn't bypass slot-index preservation).
-- **Implementation Strategy**: Register sided `IItemHandler` on `FOUNDRY_CONTROLLER` (e.g. bottom/side fuel, top/side input) in `FoundryCapabilities`; populate `CatoRepairConfig` from `MetalEquipmentProfiles` + standard vanilla gear.
-- **Validation & Completion Criteria**: Automated hopper fuel insertion + full repair tests in `EquipmentChecks` / `FoundryIntegrityChecks`.
+- **Implementation Strategy**: Register sided `IItemHandler` on `FOUNDRY_CONTROLLER` (e.g. bottom/side fuel, top/side input) in `FoundryCapabilities`.
+- **Validation & Completion Criteria**: Automated hopper fuel insertion tests in `FoundryIntegrityChecks`.
 
 ### P1.2 — Harden Alloying, Faucet Menus, Detached Normalization & `FoundryControlPourBudget`
 - **Purpose**: Close remaining state/validation edge cases: `FoundryFaucetOutputMenu` stable sync IDs; `FoundryAlloyRecipe` duplicate-ingredient rejection + post-batch output normalization + single-packet batch commit + `FoundryAlloyJobState` output validation; `FoundryDetachedVessels.load()` over-capacity normalization; `FoundryControlPourBudget` dynamic claim expansion; `FoundryTankIntakeHatchInteractionEvents` `mayBuild`/`mayInteract` guards; `FoundryMeltingRecipe` tag-safe validation & dynamic `unitsPerOre`.
@@ -59,9 +44,9 @@ Milestones are ordered P0 -> P5 so foundational correctness, persistence, and bu
 - **Technical Risk**: Low.
 - **Validation & Completion Criteria**: Headless regression tests for each condition + `FoundryControlChecks` & `FoundryDismantlingChecks` passing.
 
-### P1.3 — Structure Scan Bounding, `ModArmorMaterials` `DeferredRegister`, `HeroOfTheVillageEvents`, `NoiseOreGenerationMixin` & `build.gradle` `.cache`
-- **Purpose**: Fix `HeroOfTheVillageEvents` `Holder` comparison; migrate `ModArmorMaterials` to `DeferredRegister`; collapse `FoundryControllerTankStructure` / `FoundryTankDismantling` per-tank neighbor scans into single AABB scans with `hasChunkAt`; bound `FoundryTankBlock.collectLogicalComponent`; switch `NoiseOreGenerationMixin` to `@WrapOperation` + ore fast-path; fix `exclude(".cache/**")` in `build.gradle`.
-- **Dependencies**: User approval for `HeroOfTheVillageEvents` (if keeping RPG rule).
+### P1.3 — Structure Scan Bounding, `ModArmorMaterials` `DeferredRegister`, `NoiseOreGenerationMixin` & `build.gradle` `.cache`
+- **Purpose**: Migrate `ModArmorMaterials` to `DeferredRegister`; collapse `FoundryControllerTankStructure` / `FoundryTankDismantling` per-tank neighbor scans into single AABB scans with `hasChunkAt`; bound `FoundryTankBlock.collectLogicalComponent`; switch `NoiseOreGenerationMixin` to `@WrapOperation` + ore fast-path; fix `exclude(".cache/**")` in `build.gradle`.
+- **Dependencies**: None (unblocked).
 - **Technical Risk**: Low-Medium.
 - **Validation & Completion Criteria**: `OreGenerationChecks`, `FoundryDismantlingChecks`, JAR inspection showing no `.cache/**`, and `runServer` clean boot.
 

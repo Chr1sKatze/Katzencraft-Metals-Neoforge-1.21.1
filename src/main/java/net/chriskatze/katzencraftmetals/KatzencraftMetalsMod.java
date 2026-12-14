@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import net.chriskatze.katzencraftmetals.block.ModBlocks;
 import net.chriskatze.katzencraftmetals.block.entity.ModBlockEntities;
 import net.chriskatze.katzencraftmetals.config.CatoToolTierConfig;
+import net.chriskatze.katzencraftmetals.config.KatzencraftCommonConfig;
 import net.chriskatze.katzencraftmetals.item.ModItems;
 import net.chriskatze.katzencraftmetals.item.ModCreativeModeTabs;
 import net.chriskatze.katzencraftmetals.menu.ModMenuTypes;
@@ -82,6 +83,12 @@ public class KatzencraftMetalsMod {
                 ModConfig.Type.COMMON,
                 CatoToolTierConfig.SPEC,
                 "katzencraftmetals-tooltiers.toml"
+        );
+
+        modContainer.registerConfig(
+                ModConfig.Type.COMMON,
+                KatzencraftCommonConfig.SPEC,
+                "katzencraftmetals-common.toml"
         );
     }
 
@@ -191,6 +198,10 @@ public class KatzencraftMetalsMod {
     public void onLevelLoad(
             LevelEvent.Load event
     ) {
+        if (!KatzencraftCommonConfig.forceDefaultGamerules()) {
+            return;
+        }
+
         if (
                 !(event.getLevel()
                         instanceof ServerLevel level)

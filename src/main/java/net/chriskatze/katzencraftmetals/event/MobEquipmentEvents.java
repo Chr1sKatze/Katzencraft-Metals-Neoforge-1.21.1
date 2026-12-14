@@ -1,6 +1,8 @@
 package net.chriskatze.katzencraftmetals.event;
 
 import net.chriskatze.katzencraftmetals.KatzencraftMetalsMod;
+import net.chriskatze.katzencraftmetals.config.KatzencraftCommonConfig;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.AbstractSkeleton;
@@ -16,23 +18,25 @@ public class MobEquipmentEvents {
 
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (!KatzencraftCommonConfig.overrideMobEquipment()) {
+            return;
+        }
+
+        if (event.getLevel().isClientSide() || event.loadedFromDisk()) {
+            return;
+        }
 
         if (!(event.getEntity() instanceof Mob mob)) {
             return;
         }
 
-        if (event.getLevel().isClientSide()) {
-            return;
-        }
-
-        clearEquipment(mob);
-
-        if (mob instanceof Zombie zombie) {
-            applyZombieEquipment(zombie);
-        }
-
-        if (mob instanceof AbstractSkeleton skeleton) {
-            applySkeletonEquipment(skeleton);
+        EntityType<?> type = mob.getType();
+        if (type == EntityType.ZOMBIE || type == EntityType.HUSK || type == EntityType.ZOMBIE_VILLAGER) {
+            clearEquipment(mob);
+            applyZombieEquipment((Zombie) mob);
+        } else if (type == EntityType.SKELETON || type == EntityType.STRAY || type == EntityType.BOGGED) {
+            clearEquipment(mob);
+            applySkeletonEquipment((AbstractSkeleton) mob);
         }
     }
 
@@ -53,13 +57,11 @@ public class MobEquipmentEvents {
     }
 
     private static void applyZombieEquipment(Zombie zombie) {
-        // Main hand weapons
+        // Main hand weapons (mutually exclusive)
         if (roll(zombie, 0.15F)) {
             zombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.WOODEN_SWORD));
             zombie.setDropChance(EquipmentSlot.MAINHAND, 0.03F);
-        }
-
-        if (roll(zombie, 0.10F)) {
+        } else if (roll(zombie, 0.10F)) {
             zombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
             zombie.setDropChance(EquipmentSlot.MAINHAND, 0.025F);
         }

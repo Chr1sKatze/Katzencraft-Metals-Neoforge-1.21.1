@@ -3,11 +3,19 @@ package net.chriskatze.katzencraftmetals.block.entity;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
+import com.mojang.authlib.GameProfile;
 import net.chriskatze.katzencraftmetals.block.ModBlocks;
 import net.chriskatze.katzencraftmetals.block.custom.FoundryControllerBlock;
 import net.chriskatze.katzencraftmetals.block.custom.FoundryFaucetBlock;
 import net.chriskatze.katzencraftmetals.block.custom.FoundryTankBlock;
+import net.chriskatze.katzencraftmetals.config.KatzencraftCommonConfig;
+import net.chriskatze.katzencraftmetals.event.HeroOfTheVillageEvents;
+import net.chriskatze.katzencraftmetals.event.MobEquipmentEvents;
+import net.chriskatze.katzencraftmetals.item.ModItems;
+import net.chriskatze.katzencraftmetals.menu.KatzencraftAnvilMenu;
 import net.chriskatze.katzencraftmetals.network.ModNetworking;
+import net.chriskatze.katzencraftmetals.recipe.ModRecipes;
+import net.chriskatze.katzencraftmetals.repair.CatoRepairConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -23,11 +31,26 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.InactiveProfiler;
+import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Drowned;
+import net.minecraft.world.entity.monster.Pillager;
+import net.minecraft.world.entity.monster.WitherSkeleton;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HopperBlock;
@@ -45,16 +68,21 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.conditions.ICondition;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /** Regression checks for Phase H core correctness, conservation, and data-integrity fixes. */
 public final class FoundryIntegrityChecks {
@@ -102,6 +130,8 @@ public final class FoundryIntegrityChecks {
         @Override public boolean setBlock(BlockPos p, BlockState state, int flags, int depth) { blocks.put(p.immutable(), state); return true; }
         @Override public void sendBlockUpdated(BlockPos p, BlockState a, BlockState b, int flags) {}
         @Override public void blockEntityChanged(BlockPos p) {}
+        @Override public RegistryAccess registryAccess() { return RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY); }
+        @Override public Supplier<ProfilerFiller> getProfilerSupplier() { return () -> InactiveProfiler.INSTANCE; }
         @Override public <T extends Entity> List<T> getEntitiesOfClass(Class<T> clazz, AABB box, Predicate<? super T> filter) {
             if (clazz == ItemEntity.class) queriedEntities = true;
             return List.of();
@@ -136,7 +166,12 @@ public final class FoundryIntegrityChecks {
         checkFaucetRotationAndMirror();
         checkDedicatedServerNetworkRegistration();
         checkGeneratedLangAndLoot();
-        System.out.println("PASS: Phase H Foundry integrity checks (Basin/Table IItemHandler & rollback, same-tick dismantling, piston immobility, paused alloy burn-down, incumbent continuity, locked-hopper guard, load normalization, faucet rotate/mirror, ModNetworking dist, STEEL_HOE/STEEL_DOOR).");
+        checkSixNuggetVanillaIngotParity(lookup);
+        checkRepairConfigCoverage();
+        checkHeroOfTheVillageBlocking();
+        checkMobEquipmentPreservation(lookup);
+        checkPackagingAndDeletedArtifacts();
+        System.out.println("PASS: Phase H Foundry integrity + P0 verification checks (Basin/Table IItemHandler & rollback, same-tick dismantling, piston immobility, paused alloy burn-down, incumbent continuity, locked-hopper guard, load normalization, faucet rotate/mirror, ModNetworking dist, STEEL_HOE/STEEL_DOOR, six-nugget Iron/Gold parity, full CatoRepairConfig coverage, HOTV blocking, MobEquipmentEvents reload/type safety, packaging/deleted artifacts).");
     }
 
     private static void checkBasinAndTableHopperSafety(HolderLookup.Provider lookup) throws Exception {
@@ -381,5 +416,201 @@ public final class FoundryIntegrityChecks {
         var doorLootText = Files.readString(root.resolve("data/katzencraftmetals/loot_table/blocks/steel_door.json"));
         check(doorLootText.contains("\"half\": \"lower\""),
                 "steel_door loot table must require half=lower via createDoorTable");
+    }
+
+    private static void checkSixNuggetVanillaIngotParity(HolderLookup.Provider lookup) throws Exception {
+        var repository = ServerPacksSource.createVanillaTrustedRepository();
+        repository.reload();
+        repository.setSelected(List.of("vanilla", "mod_data"));
+        try (var resources = new MultiPackResourceManager(PackType.SERVER_DATA, repository.openAllSelected())) {
+            var allRecipes = new LinkedHashMap<ResourceLocation, JsonElement>();
+            SimpleJsonResourceReloadListener.scanDirectory(resources, "recipe", new Gson(), allRecipes);
+
+            var selected = new LinkedHashMap<ResourceLocation, JsonElement>();
+            for (String vanillaKey : List.of("iron_nugget", "iron_ingot_from_nuggets", "gold_nugget", "gold_ingot_from_nuggets")) {
+                var id = ResourceLocation.withDefaultNamespace(vanillaKey);
+                check(allRecipes.containsKey(id), "Required vanilla nugget recipe present: " + id);
+                selected.put(id, allRecipes.get(id));
+            }
+            for (String meltKey : List.of("iron_ingot", "iron_nugget", "gold_ingot", "gold_nugget")) {
+                var id = ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "foundry_melting/" + meltKey);
+                check(allRecipes.containsKey(id), "Foundry melting recipe present: " + id);
+                selected.put(id, allRecipes.get(id));
+            }
+
+            var manager = new RecipeManagerAccess();
+            manager.load(selected, resources);
+
+            verifySixNuggetMetal(lookup, manager, Items.IRON_INGOT, Items.IRON_NUGGET, IRON);
+            verifySixNuggetMetal(lookup, manager, Items.GOLD_INGOT, Items.GOLD_NUGGET, ResourceLocation.withDefaultNamespace("gold"));
+        }
+    }
+
+    private static void verifySixNuggetMetal(HolderLookup.Provider lookup, RecipeManagerAccess manager,
+                                             Item ingot, Item nugget, ResourceLocation metalId) {
+        var ingotInput = CraftingInput.of(1, 1, List.of(new ItemStack(ingot)));
+        var nuggetOut = manager.getRecipeFor(RecipeType.CRAFTING, ingotInput, null).orElseThrow()
+                .value().assemble(ingotInput, lookup);
+        check(nuggetOut.is(nugget) && nuggetOut.getCount() == 6,
+                "One " + ingot + " must craft 6 " + nugget);
+
+        var sixNuggets = CraftingInput.of(3, 2, Collections.nCopies(6, new ItemStack(nugget)));
+        var ingotOut = manager.getRecipeFor(RecipeType.CRAFTING, sixNuggets, null).orElseThrow()
+                .value().assemble(sixNuggets, lookup);
+        check(ingotOut.is(ingot) && ingotOut.getCount() == 1,
+                "Six " + nugget + " (3x2) must craft 1 " + ingot);
+
+        var nineNuggets = CraftingInput.of(3, 3, Collections.nCopies(9, new ItemStack(nugget)));
+        check(manager.getRecipeFor(RecipeType.CRAFTING, nineNuggets, null).isEmpty(),
+                "Nine " + nugget + " (3x3) must not match old vanilla ingot recipe");
+
+        var meltIngotInput = new SingleRecipeInput(new ItemStack(ingot));
+        var meltIngotRecipe = manager.getRecipeFor(ModRecipes.FOUNDRY_MELTING_TYPE.get(), meltIngotInput, null).orElseThrow().value();
+        var resolvedIngot = FoundryMeltingRecipes.resolve(List.of(meltIngotRecipe), meltIngotInput.item()).orElseThrow();
+
+        var meltNuggetInput = new SingleRecipeInput(new ItemStack(nugget));
+        var meltNuggetRecipe = manager.getRecipeFor(ModRecipes.FOUNDRY_MELTING_TYPE.get(), meltNuggetInput, null).orElseThrow().value();
+        var resolvedNugget = FoundryMeltingRecipes.resolve(List.of(meltNuggetRecipe), meltNuggetInput.item()).orElseThrow();
+
+        check(resolvedIngot.moltenMetal().equals(metalId) && resolvedIngot.moltenAmount() == 6,
+                "Ingot melts to 6 units for " + metalId);
+        check(resolvedNugget.moltenMetal().equals(metalId) && resolvedNugget.moltenAmount() == 1,
+                "Nugget melts to 1 unit for " + metalId);
+        check(resolvedNugget.moltenAmount() * 6 == resolvedIngot.moltenAmount(),
+                "Zero nugget/ingot Foundry conservation delta for " + metalId);
+    }
+
+    private static void checkRepairConfigCoverage() throws Exception {
+        Map<Item, Item> expectedMaterials = new LinkedHashMap<>();
+        expectedMaterials.put(ModItems.COPPER_PICKAXE.get(), Items.COPPER_INGOT);
+        expectedMaterials.put(Items.IRON_PICKAXE, Items.IRON_INGOT);
+        expectedMaterials.put(ModItems.STEEL_PICKAXE.get(), ModItems.STEEL_INGOT.get());
+        expectedMaterials.put(ModItems.STEEL_CHESTPLATE.get(), ModItems.STEEL_INGOT.get());
+        expectedMaterials.put(ModItems.MYTHRIL_CHESTPLATE.get(), ModItems.MYTHRIL_INGOT.get());
+        expectedMaterials.put(ModItems.MYTHRIL_SWORD.get(), ModItems.MYTHRIL_INGOT.get());
+        expectedMaterials.put(Items.DIAMOND_HELMET, Items.DIAMOND);
+        expectedMaterials.put(Items.NETHERITE_SWORD, Items.NETHERITE_INGOT);
+        expectedMaterials.put(Items.GOLDEN_SWORD, Items.GOLD_INGOT);
+        expectedMaterials.put(Items.STONE_PICKAXE, Items.COBBLESTONE);
+        expectedMaterials.put(Items.WOODEN_AXE, Items.OAK_PLANKS);
+        expectedMaterials.put(Items.LEATHER_BOOTS, Items.LEATHER);
+        expectedMaterials.put(Items.CHAINMAIL_CHESTPLATE, Items.IRON_INGOT);
+        expectedMaterials.put(Items.TURTLE_HELMET, Items.TURTLE_SCUTE);
+        expectedMaterials.put(Items.ELYTRA, Items.PHANTOM_MEMBRANE);
+        expectedMaterials.put(Items.SHIELD, Items.IRON_INGOT);
+        expectedMaterials.put(Items.MACE, Items.BREEZE_ROD);
+
+        for (var entry : expectedMaterials.entrySet()) {
+            var repair = CatoRepairConfig.get(entry.getKey());
+            check(repair != null && repair.material() == entry.getValue() && repair.repairPercent() > 0.0F,
+                    "Repair entry configured for " + entry.getKey() + " -> " + entry.getValue());
+        }
+
+        // Exercise KatzencraftAnvilMenu directly on Steel, Mythril, and Netherite gear.
+        var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        f.setAccessible(true);
+        var unsafe = (sun.misc.Unsafe) f.get(null);
+        var player = (TestPlayer) unsafe.allocateInstance(TestPlayer.class);
+
+        for (var repairTest : List.of(
+                Map.entry(ModItems.STEEL_PICKAXE.get(), ModItems.STEEL_INGOT.get()),
+                Map.entry(ModItems.MYTHRIL_CHESTPLATE.get(), ModItems.MYTHRIL_INGOT.get()),
+                Map.entry(Items.NETHERITE_SWORD, Items.NETHERITE_INGOT))) {
+            var damaged = new ItemStack(repairTest.getKey());
+            int startDamage = Math.min(200, damaged.getMaxDamage() - 1);
+            damaged.setDamageValue(startDamage);
+            var menu = new KatzencraftAnvilMenu(0, new Inventory(player));
+            check(menu.getSlot(0).mayPlace(damaged), "Custom anvil accepts " + repairTest.getKey());
+            menu.getSlot(0).set(damaged);
+            menu.getSlot(1).set(new ItemStack(repairTest.getValue()));
+            ItemStack repaired = menu.getSlot(2).getItem();
+            int expectedDamage = Math.max(0, startDamage - Math.round(damaged.getMaxDamage() * 0.25F));
+            check(repaired.is(repairTest.getKey()) && repaired.getDamageValue() == expectedDamage,
+                    "Custom anvil repairs 25% durability for " + repairTest.getKey());
+        }
+    }
+
+    private static void checkHeroOfTheVillageBlocking() throws Exception {
+        var f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        f.setAccessible(true);
+        var unsafe = (sun.misc.Unsafe) f.get(null);
+        var player = (TestPlayer) unsafe.allocateInstance(TestPlayer.class);
+
+        var hotvEvent = new MobEffectEvent.Applicable(player, new MobEffectInstance(MobEffects.HERO_OF_THE_VILLAGE, 200), null);
+        HeroOfTheVillageEvents.onEffectApplicable(hotvEvent);
+        check(hotvEvent.getResult() == MobEffectEvent.Applicable.Result.DO_NOT_APPLY,
+                "Hero of the Village must be rejected with DO_NOT_APPLY");
+
+        var regenEvent = new MobEffectEvent.Applicable(player, new MobEffectInstance(MobEffects.REGENERATION, 200), null);
+        HeroOfTheVillageEvents.onEffectApplicable(regenEvent);
+        check(regenEvent.getResult() == MobEffectEvent.Applicable.Result.DEFAULT,
+                "Unrelated status effects remain DEFAULT");
+    }
+
+    private static void checkMobEquipmentPreservation(HolderLookup.Provider lookup) throws Exception {
+        var w = alloyWorld(lookup, new RecipeManagerAccess());
+
+        var reloadedZombie = new Zombie(EntityType.ZOMBIE, w);
+        reloadedZombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
+        MobEquipmentEvents.onEntityJoin(new EntityJoinLevelEvent(reloadedZombie, w, true));
+        check(reloadedZombie.getMainHandItem().is(Items.DIAMOND_SWORD),
+                "Chunk-reloaded Zombie must keep existing equipment");
+
+        var witherSkeleton = new WitherSkeleton(EntityType.WITHER_SKELETON, w);
+        witherSkeleton.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
+        MobEquipmentEvents.onEntityJoin(new EntityJoinLevelEvent(witherSkeleton, w, false));
+        check(witherSkeleton.getMainHandItem().is(Items.STONE_SWORD),
+                "Wither Skeleton must keep Stone Sword");
+
+        var drowned = new Drowned(EntityType.DROWNED, w);
+        drowned.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.TRIDENT));
+        MobEquipmentEvents.onEntityJoin(new EntityJoinLevelEvent(drowned, w, false));
+        check(drowned.getMainHandItem().is(Items.TRIDENT),
+                "Drowned must keep Trident");
+
+        var pillager = new Pillager(EntityType.PILLAGER, w);
+        pillager.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
+        MobEquipmentEvents.onEntityJoin(new EntityJoinLevelEvent(pillager, w, false));
+        check(pillager.getMainHandItem().is(Items.CROSSBOW),
+                "Pillager must keep Crossbow");
+    }
+
+    private static void checkPackagingAndDeletedArtifacts() throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+
+        String gradleProps = Files.readString(repoRoot.resolve("gradle.properties"));
+        check(gradleProps.contains("minecraft_version_range=[1.21.1,1.22)"),
+                "gradle.properties version range covers 1.21.1");
+
+        String modsToml = Files.readString(repoRoot.resolve("src/main/templates/META-INF/neoforge.mods.toml"));
+        check(!modsToml.contains("Example mod description."),
+                "neoforge.mods.toml description updated");
+        check(!modsToml.contains("modId=\"spell_engine\"\ntype=\"required\"")
+                        && !modsToml.contains("modId=\"spell_engine\"\r\ntype=\"required\"")
+                        && modsToml.contains("modId=\"spell_engine\""),
+                "RPG dependencies marked optional in neoforge.mods.toml");
+
+        check(!Files.exists(repoRoot.resolve("src/main/resources/data/minecraft/tags/worldgen/placed_feature/monster_room.json")),
+                "Malformed monster_room.json tag removed");
+        check(!Files.exists(repoRoot.resolve("src/main/resources/data/minecraft/tags/worldgen/placed_feature/monster_room_deep.json")),
+                "Malformed monster_room_deep.json tag removed");
+        check(!Files.exists(repoRoot.resolve("src/main/resources/datapacks/katzencraft_overrides")),
+                "Dormant katzencraft_overrides datapack removed");
+
+        check(KatzencraftCommonConfig.disableExperience()
+                        && KatzencraftCommonConfig.forceDefaultGamerules()
+                        && KatzencraftCommonConfig.overrideVanillaAnvil()
+                        && KatzencraftCommonConfig.disableEnchantingTable()
+                        && KatzencraftCommonConfig.overrideMobEquipment()
+                        && KatzencraftCommonConfig.disableHeroOfTheVillage(),
+                "KatzencraftCommonConfig safe getters default to true when queried prior to config load");
+    }
+
+    private static final class TestPlayer extends Player {
+        private TestPlayer() {
+            super(null, BlockPos.ZERO, 0, new GameProfile(UUID.randomUUID(), "fixture"));
+        }
+        @Override public boolean isSpectator() { return false; }
+        @Override public boolean isCreative() { return false; }
     }
 }

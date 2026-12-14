@@ -14,7 +14,7 @@ This file provides durable project context and working rules for future Gemini s
 1. **Controller-Owned Pooled Storage**: `FoundryControllerBlockEntity` (via `FoundryControllerTankStorage`) is the single authoritative owner of active molten metal inventories. `FoundryTankBlock` has **no `BlockEntity`**, no recurring ticker, and no per-cell molten inventory.
 2. **Logical Vessel Connectivity**: Two physically adjacent `FoundryTankBlock`s belong to the same vessel **only** when their mutual directional face properties (`NORTH/EAST/SOUTH/WEST/UP/DOWN`) agree (`FoundryTankBlock.areTanksConnected`). Tanks use `PushReaction.BLOCK` (immovable by pistons) and fixed 160-tick Survival break speed (`1/160f`).
 3. **Whole-Unit Foundry Accounting**:
-   - `6` molten units = `1` ingot / `1` raw ore / `6` mod nuggets.
+   - `6` molten units = `1` ingot / `1` raw ore / `6` nuggets (vanilla Iron/Gold nuggets are aligned `6 <-> 1` via required built-in datapack `datapacks/six_nugget_ingots`).
    - `54` molten units = `1` storage block (`FoundryBasinBlockEntity`).
    - `108` molten units = `1` Foundry Tank (`FoundryTankNetwork.TANK_CAPACITY`).
    - Max vessel bounds: `4 x 4 x 4` (`MAX_TANK_COUNT = 64` tanks = `6,912` units), with every bottom-up Y-prefix face-connected.
@@ -47,9 +47,9 @@ On Windows, run Gradle wrapper commands from the repository root (`BypassSandbox
 ## 4. Approval Boundaries (Consult User Before Changing)
 
 Ask the user before making changes that affect:
-- Core progression, mining tiers, alloy recipes, unit scale (`6` units/ingot), or vanilla 9-nugget vs 6-unit reconciliation.
-- `neoforge.mods.toml` dependencies (`spell_engine`, `bettercombat`, etc.) or `gradle.properties` `minecraft_version_range`.
-- Global vanilla overrides (`ModEvents` XP removal, `onLevelLoad` forced `doFireTick=false`/`keepInventory=true`, `MobEquipmentEvents`, `HeroOfTheVillageEvents`, `AnvilOverrideEvents`, `CatoEnchantingTableEvents`, wholesale `ModVanilla*LootTableProvider` replacements, `ModPlacedFeatures` 200× monster rooms, `datapacks/katzencraft_overrides`).
+- Core progression, mining tiers, alloy recipes, unit scale (`6` units/ingot), or `datapacks/six_nugget_ingots` parity.
+- `neoforge.mods.toml` dependencies (currently NeoForge/MC required, 11 RPG mods `type="optional"`) or `gradle.properties` `minecraft_version_range` (`[1.21.1,1.22)`).
+- Global vanilla overrides gated by `KatzencraftCommonConfig` (`katzencraftmetals-common.toml`), wholesale `ModVanilla*LootTableProvider` replacements, or `ModPlacedFeatures` 200× monster rooms.
 - Artistic direction, Copper/Table/Control placeholder textures, or removing third-party assets (`casting_table.json` / `slag:`).
 - Removing legacy compatibility bridges (`FuelChamberBlockEntity`, `CatoToolTierConfig`) or changing persisted NBT/SavedData schemas incompatibly.
 
