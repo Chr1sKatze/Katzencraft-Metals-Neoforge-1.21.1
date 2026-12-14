@@ -556,6 +556,7 @@ final class FoundryControllerTankStorage {
     ) {
         contents.clear();
         boundTankPositions = Set.of();
+        vesselAnchor = null;
         revision++;
 
         if (!parent.contains(ROOT_TAG, Tag.TAG_COMPOUND)) {
@@ -581,6 +582,11 @@ final class FoundryControllerTankStorage {
             boundTankPositions = Set.copyOf(loadedPositions);
             vesselAnchor=storageTag.contains("Anchor")?BlockPos.of(storageTag.getLong("Anchor")):boundTankPositions.stream().min(FoundryVesselSnapshot.ORDER).orElse(null);
         }
+
+        normalizeToCapacity(
+                boundTankPositions.size()
+                        * FoundryTankNetwork.TANK_CAPACITY
+        );
     }
 
     // =========================

@@ -5,6 +5,7 @@ import net.chriskatze.katzencraftmetals.block.custom.FoundryBasinBlock;
 import net.chriskatze.katzencraftmetals.block.custom.FoundryControllerBlock;
 import net.chriskatze.katzencraftmetals.block.custom.FoundryFaucetBlock;
 import net.chriskatze.katzencraftmetals.block.custom.FoundryTankBlock;
+import net.chriskatze.katzencraftmetals.block.custom.FuelChamberBlock;
 import net.minecraft.world.InteractionResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -19,7 +20,8 @@ public final class FoundrySpectatorInteractionEvents {
         if (!event.getEntity().isSpectator()) return;
         var block = event.getLevel().getBlockState(event.getPos()).getBlock();
         if (block instanceof FoundryControllerBlock || block instanceof FoundryFaucetBlock
-                || block instanceof FoundryTankBlock || block instanceof FoundryBasinBlock) {
+                || block instanceof FoundryTankBlock || block instanceof FoundryBasinBlock
+                || block instanceof FuelChamberBlock) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
         }

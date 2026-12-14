@@ -17,6 +17,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 
 import java.util.ArrayList;
@@ -174,17 +176,15 @@ public final class FoundryIntakeItemVisualEvents {
                             * 360.0F
             );
 
-            serverLevel.addFreshEntity(
-                    visualItem
-            );
-
-            VISUAL_STATES.put(
-                    visualItem.getUUID(),
-                    new VisualState(
-                            targetY,
-                            index * 2
-                    )
-            );
+            if (serverLevel.addFreshEntity(visualItem)) {
+                VISUAL_STATES.put(
+                        visualItem.getUUID(),
+                        new VisualState(
+                                targetY,
+                                index * 2
+                        )
+                );
+            }
         }
     }
 
@@ -348,6 +348,18 @@ public final class FoundryIntakeItemVisualEvents {
 
             itemDisplay.discard();
         }
+    }
+
+    @SubscribeEvent
+    public static void onEntityLeaveLevel(EntityLeaveLevelEvent event) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof ItemDisplay) {
+            VISUAL_STATES.remove(event.getEntity().getUUID());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        VISUAL_STATES.clear();
     }
 
     private static double calculateColumnAwareImpactY(

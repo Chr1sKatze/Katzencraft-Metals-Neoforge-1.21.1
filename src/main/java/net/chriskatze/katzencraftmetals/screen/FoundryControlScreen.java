@@ -77,7 +77,9 @@ public final class FoundryControlScreen extends FoundryMetalCardsScreen<FoundryC
         if(!rowAvailable(row))g.fill(x+3,y+2,x+85,y+18,0x44000000);
     }
     @Override protected void renderRowTooltip(GuiGraphics g,int x,int y) {
-        int row=getClickedRow(x,y);
+        int visibleRow=getClickedRow(x,y);
+        if(visibleRow<0)return;
+        int row=scrollOffset+visibleRow;
         if(row>=0&&row<getTotalRows()) {
             int id=menu.choices().get(row);
             Component label=id<2?text(id==0?"unassigned":"all"):

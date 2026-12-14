@@ -325,8 +325,6 @@ public class FoundryControllerBlockEntity
             controller.discoverCurrentTankMetals();
         }
 
-        boolean ranMeltingTick;
-
         if (controller.alloying.hasActiveJob()) {
             controller.alloying.tick(
                     level,

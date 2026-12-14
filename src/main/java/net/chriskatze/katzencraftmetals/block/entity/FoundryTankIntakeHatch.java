@@ -66,6 +66,10 @@ final class FoundryTankIntakeHatch {
         positions.sort(POSITION_ORDER);
 
         for (BlockPos tankPos : positions) {
+            if (!level.hasChunkAt(tankPos)) {
+                continue;
+            }
+
             BlockState tankState = level.getBlockState(tankPos);
 
             if (
@@ -80,16 +84,15 @@ final class FoundryTankIntakeHatch {
                 continue;
             }
 
-            if (
-                    level.getBlockState(tankPos.above())
-                            .getBlock()
-                            instanceof FoundryTankBlock
-            ) {
-                /*
-                 * FoundryTankBlock.updateShape already closes HATCH_OPEN when
-                 * a Tank is placed above. The Controller tick must never
-                 * rewrite Tank BlockStates as a second source of truth.
-                 */
+            BlockPos abovePos = tankPos.above();
+
+            if (!level.hasChunkAt(abovePos)) {
+                continue;
+            }
+
+            BlockState aboveState = level.getBlockState(abovePos);
+
+            if (FoundryTankBlock.isHatchObstructed(aboveState, level, abovePos)) {
                 continue;
             }
 
@@ -106,13 +109,12 @@ final class FoundryTankIntakeHatch {
             BlockPos hatchPos,
             FoundryControllerBlockEntity controller
     ) {
-        if (
-                pullConnectedHopperIntoController(
-                        level,
-                        hatchPos,
-                        controller
-                )
-        ) {
+        if (level.getBlockState(hatchPos.above()).getBlock() instanceof HopperBlock) {
+            pullConnectedHopperIntoController(
+                    level,
+                    hatchPos,
+                    controller
+            );
             return;
         }
 
@@ -296,7 +298,7 @@ final class FoundryTankIntakeHatch {
                 int moved =
                         Math.min(
                                 remaining.getCount(),
-                                remaining.getMaxStackSize()
+                                Math.min(remaining.getMaxStackSize(), inventory.getMaxStackSize())
                         );
 
                 ItemStack inserted = remaining.copy();
@@ -311,7 +313,7 @@ final class FoundryTankIntakeHatch {
             }
 
             int space =
-                    slotStack.getMaxStackSize()
+                    Math.min(slotStack.getMaxStackSize(), inventory.getMaxStackSize())
                             - slotStack.getCount();
 
             if (space <= 0) {

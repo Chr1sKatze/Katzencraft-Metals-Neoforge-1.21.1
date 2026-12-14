@@ -247,6 +247,14 @@ public class FoundryFaucetBlockEntity
                         );
 
         if (extracted != TRANSFER_AMOUNT) {
+            if (extracted > 0) {
+                context.network()
+                        .insert(
+                                context.metal(),
+                                extracted
+                        );
+            }
+
             faucet.stopPouring();
             return;
         }
@@ -259,11 +267,14 @@ public class FoundryFaucetBlockEntity
                         );
 
         if (inserted != extracted) {
-            context.network()
-                    .insert(
-                            context.metal(),
-                            extracted
-                    );
+            int remainder = extracted - inserted;
+            if (remainder > 0) {
+                context.network()
+                        .insert(
+                                context.metal(),
+                                remainder
+                        );
+            }
 
             faucet.stopPouring();
             return;

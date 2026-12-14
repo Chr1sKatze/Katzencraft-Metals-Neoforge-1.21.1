@@ -314,7 +314,11 @@ final class FoundryControllerTankStructure {
             Candidate candidate =
                     Candidate.of(
                             component,
-                            validation.minY()
+                            validation.minY(),
+                            intersects(
+                                    peekTankPositions(),
+                                    component
+                            )
                     );
 
             if (candidate.isBetterThan(best)) {
@@ -939,7 +943,8 @@ final class FoundryControllerTankStructure {
             int columnCount,
             int minX,
             int minZ,
-            int baseY
+            int baseY,
+            boolean incumbent
     ) {
         static Candidate empty() {
             return new Candidate(
@@ -947,13 +952,15 @@ final class FoundryControllerTankStructure {
                     0,
                     Integer.MAX_VALUE,
                     Integer.MAX_VALUE,
-                    Integer.MAX_VALUE
+                    Integer.MAX_VALUE,
+                    false
             );
         }
 
         static Candidate of(
                 Set<BlockPos> positions,
-                int baseY
+                int baseY,
+                boolean incumbent
         ) {
             int minX =
                     positions.stream()
@@ -984,15 +991,27 @@ final class FoundryControllerTankStructure {
                     ),
                     minX,
                     minZ,
-                    baseY
+                    baseY,
+                    incumbent
             );
         }
 
         boolean isBetterThan(
                 Candidate other
         ) {
-            if (other == null) {
-                return true;
+            if (
+                    other == null
+                            || other.positions.isEmpty()
+            ) {
+                return !positions.isEmpty();
+            }
+
+            if (positions.isEmpty()) {
+                return false;
+            }
+
+            if (incumbent != other.incumbent) {
+                return incumbent;
             }
 
             if (

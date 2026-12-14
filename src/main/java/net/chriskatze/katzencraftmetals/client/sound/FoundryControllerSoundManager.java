@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -14,10 +15,15 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Detects actual Foundry melting transitions from the synced Controller LIT
@@ -80,9 +86,20 @@ public final class FoundryControllerSoundManager {
         }
 
         if (trackedLevel != level) {
-            LAST_MELTING_STATE.clear();
-            ACTIVE_LOOPS.clear();
+            clearForNoLevel();
             trackedLevel = level;
+        }
+
+        if (minecraft.isPaused()) {
+            return;
+        }
+
+        if (
+                minecraft.options.getSoundSourceVolume(SoundSource.MASTER) <= 0
+                        || minecraft.options.getSoundSourceVolume(SoundSource.BLOCKS) <= 0
+        ) {
+            clearForNoLevel();
+            return;
         }
 
         ACTIVE_LOOPS.entrySet()
@@ -92,6 +109,7 @@ public final class FoundryControllerSoundManager {
                                         .isStopped()
                 );
 
+        Set<BlockPos> observedControllers = new HashSet<>();
         BlockPos playerPos =
                 minecraft.player.blockPosition();
 
@@ -137,15 +155,19 @@ public final class FoundryControllerSoundManager {
                             blockEntity
                                     instanceof FoundryControllerBlockEntity
                     ) {
+                        BlockPos controllerPos = blockEntity.getBlockPos().immutable();
+                        observedControllers.add(controllerPos);
                         inspectController(
                                 minecraft,
                                 level,
-                                blockEntity.getBlockPos()
+                                controllerPos
                         );
                     }
                 }
             }
         }
+
+        LAST_MELTING_STATE.keySet().retainAll(observedControllers);
     }
 
     private static void inspectController(
@@ -307,12 +329,36 @@ public final class FoundryControllerSoundManager {
     }
 
     private static void clearForNoLevel() {
-        if (trackedLevel == null) {
-            return;
+        if (!ACTIVE_LOOPS.isEmpty()) {
+            SoundManager soundManager = Minecraft.getInstance().getSoundManager();
+            ACTIVE_LOOPS.values().forEach(soundManager::stop);
         }
 
         LAST_MELTING_STATE.clear();
         ACTIVE_LOOPS.clear();
         trackedLevel = null;
+    }
+
+    @SubscribeEvent
+    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        clearForNoLevel();
+    }
+
+    @SubscribeEvent
+    public static void unload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            clearForNoLevel();
+        }
+    }
+
+    @EventBusSubscriber(modid = KatzencraftMetalsMod.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    public static final class Reload {
+        private Reload() {
+        }
+
+        @SubscribeEvent
+        public static void loaded(SoundEngineLoadEvent event) {
+            Minecraft.getInstance().execute(FoundryControllerSoundManager::clearForNoLevel);
+        }
     }
 }

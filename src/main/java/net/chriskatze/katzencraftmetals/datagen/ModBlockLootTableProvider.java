@@ -51,7 +51,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.STEEL_LEVER.get());
         dropSelf(ModBlocks.FOUNDRY_LEVER.get());
         dropSelf(ModBlocks.FOUNDRY_BUTTON.get());
-        dropSelf(ModBlocks.STEEL_DOOR.get());
+        add(ModBlocks.STEEL_DOOR.get(), this::createDoorTable);
         dropSelf(ModBlocks.STEEL_TRAPDOOR.get());
         dropSelf(ModBlocks.STEEL_LADDER.get());
 

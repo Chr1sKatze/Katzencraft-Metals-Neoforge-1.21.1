@@ -53,6 +53,13 @@ public class FoundryBasinBlockEntity
     private int coolingDuration = MAX_COOLING_PROGRESS;
     private boolean cooled;
 
+    @Nullable
+    private ResourceLocation lastRemovedMetal;
+    private int lastRemovedAmount;
+    private int lastRemovedCoolingDuration;
+    private long lastRemovedTick = Long.MIN_VALUE;
+    private ItemStack lastRemovedResult = ItemStack.EMPTY;
+
     public FoundryBasinBlockEntity(
             BlockPos pos,
             BlockState state
@@ -156,6 +163,7 @@ public class FoundryBasinBlockEntity
         }
 
         moltenAmount += amount;
+        clearRollbackState();
         onMoltenInserted();
 
         coolingProgress = 0;
@@ -214,6 +222,7 @@ public class FoundryBasinBlockEntity
             return ItemStack.EMPTY;
         }
 
+        recordRollbackState(result);
         clear();
 
         return result;
@@ -234,6 +243,7 @@ public class FoundryBasinBlockEntity
             return ItemStack.EMPTY;
         }
 
+        recordRollbackState(result);
         clear();
 
         return result;
@@ -245,9 +255,31 @@ public class FoundryBasinBlockEntity
             ItemStack stack
     ) {
         /*
-         * The Foundry Basin is output-only for item automation.
-         * Molten metal still enters exclusively through Faucet insertion.
+         * Support same-tick rollback when vanilla Hopper/Container extraction
+         * fails to insert the removed cast item into a full hopper.
+         * Arbitrary external item insertion remains rejected.
          */
+        if (
+                slot == OUTPUT_SLOT
+                        && isEmpty()
+                        && lastRemovedMetal != null
+                        && level != null
+                        && level.getGameTime() == lastRemovedTick
+                        && !stack.isEmpty()
+                        && !lastRemovedResult.isEmpty()
+                        && ItemStack.isSameItemSameComponents(stack, lastRemovedResult)
+                        && stack.getCount() == lastRemovedResult.getCount()
+        ) {
+            storedMetal = lastRemovedMetal;
+            moltenAmount = lastRemovedAmount;
+            coolingDuration = Math.max(1, lastRemovedCoolingDuration);
+            coolingProgress = coolingDuration;
+            cooled = true;
+            clearRollbackState();
+            updateVisualState();
+            setChanged();
+            syncToClient();
+        }
     }
 
     @Override
@@ -344,9 +376,26 @@ public class FoundryBasinBlockEntity
             return ItemStack.EMPTY;
         }
 
+        clearRollbackState();
         clear();
 
         return result;
+    }
+
+    private void recordRollbackState(ItemStack result) {
+        lastRemovedMetal = storedMetal;
+        lastRemovedAmount = moltenAmount;
+        lastRemovedCoolingDuration = coolingDuration;
+        lastRemovedTick = level != null ? level.getGameTime() : Long.MIN_VALUE;
+        lastRemovedResult = result.copy();
+    }
+
+    private void clearRollbackState() {
+        lastRemovedMetal = null;
+        lastRemovedAmount = 0;
+        lastRemovedCoolingDuration = 0;
+        lastRemovedTick = Long.MIN_VALUE;
+        lastRemovedResult = ItemStack.EMPTY;
     }
 
     private void clear() {
@@ -547,6 +596,7 @@ public class FoundryBasinBlockEntity
                 registries
         );
 
+        clearRollbackState();
         if(tag.hasUUID("CastingIdentity"))castingIdentity=tag.getUUID("CastingIdentity");
         storedMetal = null;
         coolingDuration = MAX_COOLING_PROGRESS;

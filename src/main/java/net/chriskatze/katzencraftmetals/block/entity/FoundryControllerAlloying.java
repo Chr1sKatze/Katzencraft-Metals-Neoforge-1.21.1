@@ -60,6 +60,15 @@ final class FoundryControllerAlloying {
             return;
         }
 
+        FoundryControllerFuelSystem fuel =
+                controller.getFuelSystem();
+
+        /*
+         * Existing burn time keeps ticking down even if alloying pauses on
+         * missing ingredients, full tank, or disconnected vessel.
+         */
+        fuel.tickBurnTime();
+
         if (!controller.ensureTankNetwork()) {
             job.statusCode =
                     FoundryControllerProcessing.STATUS_NO_TANKS;
@@ -124,19 +133,15 @@ final class FoundryControllerAlloying {
          * Only the currently active batch advances.
          */
         if (job.progress < job.maxProgress) {
-            FoundryControllerFuelSystem fuel =
-                    controller.getFuelSystem();
-
-            if (!fuel.hasAvailableFuel()) {
-                job.statusCode =
-                        FoundryControllerProcessing.STATUS_MISSING_FUEL;
-                return;
-            }
-
-            if (!fuel.supplyBurnTick()) {
-                job.statusCode =
-                        FoundryControllerProcessing.STATUS_MISSING_FUEL;
-                return;
+            if (!fuel.isBurning()) {
+                if (
+                        !fuel.hasAvailableFuel()
+                                || !fuel.tryStartBurnCycle()
+                ) {
+                    job.statusCode =
+                            FoundryControllerProcessing.STATUS_MISSING_FUEL;
+                    return;
+                }
             }
 
             job.statusCode =

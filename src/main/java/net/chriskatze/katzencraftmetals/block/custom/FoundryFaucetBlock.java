@@ -339,12 +339,14 @@ public class FoundryFaucetBlock extends BaseEntityBlock {
     protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
         return state.getValue(FACING) == Direction.DOWN
                 ? state.setValue(DOWN_ROTATION, rotation.rotate(state.getValue(DOWN_ROTATION)))
-                : super.rotate(state, rotation);
+                : state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
     }
 
     @Override
     protected BlockState mirror(BlockState state, net.minecraft.world.level.block.Mirror mirror) {
-        if (state.getValue(FACING) != Direction.DOWN) return super.mirror(state, mirror);
+        if (state.getValue(FACING) != Direction.DOWN) {
+            return rotate(state, mirror.getRotation(state.getValue(FACING)));
+        }
         return rotate(state, mirror.getRotation(state.getValue(DOWN_ROTATION)));
     }
 

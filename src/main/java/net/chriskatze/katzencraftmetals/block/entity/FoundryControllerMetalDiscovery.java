@@ -25,6 +25,7 @@ final class FoundryControllerMetalDiscovery {
 
     private final Set<ResourceLocation> discoveredMoltenMetals =
             new HashSet<>();
+    private long lastStorageRevision = Long.MIN_VALUE;
 
     FoundryControllerMetalDiscovery(
             FoundryControllerBlockEntity controller
@@ -75,6 +76,12 @@ final class FoundryControllerMetalDiscovery {
         }
 
         network.ensureMoltenContentsMigrated();
+
+        long storageRevision = network.getStorageRevision();
+        if (storageRevision == lastStorageRevision) {
+            return;
+        }
+        lastStorageRevision = storageRevision;
 
         boolean changed =
                 false;
@@ -128,6 +135,7 @@ final class FoundryControllerMetalDiscovery {
             CompoundTag tag
     ) {
         discoveredMoltenMetals.clear();
+        lastStorageRevision = Long.MIN_VALUE;
 
         if (
                 !tag.contains(

@@ -92,6 +92,10 @@ public class FuelChamberMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
+        if (player.isSpectator()) {
+            return false;
+        }
+
         return stillValid(
                 access,
                 player,
@@ -101,6 +105,10 @@ public class FuelChamberMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        if (player.isSpectator()) {
+            return ItemStack.EMPTY;
+        }
+
         ItemStack originalStack = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
 

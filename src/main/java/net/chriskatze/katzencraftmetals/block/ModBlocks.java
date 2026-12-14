@@ -10,6 +10,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -237,6 +238,7 @@ public class ModBlocks {
                                     .lightLevel(state -> state.getValue(FoundryTankBlock.MOLTEN_LIT) ? 12 : 0)
                                     .strength(8.0f, 12.0f)
                                     .noOcclusion()
+                                    .pushReaction(PushReaction.BLOCK)
                                     .sound(SoundType.GLASS)
                     )
             );

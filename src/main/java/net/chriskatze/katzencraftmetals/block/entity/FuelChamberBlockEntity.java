@@ -484,6 +484,10 @@ public class FuelChamberBlockEntity
             Inventory playerInventory,
             Player player
     ) {
+        if (player.isSpectator()) {
+            return null;
+        }
+
         return new FuelChamberMenu(
                 containerId,
                 playerInventory,

@@ -26,16 +26,28 @@ public final class FoundryTankDismantling {
         try {
             // Include any additions whose one-shot tick has not run yet. The old
             // state restores the removed cell for this pre-edit component read.
-            refreshDetached(server,removed,oldState);
+            var preEditPositions=logicalComponent(server,removed,oldState);
+            FoundryDetachedVessels.get(server).expand(preEditPositions);
+            var nearbyControllers=new LinkedHashSet<FoundryControllerBlockEntity>();
+            for(var p:preEditPositions)nearbyControllers.addAll(nearby(server,p));
+            var sortedControllers=nearbyControllers.stream()
+                    .sorted(Comparator.comparing(FoundryControllerBlockEntity::getBlockPos,FoundryVesselSnapshot.ORDER))
+                    .toList();
             FoundryControllerBlockEntity owner=null;
-            for(var c:nearby(server,removed))if(c.getTankStorage().getBoundTankPositions().contains(removed)){owner=c;break;}
+            for(var c:sortedControllers)if(c.getTankStorage().getBoundTankPositions().contains(removed)){owner=c;break;}
+            if(owner==null)for(var c:sortedControllers)if(!Collections.disjoint(c.getTankStorage().getBoundTankPositions(),preEditPositions)){owner=c;break;}
             var data=FoundryDetachedVessels.get(server);
             UUID orphanId=null;FoundryVesselSnapshot snapshot=null;
-            if(owner!=null)snapshot=owner.getTankStorage().snapshot();
-            else for(var entry:data.snapshots().entrySet())if(entry.getValue().positions().contains(removed)){orphanId=entry.getKey();snapshot=entry.getValue();break;}
+            if(owner!=null){
+                var base=owner.getTankStorage().snapshot();
+                var combined=new HashSet<>(base.positions());combined.addAll(preEditPositions);
+                snapshot=new FoundryVesselSnapshot(base.anchor(),combined,base.contents(),base.renderOrigin());
+            } else {
+                for(var entry:data.snapshots().entrySet())if(entry.getValue().positions().contains(removed)){orphanId=entry.getKey();snapshot=entry.getValue();break;}
+                if(snapshot==null)for(var entry:data.snapshots().entrySet())if(!Collections.disjoint(entry.getValue().positions(),preEditPositions)){orphanId=entry.getKey();snapshot=entry.getValue();break;}
+            }
             if(snapshot==null) {
-                var positions=logicalComponent(server,removed,oldState);
-                snapshot=new FoundryVesselSnapshot(positions.stream().min(FoundryVesselSnapshot.ORDER).orElse(removed),positions,Map.of());
+                snapshot=new FoundryVesselSnapshot(preEditPositions.stream().min(FoundryVesselSnapshot.ORDER).orElse(removed),preEditPositions,Map.of());
             }
             var available=new HashSet<>(snapshot.positions());available.remove(removed);
             available.removeIf(p->!(server.getBlockState(p).getBlock() instanceof FoundryTankBlock));
@@ -44,12 +56,13 @@ public final class FoundryTankDismantling {
             var retained=snapshot.retain(survivors);
             // Commit contents first. Recursive callbacks see the guard and cannot charge/drop twice.
             if(owner!=null)owner.getTankStorage().replace(retained);
-            else data.put(orphanId==null?UUID.randomUUID():orphanId,retained);
+            else if(orphanId!=null)data.put(orphanId,retained);
+            else if(!retained.contents().isEmpty())data.put(UUID.randomUUID(),retained);
             for(var p:snapshot.positions().stream().sorted(FoundryVesselSnapshot.ORDER).toList()) {
                 if(!p.equals(removed)&&!survivors.contains(p)&&server.getBlockState(p).getBlock() instanceof FoundryTankBlock)
                     server.destroyBlock(p,true); // Vanilla dropSelf + block removal; no manual duplicate item spawn.
             }
-            var affected=new HashSet<FoundryControllerBlockEntity>();
+            var affected=new HashSet<FoundryControllerBlockEntity>(sortedControllers);
             for(var p:snapshot.positions())affected.addAll(nearby(server,p));
             for(var c:affected)c.markTankStructureDirty();
             for(var c:affected){c.ensureTankNetwork();c.syncToClient();}

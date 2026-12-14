@@ -16,7 +16,12 @@ public final class FoundryControlMenu extends AbstractContainerMenu {
     private final FoundryControlBlockEntity control;
     private final ContainerData data;
     public FoundryControlMenu(int id,Inventory inventory,FriendlyByteBuf buffer) {
-        this(id,inventory,(FoundryControlBlockEntity)inventory.player.level().getBlockEntity(buffer.readBlockPos()),new SimpleContainerData(COUNT));
+        this(id,inventory,getBlockEntity(inventory,buffer),new SimpleContainerData(COUNT));
+    }
+    private static FoundryControlBlockEntity getBlockEntity(Inventory inventory,FriendlyByteBuf buffer) {
+        var pos=buffer.readBlockPos();
+        if(inventory.player.level().getBlockEntity(pos) instanceof FoundryControlBlockEntity control)return control;
+        throw new IllegalStateException("FoundryControlBlockEntity missing at "+pos);
     }
     public FoundryControlMenu(int id,Inventory inventory,FoundryControlBlockEntity control) {
         this(id,inventory,control,serverData(control));
