@@ -105,7 +105,7 @@ public class FoundryBasinBlockEntityRenderer
 
         if (basin.isCooled()) {
             coolingBlend = 1.0f;
-        } else {
+        } else if (basin.isFull()) {
             coolingBlend =
                     Mth.clamp(
                             (
@@ -116,6 +116,8 @@ public class FoundryBasinBlockEntityRenderer
                             0.0f,
                             1.0f
                     );
+        } else {
+            coolingBlend = 0.0f;
         }
 
         coolingBlend =

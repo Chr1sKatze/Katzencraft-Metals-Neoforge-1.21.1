@@ -218,14 +218,10 @@ public class FoundryBasinBlock extends BaseEntityBlock {
             BlockState state,
             BlockEntityType<T> blockEntityType
     ) {
-        if (level.isClientSide()) {
-            return null;
-        }
-
         return createTickerHelper(
                 blockEntityType,
                 ModBlockEntities.FOUNDRY_BASIN.get(),
-                FoundryBasinBlockEntity::serverTick
+                level.isClientSide() ? FoundryBasinBlockEntity::clientTick : FoundryBasinBlockEntity::serverTick
         );
     }
 

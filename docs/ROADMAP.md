@@ -46,19 +46,17 @@ Milestones are ordered P0 -> P5 so foundational correctness, persistence, and bu
 
 ## P2 — Completing & Polishing Existing Foundry Mechanics
 
-### P2.1 — Recipe, Tag & Survival Completeness
-- **Purpose**: Add Gold ore melting recipes; expand `MetalRecyclingRecipes` to all Copper/Iron/Gold/Steel/Mythril/Netherite tools & armor; add crafting recipes for Steel building blocks & Steel horse armor; add Steel/Mythril equipment to `ItemTags` and standard `c:` material tags.
-- **Why It Matters**: Makes every registered block/item obtainable, tag-compatible, and recyclable inside the core Foundry loop.
-- **Dependencies**: P0.2 (for Gold/Iron nugget consistency).
-- **Validation & Completion Criteria**: Datagen diff verification + `FoundryCraftingChecks` / recycling / tag assertions.
+### P2.1 — Recipe, Tag, Recycling & Balance Completeness *(COMPLETED)*
+- **Scope**: Added `gold_ore`/`deepslate_gold_ore`/`nether_gold_ore` melting; expanded `MetalRecyclingRecipes` to 54 recipes across Copper, Iron, Gold, Steel, Mythril, and Netherite; added crafting recipes for all 8 Steel building/redstone blocks + `steel_horse_armor`; added Steel/Mythril equipment item tags + `c:ingots/*`, `c:storage_blocks/*`, `c:ores/*`, `c:raw_materials/*` tags; rebalanced Steel Axe (`9`), Mythril Axe (`11`), Nether Platinum (`3.0`) & Nether Mythril (`4.5`) ore hardness, and reduced `EXTRA_MONSTER_ROOM_PLACED` from `200` to `100`.
+- **Completion Criteria**: Verified via regenerated datagen, `EquipmentChecks` (`baseline.json` updated), and `FoundryIntegrityChecks`.
 
-### P2.2 — Casting & Detached Rendering Polish + Dead Code Cleanup
-- **Purpose**: Render open intake hatches on empty detached tanks & expand detached AABB height; gate `FoundryBasinBlockEntityRenderer` cooling blend on `basin.isFull()`; align `FoundryTableBlock.useWithoutItem` empty/full-inventory handling with `FoundryBasinBlock`; throttle `FoundryBasinBlockEntity` per-tick cooling syncs; fix `FoundryDetachedNetworking` dist boundary; audit and remove confirmed dead classes (`FoundryControllerTankFrameCorrectionRenderer`, `FoundryControllerTankFaucetOverlayRenderer`, `NamedDataProvider`, `ModToolTiers`, `datagen/FoundryMeltingRecipeBuilder`, broken root `.ps1` scripts, and third-party `slag:` assets with user permission).
-- **Validation & Completion Criteria**: `FoundryDetachedRenderingChecks`, `FoundryBasinGeometryChecks`, `FoundryRenderCacheChecks`, and in-game inspection.
+### P2.2 — Casting & Detached Rendering Polish + Dead Code Cleanup *(COMPLETED)*
+- **Scope**: Rendered open intake hatches on empty detached tanks & expanded detached AABB bounds; gated `FoundryBasinBlockEntityRenderer` cooling blend on `basin.isFull()`; aligned `FoundryTableBlock.useWithoutItem` messages/drop fallback with `FoundryBasinBlock`; throttled Basin/Table cooling syncs (`1/20` ticks + client-side interpolation); deleted dead Java files (`FoundryControllerTankFrameCorrectionRenderer`, `FoundryControllerTankFaucetOverlayRenderer`, `NamedDataProvider`, `ModToolTiers`, duplicate `datagen/FoundryMeltingRecipeBuilder`), third-party `casting_table*` (`slag:`), `coke*.png`, and 10 empty enchantment JSON stubs.
+- **Completion Criteria**: Verified via `FoundryIntegrityChecks`, `FoundryFaucetHatchChecks`, `FoundryLightingChecks`, and full `build`.
 
 ---
 
-## P3 — Gameplay Depth, Usability, Performance & Presentation
+## P3 — Rendering Optimization, Polish & JEI Discoverability
 
 ### P3.1 — Molten Renderer Draw-Call Batching & UV-Bleed Fix
 - **Purpose**: Fix cross-block interface UV bleed at `Y = 1.0`; group `FoundryControllerTankLiquidRenderer` vertex emission by pass/metal to eliminate per-cell `endBatch()` thrashing; eliminate per-frame smoother/AABB/surface-count allocations; fix `FoundryFaucetBlockEntityRenderer.shouldRenderOffScreen` and `FoundryControllerBlockEntityRenderer` buffer unwrapping; migrate `CorrectionPart` past 64 bits before adding new frame parts.
@@ -66,34 +64,27 @@ Milestones are ordered P0 -> P5 so foundational correctness, persistence, and bu
 - **Technical Risk**: Medium (shader/vertex winding precision); protect with `FoundryHorizontalSeamChecks` + `FoundrySideAllocationChecks` + JFR before/after captures (`FOUNDRY_PERFORMANCE.md`).
 - **Validation & Completion Criteria**: Bit-for-bit regression checks + paired JFR/FPS & visual inspection in-game.
 
-### P3.2 — Final Artwork, UI Polish & Equipment Balance
-- **Purpose**: Supply authored Copper tool/armor sprites, 8 `foundry_control_*` toggle icons, and per-metal `foundry_table_ingot_<metal>.png` textures (or shader tinting for base fallback); wire `foundry_button.png`; fix `FoundryControllerScreen` `E`-key focus trap and unlocalized screen strings (`"untl"` typo once test contract updates); cancel `VanillaGuiLayers.EXPERIENCE_LEVEL`; rebalance Steel/Mythril axe damage (`5.5/7.5` -> tier-appropriate) and Nether/Overworld ore hardness.
-- **Dependencies**: User/artist asset authoring & balance approval.
-- **Validation & Completion Criteria**: `EquipmentChecks` + `FoundryControlChecks` + in-game visual verification.
+### P3.2 — UI Polish, Final Artwork & JEI Integration
+- **Purpose**: Fix `FoundryControllerScreen` `E`-key focus trap and unlocalized screen strings; wire `foundry_button.png`; integrate optional **JEI** recipe categories for Foundry Melting, Recycling, and Alloying; await user-authored Copper tool/armor sprites, 8 `foundry_control_*` toggle icons, and per-metal Table ingot textures (keeping `foundry_table_ingot_base.png` fallback).
+- **Dependencies**: P3.1 + JEI API `compileOnly` / `localRuntime` setup (once approved).
+- **Validation & Completion Criteria**: `EquipmentChecks`, `FoundryControlChecks`, JEI recipe display checks, and in-game verification.
 
 ---
 
-## P4 — New Metallurgy & Processing Systems
+## P4 — New Metallurgy, Gem Socketing & Vanilla Loot Redesign
 
-### P4.1 — Expand Catalog Metals, Alloys & Gem Utility
-- **Purpose**: Introduce classic foundry alloys (e.g., Bronze, Brass, Electrum, Invar) using the 3-phase `MetalCatalog` pipeline, and give `SAPPHIRE_GEM` and `AMETHYST_GEM` meaningful metallurgical/tool/catalyst uses.
-- **Why It Matters**: Expands mid-game alloying choices and rewards mining Platinum/Mythril beyond raw ingots.
-- **Dependencies**: P0–P2 complete.
+### P4.1 — Expand Catalog Metals & Alloys
+- **Purpose**: Introduce additional foundry alloys and metals using the append-only 3-phase `MetalCatalog` pipeline (user's primary Foundry expansion direction; alloying speed stays `1.0×`).
 - **Technical Risk**: Low-Medium (must append only to `MetalCatalog.ORDERED` to preserve sync IDs).
 
-### P4.2 — Deepen Foundry Mechanics
-- **Purpose**: Explore richer foundry mechanics aligned with physical metallurgy: additional fuel tiers (e.g., Coal Coke / Blaze Cake / Lava heat tiers affecting alloy/high-temp metals), new casting molds on the Table (nugget/rod/plate/gear molds), and faucet height-tapping mechanics that leverage density stratification directly in gameplay.
+### P4.2 — Gem Socketing & Loot Redesign
+- **Purpose**: Design and implement the specialized **gem socketing** system (`Diamond`, `Emerald`, `Sapphire`, `Amethyst`, plus new gems) replacing enchanting, alongside the complete vanilla loot table redesign (`ModVanilla*LootTableProvider`).
 - **Dependencies**: Design approval from user before implementation.
 
 ---
 
-## P5 — Compatibility, Release Preparation & Long-Term Expansion
+## P5 — Localization, Multiplayer Testing & Release Preparation
 
-### P5.1 — Decouple Katzencraft Modpack Overrides & Migrate to Global Loot Modifiers
-- **Purpose**: Move XP suppression, forced gamerules, enchanting disabling, mob gear overrides, 25× dungeon spawns, and custom anvil lock behind explicit config flags (defaulting appropriately for standalone release), and replace wholesale `ModVanilla*LootTableProvider` overwrites with NeoForge `IGlobalLootModifier`s.
-- **Why It Matters**: Essential for modpack compatibility and ensuring vanilla progression (Wither, Conduit, Breeze, Archaeology) works cleanly alongside other mods.
-- **Dependencies**: Explicit user approval on standalone vs modpack packaging.
-
-### P5.2 — Recipe Viewer Integration, Localization & Public Release Prep
-- **Purpose**: Add optional JEI / EMI recipe categories for Foundry Melting, Recycling, and Alloying; add Jade / WTHIT tooltips for molten tank contents & basin/table progress; complete `de_de` translations; update `README.md` and `neoforge.mods.toml`; run full dedicated-server multiplayer soak tests.
-- **Completion Criteria**: Clean dedicated-server & client playtest across Survival progression, JEI/EMI browsing, and multiplayer synchronization.
+### P5.1 — Localization, Documentation & Public Release Prep
+- **Purpose**: Complete `de_de` translations via `MetalCatalog`, add optional Jade / WTHIT HUD tooltips for molten tank contents & basin/table progress, review standalone vs modpack default `katzencraftmetals-common.toml` values, update `README.md`, and run full dedicated-server multiplayer soak tests.
+- **Completion Criteria**: Clean dedicated-server & client playtest across Survival progression, JEI browsing, and multiplayer synchronization.

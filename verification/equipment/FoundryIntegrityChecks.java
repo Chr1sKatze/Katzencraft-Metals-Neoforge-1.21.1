@@ -15,6 +15,7 @@ import net.chriskatze.katzencraftmetals.item.ModArmorMaterials;
 import net.chriskatze.katzencraftmetals.item.ModItems;
 import net.chriskatze.katzencraftmetals.menu.FoundryFaucetOutputMenu;
 import net.chriskatze.katzencraftmetals.menu.KatzencraftAnvilMenu;
+import net.chriskatze.katzencraftmetals.metal.MetalRecyclingRecipes;
 import net.chriskatze.katzencraftmetals.metal.ModMoltenMetals;
 import net.chriskatze.katzencraftmetals.network.ModNetworking;
 import net.chriskatze.katzencraftmetals.recipe.FoundryAlloyIngredient;
@@ -127,6 +128,7 @@ public final class FoundryIntegrityChecks {
         RecipeManager recipes;
         long time;
         boolean queriedEntities;
+        int blockUpdates;
 
         private AlloyWorld() {
             super(null, null, null, null, null, null, null, false, 0, List.of(), false, null);
@@ -139,7 +141,7 @@ public final class FoundryIntegrityChecks {
         @Override public BlockEntity getBlockEntity(BlockPos p) { return entities.get(p); }
         @Override public DimensionDataStorage getDataStorage() { return data; }
         @Override public boolean setBlock(BlockPos p, BlockState state, int flags, int depth) { blocks.put(p.immutable(), state); return true; }
-        @Override public void sendBlockUpdated(BlockPos p, BlockState a, BlockState b, int flags) {}
+        @Override public void sendBlockUpdated(BlockPos p, BlockState a, BlockState b, int flags) { blockUpdates++; }
         @Override public void blockEntityChanged(BlockPos p) {}
         @Override public RegistryAccess registryAccess() { return RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY); }
         @Override public Supplier<ProfilerFiller> getProfilerSupplier() { return () -> InactiveProfiler.INSTANCE; }
@@ -190,7 +192,11 @@ public final class FoundryIntegrityChecks {
         checkMeltingRecipeTagSafety();
         checkModArmorMaterialsDeferredRegister();
         checkNoiseOreFastPath();
-        System.out.println("PASS: Phase H + P0 + P1 verification checks (Basin/Table & Controller IItemHandler, same-tick dismantling, piston immobility, paused alloy burn-down, incumbent continuity, locked-hopper guard, over-capacity load normalization, faucet sync IDs & rotate/mirror, ModNetworking dist, STEEL_HOE/STEEL_DOOR, six-nugget parity, CatoRepairConfig, HOTV/MobEquipment, alloy hardening, budget expansion, melting tag safety, ModArmorMaterials DeferredRegister, NoiseOre fast-path).");
+        checkGoldOreMeltingAndRecycling(lookup);
+        checkSteelBlockRecipesAndTags();
+        checkP2BalanceAndCleanup();
+        checkBasinCoolingSyncThrottle(lookup);
+        System.out.println("PASS: Phase H + P0 + P1 + P2 verification checks (integrity, P0 parity/config/repair/mobs, P1 capabilities/hardening/bounding, P2 Gold ore melting, 54-item recycling, Steel building/horse recipes & tags, axe/hardness/dungeon balance, dead-asset cleanup, throttled Basin cooling sync).");
     }
 
     private static void checkBasinAndTableHopperSafety(HolderLookup.Provider lookup) throws Exception {
@@ -859,6 +865,166 @@ public final class FoundryIntegrityChecks {
                         && !NoiseOreOverrides.isTargetBlock(Blocks.AIR.defaultBlockState())
                         && !NoiseOreOverrides.isTargetBlock(Blocks.GOLD_ORE.defaultBlockState()),
                 "NoiseOreOverrides skips non-target blocks before biome lookup");
+    }
+
+    private static void checkGoldOreMeltingAndRecycling(HolderLookup.Provider lookup) throws Exception {
+        var repository = ServerPacksSource.createVanillaTrustedRepository();
+        repository.reload();
+        repository.setSelected(List.of("vanilla", "mod_data"));
+        try (var resources = new MultiPackResourceManager(PackType.SERVER_DATA, repository.openAllSelected())) {
+            var allRecipes = new LinkedHashMap<ResourceLocation, JsonElement>();
+            SimpleJsonResourceReloadListener.scanDirectory(resources, "recipe", new Gson(), allRecipes);
+
+            var selected = new LinkedHashMap<ResourceLocation, JsonElement>();
+            for (String ore : List.of("gold_ore", "deepslate_gold_ore", "nether_gold_ore")) {
+                var key = ResourceLocation.fromNamespaceAndPath("katzencraftmetals", "foundry_melting/" + ore);
+                check(allRecipes.containsKey(key), "Gold ore melting recipe present: " + key);
+                selected.put(key, allRecipes.get(key));
+            }
+            var manager = new RecipeManagerAccess();
+            manager.load(selected, resources);
+
+            ResourceLocation gold = ResourceLocation.withDefaultNamespace("gold");
+            for (Item oreItem : List.of(Items.GOLD_ORE, Items.DEEPSLATE_GOLD_ORE, Items.NETHER_GOLD_ORE)) {
+                var input = new SingleRecipeInput(new ItemStack(oreItem));
+                var recipe = manager.getRecipeFor(ModRecipes.FOUNDRY_MELTING_TYPE.get(), input, null).orElseThrow().value();
+                var resolved = FoundryMeltingRecipes.resolve(List.of(recipe), input.item()).orElseThrow();
+                check(resolved.moltenMetal().equals(gold) && resolved.moltenAmount() == 6,
+                        "Gold ore melts to 6 units: " + oreItem);
+            }
+        }
+
+        check(MetalRecyclingRecipes.values().size() == 54,
+                "All 6 equipment metals x 9 gear slots registered for recycling (expected 54, found " + MetalRecyclingRecipes.values().size() + ")");
+
+        Map<Item, Integer> expectedFullYields = Map.of(
+                ModItems.COPPER_PICKAXE.get(), 18,
+                Items.IRON_PICKAXE, 18,
+                Items.GOLDEN_AXE, 18,
+                ModItems.STEEL_PICKAXE.get(), 18,
+                ModItems.MYTHRIL_CHESTPLATE.get(), 48,
+                Items.NETHERITE_SWORD, 12
+        );
+        for (var def : MetalRecyclingRecipes.values()) {
+            var recipe = def.recipe();
+            Item inputItem = BuiltInRegistries.ITEM.getOptional(def.input()).orElseThrow();
+            Integer expected = expectedFullYields.get(inputItem);
+            if (expected != null) {
+                var resolved = FoundryMeltingRecipes.resolve(List.of(recipe), new ItemStack(inputItem)).orElseThrow();
+                check(resolved.moltenAmount() == expected, "Full durability recycling yield for " + def.input());
+            }
+            if (def.input().equals(ResourceLocation.withDefaultNamespace("iron_shovel"))) {
+                var nearlyBroken = new ItemStack(Items.IRON_SHOVEL);
+                nearlyBroken.setDamageValue(nearlyBroken.getMaxDamage() - 1);
+                check(FoundryMeltingRecipes.resolve(List.of(recipe), nearlyBroken).isEmpty(),
+                        "1-durability Iron Shovel resolves to 0 recovery (no infinite 1-ingot exploit)");
+            }
+        }
+    }
+
+    private static void checkSteelBlockRecipesAndTags() throws Exception {
+        Path genRoot = Path.of(System.getProperty("katzencraft.equipment.root"), "src/generated/resources/data");
+
+        for (String name : List.of("steel_door", "steel_trapdoor", "steel_bars", "steel_chain",
+                "steel_lever", "steel_button", "steel_pressure_plate", "steel_ladder", "steel_horse_armor")) {
+            Path recipePath = genRoot.resolve("katzencraftmetals/recipe/" + name + ".json");
+            check(Files.exists(recipePath), "Generated Steel recipe exists: " + name);
+            var json = JsonParser.parseString(Files.readString(recipePath)).getAsJsonObject();
+            check(json.has("result"), "Steel recipe JSON valid: " + name);
+        }
+
+        for (var tagCheck : Map.of(
+                "swords", List.of("steel_sword", "mythril_sword"),
+                "pickaxes", List.of("steel_pickaxe", "mythril_pickaxe"),
+                "axes", List.of("steel_axe", "mythril_axe"),
+                "shovels", List.of("steel_shovel", "mythril_shovel"),
+                "hoes", List.of("steel_hoe", "mythril_hoe"),
+                "head_armor", List.of("steel_helmet", "mythril_helmet"),
+                "chest_armor", List.of("steel_chestplate", "mythril_chestplate"),
+                "leg_armor", List.of("steel_leggings", "mythril_leggings"),
+                "foot_armor", List.of("steel_boots", "mythril_boots")).entrySet()) {
+            String content = Files.readString(genRoot.resolve("minecraft/tags/item/" + tagCheck.getKey() + ".json"));
+            for (String item : tagCheck.getValue()) {
+                check(content.contains("katzencraftmetals:" + item),
+                        "Item tag " + tagCheck.getKey() + " includes " + item);
+            }
+        }
+
+        check(Files.readString(genRoot.resolve("c/tags/item/ingots/steel.json")).contains("katzencraftmetals:steel_ingot"),
+                "Common c:ingots/steel tag generated");
+        check(Files.readString(genRoot.resolve("c/tags/item/storage_blocks/steel.json")).contains("katzencraftmetals:steel_block"),
+                "Common c:storage_blocks/steel tag generated");
+        check(Files.readString(genRoot.resolve("c/tags/item/raw_materials/platinum.json")).contains("katzencraftmetals:raw_platinum"),
+                "Common c:raw_materials/platinum tag generated");
+        check(Files.readString(genRoot.resolve("c/tags/item/ores/mythril.json")).contains("katzencraftmetals:nether_mythril_ore"),
+                "Common c:ores/mythril tag includes nether_mythril_ore");
+    }
+
+    private static void checkP2BalanceAndCleanup() throws Exception {
+        check(ModBlocks.NETHER_PLATINUM_ORE.get().defaultDestroyTime() == 3.0f,
+                "Nether Platinum Ore hardness updated to 3.0");
+        check(ModBlocks.NETHER_MYTHRIL_ORE.get().defaultDestroyTime() == 4.5f,
+                "Nether Mythril Ore hardness updated to 4.5");
+
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+        String monsterRoomJson = Files.readString(
+                repoRoot.resolve("src/generated/resources/data/katzencraftmetals/worldgen/placed_feature/extra_monster_room_placed.json"));
+        check(monsterRoomJson.contains("\"count\": 100"),
+                "Extra monster rooms reduced from 200 to 100");
+
+        for (String removedPath : List.of(
+                "src/main/resources/assets/katzencraftmetals/models/block/casting_table.json",
+                "src/main/resources/assets/katzencraftmetals/textures/block/coke_block.png",
+                "src/main/resources/assets/katzencraftmetals/textures/item/coke.png",
+                "src/main/resources/data/katzencraftmetals/enchantment",
+                "src/main/java/net/chriskatze/katzencraftmetals/client/renderer/FoundryControllerTankFrameCorrectionRenderer.java",
+                "src/main/java/net/chriskatze/katzencraftmetals/client/renderer/FoundryControllerTankFaucetOverlayRenderer.java",
+                "src/main/java/net/chriskatze/katzencraftmetals/datagen/NamedDataProvider.java",
+                "src/main/java/net/chriskatze/katzencraftmetals/item/ModToolTiers.java",
+                "src/main/java/net/chriskatze/katzencraftmetals/datagen/FoundryMeltingRecipeBuilder.java")) {
+            check(!Files.exists(repoRoot.resolve(removedPath)), "Removed dead asset/code: " + removedPath);
+        }
+    }
+
+    private static void checkBasinCoolingSyncThrottle(HolderLookup.Provider lookup) throws Exception {
+        var w = alloyWorld(lookup, new RecipeManagerAccess());
+        var pos = new BlockPos(0, 10, 0);
+        var state = ModBlocks.FOUNDRY_BASIN.get().defaultBlockState();
+        var basin = new FoundryBasinBlockEntity(pos, state);
+        basin.setLevel(w);
+        w.blocks.put(pos, state);
+        w.entities.put(pos, basin);
+
+        check(basin.insert(IRON, FoundryBasinBlockEntity.REQUIRED_MOLTEN_AMOUNT) == FoundryBasinBlockEntity.REQUIRED_MOLTEN_AMOUNT,
+                "Fill basin for cooling throttle test");
+        w.blockUpdates = 0;
+        for (int t = 0; t < FoundryBasinBlockEntity.MAX_COOLING_PROGRESS; t++) {
+            FoundryBasinBlockEntity.serverTick(w, pos, w.getBlockState(pos), basin);
+        }
+        check(basin.isCooled(), "Basin completes cooling after 100 server ticks");
+        check(w.blockUpdates > 0 && w.blockUpdates <= 10,
+                "Cooling sync packets throttled cleanly (sent " + w.blockUpdates + " instead of 100)");
+
+        // Client tick locally interpolates coolingProgress without claiming cooled=true prematurely.
+        var cw = alloyWorld(lookup, new RecipeManagerAccess());
+        var clientField = Level.class.getDeclaredField("isClientSide");
+        clientField.setAccessible(true);
+        clientField.setBoolean(cw, true);
+        var clientBasin = new FoundryBasinBlockEntity(pos, state);
+        clientBasin.setLevel(cw);
+        var amountField = FoundryBasinBlockEntity.class.getDeclaredField("moltenAmount");
+        amountField.setAccessible(true);
+        amountField.setInt(clientBasin, FoundryBasinBlockEntity.REQUIRED_MOLTEN_AMOUNT);
+        var metalField = FoundryBasinBlockEntity.class.getDeclaredField("storedMetal");
+        metalField.setAccessible(true);
+        metalField.set(clientBasin, IRON);
+        var progressField = FoundryBasinBlockEntity.class.getDeclaredField("coolingProgress");
+        progressField.setAccessible(true);
+        progressField.setInt(clientBasin, 1);
+
+        FoundryBasinBlockEntity.clientTick(cw, pos, state, clientBasin);
+        check(clientBasin.getCoolingProgress() == 2 && !clientBasin.isCooled(),
+                "Client tick interpolates cooling progress smoothly without owning completion");
     }
 
     private static final class TestPlayer extends Player {

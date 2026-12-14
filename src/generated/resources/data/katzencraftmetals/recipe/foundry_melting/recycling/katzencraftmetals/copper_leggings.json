@@ -1,0 +1,13 @@
+{
+  "type": "katzencraftmetals:foundry_melting",
+  "ingredient": {
+    "item": "katzencraftmetals:copper_leggings"
+  },
+  "molten_amount": 42,
+  "molten_metal": "minecraft:copper",
+  "processing_time": 700,
+  "recycling": {
+    "durability_scaling": true,
+    "minimum_ore": 1
+  }
+}

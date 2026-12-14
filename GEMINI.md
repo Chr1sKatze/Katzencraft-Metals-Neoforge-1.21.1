@@ -7,7 +7,7 @@ This file provides durable project context and working rules for future Gemini s
 - **Mod**: Katzencraft Metals (`katzencraftmetals`), main class `net.chriskatze.katzencraftmetals.KatzencraftMetalsMod`.
 - **Target**: Minecraft `1.21.1`, NeoForge `21.1.219`, Java `21`, Gradle `9.2.1`, ModDevGradle `2.0.141`.
 - **Properties & Build**: `gradle.properties`, `build.gradle`, `src/main/templates/META-INF/neoforge.mods.toml`.
-- **Key Preservation Rule**: Never overwrite or alter `src/generated/resources/assets/katzencraftmetals/models/block/foundry_controller_on.json`, existing Blockbench models/textures, or the 5 existing specialized docs (`ADDING_METALS.md`, `EQUIPMENT_PROGRESSION.md`, `FOUNDRY_CONTROLS.md`, `FOUNDRY_DISMANTLING.md`, `FOUNDRY_PERFORMANCE.md`).
+- **Key Preservation Rule**: Never overwrite or alter `src/generated/resources/assets/katzencraftmetals/models/block/foundry_controller_on.json`, existing active Blockbench models/textures (keep `foundry_table_ingot_base.png` as the ingot fallback texture), or the 5 existing specialized docs (`ADDING_METALS.md`, `EQUIPMENT_PROGRESSION.md`, `FOUNDRY_CONTROLS.md`, `FOUNDRY_DISMANTLING.md`, `FOUNDRY_PERFORMANCE.md`).
 
 ## 2. Non-Negotiable Architectural Invariants
 
@@ -47,10 +47,10 @@ On Windows, run Gradle wrapper commands from the repository root (`BypassSandbox
 ## 4. Approval Boundaries (Consult User Before Changing)
 
 Ask the user before making changes that affect:
-- Core progression, mining tiers, alloy recipes, unit scale (`6` units/ingot), or `datapacks/six_nugget_ingots` parity.
+- Core progression, mining tiers, alloy recipes (keep `1.0×` alloying speed), unit scale (`6` units/ingot), or `datapacks/six_nugget_ingots` parity.
 - `neoforge.mods.toml` dependencies (currently NeoForge/MC required, 11 RPG mods `type="optional"`) or `gradle.properties` `minecraft_version_range` (`[1.21.1,1.22)`).
-- Global vanilla overrides gated by `KatzencraftCommonConfig` (`katzencraftmetals-common.toml`), wholesale `ModVanilla*LootTableProvider` replacements, or `ModPlacedFeatures` 200× monster rooms.
-- Artistic direction, Copper/Table/Control placeholder textures, or removing third-party assets (`casting_table.json` / `slag:`).
+- Global vanilla overrides gated by `KatzencraftCommonConfig` (`katzencraftmetals-common.toml`), `ModVanilla*LootTableProvider` replacements (kept for planned loot redesign), or `ModPlacedFeatures` `100×` monster rooms.
+- Artistic direction, Copper/Table/Control placeholder textures (keep `foundry_table_ingot_base.png` fallback).
 - Removing legacy compatibility bridges (`FuelChamberBlockEntity`, `CatoToolTierConfig`) or changing persisted NBT/SavedData schemas incompatibly.
 
 ## 5. Documentation Map

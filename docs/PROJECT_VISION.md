@@ -20,11 +20,9 @@
 4. **Data-Driven Extensibility**: `MetalCatalog`, `MetalEquipmentProfiles`, `FoundryFuelCatalog`, and `MetalRecyclingRecipes` serve as centralized registries feeding registration, worldgen, recipes, loot, tags, models, and localization without per-metal switches across storage or rendering.
 5. **Vanilla-Compatible Aesthetic**: Blocky vanilla-aligned textures, smooth custom GLSL shaders (`foundry_tank_surface`, `foundry_metal_blend`, `foundry_casting`), and non-intrusive spatial audio (`ModSounds`) integrate naturally with vanilla Minecraft.
 
-## 3. Current Scope & Dual Heritage
+## 3. Confirmed Dual Scope
 
-Codebase inspection reveals two distinct layers currently coexisting inside the repository:
+Katzencraft Metals intentionally combines two aligned pillars:
 
-- **Core Metallurgy & Foundry Layer**: The `MetalCatalog`, 8-tier mining/equipment progression, Foundry multiblock, casting, automation controls, shaders, and spatial audio.
-- **Katzencraft Modpack / RPG Layer** *(inferred from `neoforge.mods.toml`, `ModEvents`, `ModVanilla*LootTableProvider`, and `KatzencraftMetalsMod.onLevelLoad`)*: Eleven external RPG/combat mod dependencies (`spell_engine`, `bettercombat`, `accessories`, etc.), global XP suppression, forced Overworld `doFireTick=false` and `keepInventory=true`, disabled Diamond equipment & Enchanting Tables, mob gear stripping, 25× dungeon density, and wholesale vanilla loot table replacements.
-
-Clarifying whether Katzencraft Metals should remain tightly coupled to that RPG pack or decouple modpack overrides behind configuration/optional datapacks is an essential strategic milestone before a broad public release (see [ROADMAP.md](ROADMAP.md)).
+- **Core Metallurgy & Foundry Layer**: The `MetalCatalog`, 8-tier mining/equipment progression (with Diamond gear disabled and gems reserved for specialized roles/socketing), Foundry multiblock, casting, automation controls, shaders, and spatial audio.
+- **Vanilla Mechanics Rework**: Global gameplay rules (no XP, XP-free percentage-based Anvil repair, disabled Enchanting Tables, Foundry-only Netherite, custom early-game Zombie/Skeleton gear, `100` extra monster rooms/chunk, and planned full vanilla loot redesign), configurable for standalone players via `katzencraftmetals-common.toml`.

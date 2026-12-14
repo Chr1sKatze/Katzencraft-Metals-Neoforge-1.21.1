@@ -27,7 +27,7 @@ public class ModPlacedFeatures {
         register(context, EXTRA_MONSTER_ROOM_PLACED,
                 configuredFeatures.getOrThrow(ModConfiguredFeatures.EXTRA_MONSTER_ROOM),
                 List.of(
-                        CountPlacement.of(200),
+                        CountPlacement.of(100),
                         InSquarePlacement.spread(),
                         HeightRangePlacement.uniform(
                                 VerticalAnchor.absolute(-64),

@@ -1,5 +1,7 @@
 {
   "values": [
-    "katzencraftmetals:copper_pickaxe"
+    "katzencraftmetals:copper_pickaxe",
+    "katzencraftmetals:steel_pickaxe",
+    "katzencraftmetals:mythril_pickaxe"
   ]
 }

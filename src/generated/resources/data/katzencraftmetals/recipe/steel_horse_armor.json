@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "S": {
+      "item": "katzencraftmetals:steel_ingot"
+    }
+  },
+  "pattern": [
+    "  S",
+    "SSS",
+    "S S"
+  ],
+  "result": {
+    "count": 1,
+    "id": "katzencraftmetals:steel_horse_armor"
+  }
+}

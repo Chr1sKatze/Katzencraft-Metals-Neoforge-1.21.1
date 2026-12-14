@@ -4,8 +4,11 @@ import com.mojang.serialization.MapCodec;
 import net.chriskatze.katzencraftmetals.block.entity.FoundryBasinBlockEntity;
 import net.chriskatze.katzencraftmetals.block.entity.FoundryTableBlockEntity;
 import net.chriskatze.katzencraftmetals.block.entity.ModBlockEntities;
+import net.chriskatze.katzencraftmetals.metal.MetalNames;
+import net.chriskatze.katzencraftmetals.metal.ModMoltenMetals;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -77,16 +80,36 @@ public class FoundryTableBlock extends FoundryBasinBlock {
     @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPES[modelRotation(state.getValue(FACING)) / 90]; }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new FoundryTableBlockEntity(pos, state); }
     @Override public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.FOUNDRY_TABLE.get(), FoundryBasinBlockEntity::serverTick);
+        return createTickerHelper(type, ModBlockEntities.FOUNDRY_TABLE.get(),
+                level.isClientSide() ? FoundryBasinBlockEntity::clientTick : FoundryBasinBlockEntity::serverTick);
     }
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player.isSpectator()) return InteractionResult.PASS;
-        if (!(level.getBlockEntity(pos) instanceof FoundryTableBlockEntity table)) return InteractionResult.PASS;
         if (level.isClientSide()) return InteractionResult.SUCCESS;
-        ItemStack result = table.getResultCopy();
-        if (!result.isEmpty() && player.getInventory().add(result)) {
-            table.takeResult();
+        if (!(level.getBlockEntity(pos) instanceof FoundryTableBlockEntity table)) return InteractionResult.PASS;
+        if (table.isEmpty()) {
+            player.displayClientMessage(Component.literal("The foundry table is empty."), true);
+            return InteractionResult.CONSUME;
+        }
+        if (!table.isCooled()) {
+            Component metalName = ModMoltenMetals.get(table.getStoredMetal())
+                    .map(definition -> MetalNames.name(definition.id()))
+                    .orElse(Component.literal("metal"));
+            player.displayClientMessage(
+                    Component.literal("The molten ").append(metalName).append(" is still cooling."),
+                    true
+            );
+            return InteractionResult.CONSUME;
+        }
+        ItemStack result = table.takeResult();
+        if (result.isEmpty()) return InteractionResult.CONSUME;
+        int countBeforeInsertion = result.getCount();
+        boolean inserted = player.getInventory().add(result);
+        if (result.getCount() < countBeforeInsertion) {
             level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, .2f, 1.6f + level.random.nextFloat() * .4f);
+        }
+        if (!inserted) {
+            player.drop(result, false);
         }
         return InteractionResult.CONSUME;
     }

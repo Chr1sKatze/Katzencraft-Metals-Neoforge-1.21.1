@@ -17,7 +17,8 @@ This document classifies observed behaviors across the codebase into confirmed d
 - **Append-Only `MetalCatalog` Sync Order**: `ModMoltenMetals` derives compact sync IDs from `MetalCatalog.ORDERED` iteration order; entries are only appended.
 - **Basin Dual-Purpose Fluid Support**: Basins accept water/lava (including dripstone filling) when empty of molten metal, while Tables disable contained fluids.
 - **Netherite Progression Overhaul**: `minecraft:netherite` uses Foundry melting of `ancient_debris` / `netherite_scrap` (`1` ore/scrap -> `6` units = `1` ingot) and direct ingot crafting, with vanilla smithing/blasting disabled via `datapacks/netherite_progression`.
-- **Disabled Diamond Equipment**: Diamond tool/armor crafting recipes are suppressed via `datapacks/disabled_diamond_equipment` and hidden in Creative tabs (`CatoDisableItemsEvents` + `CreativeModeInventoryScreenMixin`), while saved/existing Diamond pickaxes retain legacy access to `legacy_diamond_access` blocks (`<= 7`).
+- **Disabled Diamond Equipment & Separated Gem Roles**: Diamond tool/armor crafting recipes are suppressed via `datapacks/disabled_diamond_equipment` and hidden in Creative tabs (`CatoDisableItemsEvents` + `CreativeModeInventoryScreenMixin`), while saved/existing Diamond pickaxes retain legacy access to `legacy_diamond_access` blocks (`<= 7`). Metals are dedicated to equipment/structures/metallurgy, while gems (`Diamond`, `Emerald`, `Sapphire`, `Amethyst`, and future gems) are reserved for a planned specialized gem-socketing system.
+- **Intentional Vanilla-Mechanics Overhaul**: Owner-confirmed dual identity combining Foundry metallurgy with deliberate vanilla rewrites (no XP, percent-based material repair Anvil, Foundry-only direct-crafted Netherite, planned complete vanilla loot redesign). Alloying speed stays `1.0×` (slower than `1.75×` melting).
 
 ## 2. Technical Limitations
 
@@ -30,20 +31,17 @@ This document classifies observed behaviors across the codebase into confirmed d
 ## 3. Temporary Implementations (Confirmed)
 
 - **Copper Equipment Placeholder Art**: All 9 Copper tools/armor reuse `minecraft:item/iron_*` models and `minecraft:iron` armor layers pending authored Copper sprites (`EQUIPMENT_PROGRESSION.md`).
-- **Universal Base Ingot Fallback on Foundry Table**: `foundry_table_ingot_<metal>.png` does not exist for any of the 7 metals; every cooled ingot renders using untinted `foundry_table_ingot_base.png` (`FoundryIngotTextures`).
+- **Universal Base Ingot Fallback on Foundry Table**: `foundry_table_ingot_<metal>.png` does not exist for any of the 7 metals; every cooled ingot intentionally uses `foundry_table_ingot_base.png` as its fallback texture until authored metal ingot sprites are supplied (`FoundryIngotTextures`).
 - **Missing `FoundryControlScreen` Icon Textures**: All 8 `textures/gui/foundry_control_{full,complete,auto_off,together}_{on,off}.png` files are absent, causing buttons to render `F` / `C` / `O` / `W` ASCII fallbacks.
 - **Legacy `FuelChamberBlockEntity` Migration Bridge**: Kept loadable so existing worlds migrate Coal and active burn time into `FoundryControllerFuelSystem`.
 - **Inert Legacy `CatoToolTierConfig`**: `katzencraftmetals-tooltiers.toml` remains registered as a deprecated stub with zero runtime consumers.
 
 ## 4. Unfinished Features
 
-- **Incomplete Recycling Catalog**: `MetalRecyclingRecipes` currently registers only `minecraft:iron_pickaxe` and `minecraft:iron_chestplate`. Copper, Gold, Steel, Mythril, and Netherite gear cannot be recycled.
-- **Uncraftable Registered Items/Blocks & Unused Gems**: Steel building blocks (`steel_door`, `steel_trapdoor`, `steel_bars`, `steel_chain`, `steel_lever`, `steel_button`, `steel_pressure_plate`, `steel_ladder`), `steel_horse_armor`, and `fuel_chamber` have no crafting recipes. `sapphire_gem` and `amethyst_gem` drop from ores/loot with zero crafting or progression uses.
-- **Stub Custom Enchantments**: `data/katzencraftmetals/enchantment/*.json` contains 10 empty-effect, untranslated enchantment stubs while enchanting is disabled.
+- **Gem Socketing System & Additional Metals/Alloys**: `sapphire_gem` and `amethyst_gem` currently drop from ores/loot awaiting the planned gem-socketing mechanic and additional catalog metals/alloys.
+- **Redesigned Vanilla Loot Tables**: Wholesale vanilla loot overrides (`ModVanilla*LootTableProvider`) will be redesigned cleanly in a dedicated loot pass.
 - **Incomplete German (`de_de`) Localization**: `ModLanguageProvider` has partial `de_de` entries, but `MetalCatalog` declares no `de_de` names, so `de_de.json` is never generated.
-- **No Controller Automation Capability**: `FoundryControllerBlockEntity` has no `IItemHandler`, so fuel cannot be automated via hoppers/pipes (only meltable inputs can enter via top tank Intake Hatches).
-- **Missing Steel/Mythril Equipment Tags & Common `c:` Material Tags**: `MetalEquipmentItemTagsProvider` tags Copper tools/armor and `c:nuggets/*`, omitting Steel/Mythril equipment and `c:ingots/*`, `c:storage_blocks/*`, `c:ores/*`, `c:raw_materials/*`.
-- **Missing Gold Ore Melting Recipes**: `ModFoundryRecipeProvider.buildGoldMeltingRecipes` melts raw gold/raw gold blocks but omits `gold_ore`, `deepslate_gold_ore`, and `nether_gold_ore`.
+- **Uncraftable Legacy `fuel_chamber`**: Retained solely as an in-world migration bridge for older saves.
 
 ## 5. Genuine Bugs
 
@@ -72,21 +70,19 @@ This document classifies observed behaviors across the codebase into confirmed d
 - **`CatoRepairConfig`**: Populated Copper, Iron, Gold, Steel, Mythril, Diamond, Netherite, Wood, Stone, Leather, Chainmail, Turtle Helmet, Elytra, Shield, and Mace entries.
 - **`ClientEvents`**: Cancelled both `experience_bar` and `experience_level` overlays under `KatzencraftCommonConfig.disableExperience()`.
 
+### Resolved in P1 & P2 Passes
+- **P1 Hardening & Capability Fixes**: Registered insert-only Controller `IItemHandler`, switched `FoundryFaucetOutputMenu`/`Screen` to compact sync IDs, rejected duplicate alloy ingredients & normalized alloy/detached loads, dynamically expanded active `FoundryControlPourBudget` claims, guarded hatch/faucet permissions (`mayBuild`/`mayInteract`), fixed tag-safe melting validation, bounded structure/dismantling scans with `hasChunkAt`, migrated `ModArmorMaterials` to `DeferredRegister`, added `@WrapOperation` + fast-path in `NoiseOreGenerationMixin`, guarded `FoundryDetachedNetworking`, and excluded `.cache/**` from `build.gradle`.
+- **P2 Completeness, Balance & Polish**: Added Gold ore melting, all 54 recycling recipes (6 metals × 9 pieces), all 9 Steel block/horse armor recipes, full equipment/`c:` item tags, empty-detached intake hatch rendering + AABB fix, `isFull()` Basin cooling blend guard, `FoundryTableBlock` message alignment, throttled Basin/Table cooling syncs (`1/20` ticks + client interpolation), Steel/Mythril axe rebalance (`9`/`11`), Nether Platinum/Mythril ore hardness (`3.0`/`4.5`), `100` extra monster rooms, and removal of dead Java classes + unused LopyLuna `casting_table*`, `coke*.png`, and empty enchantment stubs.
+
 ### Remaining Open Bugs
-- **Infinite Iron/Gold (and alloy) duplication exploit**: Vanilla 9-nugget crafting + 1-unit/nugget Foundry melting yields `9` units (`1.5` ingots) per crafted ingot.
-- **`MobEquipmentEvents`**: Strips all mob gear on chunk reload (`EntityJoinLevelEvent` without `!loadedFromDisk()`) and breaks Wither Skeletons/Illagers/Allays/Piglins.
-- **`neoforge.mods.toml`**: `minecraft_version_range=[1.21]` excludes `1.21.1`; 11 unreferenced RPG mods marked `type="required"`.
-- **Malformed `tags/worldgen/placed_feature/monster_room*.json`** causing tag load errors.
-- **`HeroOfTheVillageEvents`**: Broken `MobEffect == Holder<MobEffect>` comparison never fires.
-- **Cross-block molten interface UV bleed**, **per-cell `RenderType` draw-call thrashing**, **Basin premature cooling blend (`!isFull()`)**, **dead renderer/datagen classes**, and **`ModVanilla*LootTableProvider` missing drops** (Wither Skeleton Skull, Breeze Rod, Heart of the Sea, Potion data, etc.) — see [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md).
+- **Cross-block molten interface UV bleed**, **per-cell `RenderType` draw-call thrashing**, and **incomplete `ModVanilla*LootTableProvider` drops** (pending planned loot redesign) — see [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md).
 
 ## 6. Abandoned / Removed Concepts
 
 - **Crusher, Crushed Materials (`crushed_coal`, `crushed_*_ore`), and Steel Charge** (removed in commit `4315928` / `fc9739a`; Steel moved to Foundry alloying).
 - **Standalone Fuel Chamber Gameplay** (consolidated into Controller in `80101ea`).
 - **Ordinary/Steel Lever Auto-Pour** (removed in `af83deb` in favor of `FoundryLeverBlock` / `FoundryButtonBlock`).
-- **Dormant `datapacks/katzencraft_overrides`** (unregistered, missing `pack.mcmeta`, broken 1.20 `"conditions"` syntax — deleted in P0).
-- **Unused Legacy Assets & Code**: LopyLuna/`slag:` `casting_table.json` and `casting_table_*` textures; `coke.png`/`coke_block.png`; `steel_chains.png`; `foundry_controller.png`; `foundry_surface_contact_rim.png`; `FoundryControllerTankFrameCorrectionRenderer` (1,364 lines); `FoundryControllerTankFaucetOverlayRenderer` (82 lines); `ModToolTiers`; `datagen/FoundryMeltingRecipeBuilder`; `NamedDataProvider`; unused `FoundryMetalBuilder` fluent methods; broken root `.ps1` patch scripts.
+- **Removed Leftover Experiments & Dead Code (P0/P2)**: Dormant `datapacks/katzencraft_overrides`, malformed `monster_room*.json` worldgen tags, LopyLuna/`slag:` `casting_table.json` & textures, `coke.png`/`coke_block.png`, 10 empty custom enchantment stubs, `FoundryControllerTankFrameCorrectionRenderer`, `FoundryControllerTankFaucetOverlayRenderer`, `ModToolTiers`, `datagen/FoundryMeltingRecipeBuilder`, and `NamedDataProvider`. Still present unused textures: `steel_chains.png`, `foundry_controller.png`, `foundry_surface_contact_rim.png`, plus broken root `.ps1` patch scripts.
 
 ## 7. Inferences & Open Questions (Explicitly Labeled)
 

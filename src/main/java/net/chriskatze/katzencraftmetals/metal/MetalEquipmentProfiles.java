@@ -39,7 +39,7 @@ public final class MetalEquipmentProfiles {
             .armorLayer("minecraft:iron").equipSound(() -> SoundEvents.ARMOR_EQUIP_IRON).build();
     public static final Profile STEEL = equipment("steel").miningLevel(6)
             .toolDurability(512).miningSpeed(7).enchantability(18).tierAttackBonus(3)
-            .swordDamage(7).pickaxeDamage(5).axeDamage(5.5f).shovelDamage(5.5f).hoeDamage(2)
+            .swordDamage(7).pickaxeDamage(5).axeDamage(9).shovelDamage(5.5f).hoeDamage(2)
             .attackSpeed(ToolKind.SWORD,1.6f).attackSpeed(ToolKind.PICKAXE,1.2f)
             .attackSpeed(ToolKind.AXE,1).attackSpeed(ToolKind.SHOVEL,1).attackSpeed(ToolKind.HOE,3)
             .incorrectBlocks(BlockTags.INCORRECT_FOR_DIAMOND_TOOL).repair("katzencraftmetals:steel_ingot")
@@ -49,7 +49,7 @@ public final class MetalEquipmentProfiles {
             .armorLayer("katzencraftmetals:steel").equipSound(() -> SoundEvents.ARMOR_EQUIP_IRON).build();
     public static final Profile MYTHRIL = equipment("mythril").miningLevel(8)
             .toolDurability(1536).miningSpeed(10).enchantability(25).tierAttackBonus(5)
-            .swordDamage(10).pickaxeDamage(7).axeDamage(7.5f).shovelDamage(7.5f).hoeDamage(4)
+            .swordDamage(10).pickaxeDamage(7).axeDamage(11).shovelDamage(7.5f).hoeDamage(4)
             .attackSpeed(ToolKind.SWORD,1.6f).attackSpeed(ToolKind.PICKAXE,1.2f)
             .attackSpeed(ToolKind.AXE,1).attackSpeed(ToolKind.SHOVEL,1).attackSpeed(ToolKind.HOE,3)
             .incorrectBlocks(BlockTags.INCORRECT_FOR_NETHERITE_TOOL).repair("katzencraftmetals:mythril_ingot")

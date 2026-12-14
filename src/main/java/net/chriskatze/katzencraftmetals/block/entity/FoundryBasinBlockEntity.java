@@ -76,6 +76,20 @@ public class FoundryBasinBlockEntity
     // TICKING
     // =========================
 
+    public static void clientTick(
+            Level level,
+            BlockPos pos,
+            BlockState state,
+            FoundryBasinBlockEntity basin
+    ) {
+        if (!level.isClientSide()) {
+            return;
+        }
+        if (!basin.isEmpty() && basin.isFull() && !basin.cooled && basin.coolingProgress < basin.coolingDuration) {
+            basin.coolingProgress++;
+        }
+    }
+
     public static void serverTick(
             Level level,
             BlockPos pos,
@@ -91,8 +105,10 @@ public class FoundryBasinBlockEntity
         if (!basin.advanceCooling()) return;
         if (basin.cooled) basin.updateVisualState();
 
-        basin.setChanged();
-        basin.syncToClient();
+        if (basin.cooled || basin.coolingProgress == 1 || (basin.coolingProgress % 20 == 0)) {
+            basin.setChanged();
+            basin.syncToClient();
+        }
     }
 
     /** Advances the same server-authoritative cooling state, without world/render side effects. */

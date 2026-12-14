@@ -6,17 +6,47 @@ import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 
 /** Explicit developer-owned recycling declarations; emits the existing Foundry melting recipe type. */
 public final class MetalRecyclingRecipes {
-    private static final List<Definition> RECIPES = List.of(
-            recycle("minecraft:iron_pickaxe").into("iron").ore(3)
-                    .durabilityScaling(true).minimumRecovery(1).build(),
-            recycle("minecraft:iron_chestplate").into("iron").ore(8)
-                    .durabilityScaling(true).minimumRecovery(1).build());
+    private static final List<Definition> RECIPES = createRecipes();
+
+    private static List<Definition> createRecipes() {
+        List<Definition> recipes = new ArrayList<>();
+        equipmentSet(recipes, "katzencraftmetals", "copper", "minecraft:copper");
+        equipmentSet(recipes, "minecraft", "iron", "minecraft:iron");
+        equipmentSet(recipes, "minecraft", "golden", "minecraft:gold");
+        equipmentSet(recipes, "katzencraftmetals", "steel", "katzencraftmetals:steel");
+        equipmentSet(recipes, "katzencraftmetals", "mythril", "katzencraftmetals:mythril");
+        equipmentSet(recipes, "minecraft", "netherite", "minecraft:netherite");
+        return List.copyOf(recipes);
+    }
+
+    private static void equipmentSet(List<Definition> out, String namespace, String prefix, String metal) {
+        out.add(recycle(namespace + ":" + prefix + "_sword").into(metal).ore(2)
+                .durabilityScaling(true).minimumRecovery(1).build());
+        out.add(recycle(namespace + ":" + prefix + "_pickaxe").into(metal).ore(3)
+                .durabilityScaling(true).minimumRecovery(1).build());
+        out.add(recycle(namespace + ":" + prefix + "_axe").into(metal).ore(3)
+                .durabilityScaling(true).minimumRecovery(1).build());
+        // Shovels cost 1 ingot; 0 minimum prevents 1-durability infinite ingot loops.
+        out.add(recycle(namespace + ":" + prefix + "_shovel").into(metal).ore(1)
+                .durabilityScaling(true).minimumRecovery(0).build());
+        out.add(recycle(namespace + ":" + prefix + "_hoe").into(metal).ore(2)
+                .durabilityScaling(true).minimumRecovery(1).build());
+        out.add(recycle(namespace + ":" + prefix + "_helmet").into(metal).ore(5)
+                .durabilityScaling(true).minimumRecovery(1).build());
+        out.add(recycle(namespace + ":" + prefix + "_chestplate").into(metal).ore(8)
+                .durabilityScaling(true).minimumRecovery(1).build());
+        out.add(recycle(namespace + ":" + prefix + "_leggings").into(metal).ore(7)
+                .durabilityScaling(true).minimumRecovery(1).build());
+        out.add(recycle(namespace + ":" + prefix + "_boots").into(metal).ore(4)
+                .durabilityScaling(true).minimumRecovery(1).build());
+    }
 
     private MetalRecyclingRecipes() {}
     public static Builder recycle(String item) { return new Builder(ResourceLocation.parse(item)); }

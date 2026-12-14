@@ -1,0 +1,13 @@
+{
+  "type": "katzencraftmetals:foundry_melting",
+  "ingredient": {
+    "item": "katzencraftmetals:mythril_chestplate"
+  },
+  "molten_amount": 48,
+  "molten_metal": "katzencraftmetals:mythril",
+  "processing_time": 1280,
+  "recycling": {
+    "durability_scaling": true,
+    "minimum_ore": 1
+  }
+}

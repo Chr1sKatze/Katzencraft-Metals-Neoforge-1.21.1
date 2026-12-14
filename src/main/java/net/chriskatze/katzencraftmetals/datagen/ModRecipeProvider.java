@@ -188,6 +188,80 @@ public class ModRecipeProvider extends RecipeProvider {
                 ModBlocks.CUT_STEEL_SLAB.get(),
                 "steel"
         );
+
+        steelBuildingAndHorseRecipes(recipeOutput);
+    }
+
+    private void steelBuildingAndHorseRecipes(RecipeOutput recipeOutput) {
+        var steelIngot = ModItems.STEEL_INGOT.get();
+        var steelNugget = ModItems.STEEL_NUGGET.get();
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.STEEL_DOOR.get(), 3)
+                .pattern("SS")
+                .pattern("SS")
+                .pattern("SS")
+                .define('S', steelIngot)
+                .unlockedBy("has_steel_ingot", has(steelIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.STEEL_TRAPDOOR.get())
+                .pattern("SS")
+                .pattern("SS")
+                .define('S', steelIngot)
+                .unlockedBy("has_steel_ingot", has(steelIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.STEEL_BARS.get(), 16)
+                .pattern("SSS")
+                .pattern("SSS")
+                .define('S', steelIngot)
+                .unlockedBy("has_steel_ingot", has(steelIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.STEEL_CHAIN.get())
+                .pattern("N")
+                .pattern("S")
+                .pattern("N")
+                .define('N', steelNugget)
+                .define('S', steelIngot)
+                .unlockedBy("has_steel_ingot", has(steelIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.STEEL_LEVER.get())
+                .pattern("T")
+                .pattern("S")
+                .define('T', Items.STICK)
+                .define('S', steelIngot)
+                .unlockedBy("has_steel_ingot", has(steelIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.STEEL_BUTTON.get())
+                .pattern("NN")
+                .define('N', steelNugget)
+                .unlockedBy("has_steel_ingot", has(steelIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.REDSTONE, ModBlocks.STEEL_PRESSURE_PLATE.get())
+                .pattern("SS")
+                .define('S', steelIngot)
+                .unlockedBy("has_steel_ingot", has(steelIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.DECORATIONS, ModBlocks.STEEL_LADDER.get(), 6)
+                .pattern("S S")
+                .pattern("SSS")
+                .pattern("S S")
+                .define('S', steelIngot)
+                .unlockedBy("has_steel_ingot", has(steelIngot))
+                .save(recipeOutput);
+
+        ShapedRecipeBuilder.shaped(RecipeCategory.COMBAT, ModItems.STEEL_HORSE_ARMOR.get())
+                .pattern("  S")
+                .pattern("SSS")
+                .pattern("S S")
+                .define('S', steelIngot)
+                .unlockedBy("has_steel_ingot", has(steelIngot))
+                .save(recipeOutput);
     }
 
     protected static void oreBlasting(RecipeOutput recipeOutput, net.minecraft.world.item.Item input, RecipeCategory category,

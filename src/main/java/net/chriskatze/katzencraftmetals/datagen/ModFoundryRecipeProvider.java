@@ -148,6 +148,18 @@ public final class ModFoundryRecipeProvider {
                         Items.RAW_GOLD_BLOCK,
                         "raw_gold_block"
                 )
+                .ore(
+                        Items.GOLD_ORE,
+                        "gold_ore"
+                )
+                .ore(
+                        Items.DEEPSLATE_GOLD_ORE,
+                        "deepslate_gold_ore"
+                )
+                .ore(
+                        Items.NETHER_GOLD_ORE,
+                        "nether_gold_ore"
+                )
                 .save(
                         recipeOutput
                 );

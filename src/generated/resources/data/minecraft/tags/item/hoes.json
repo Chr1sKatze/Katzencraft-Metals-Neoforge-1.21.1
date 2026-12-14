@@ -1,5 +1,7 @@
 {
   "values": [
-    "katzencraftmetals:copper_hoe"
+    "katzencraftmetals:copper_hoe",
+    "katzencraftmetals:steel_hoe",
+    "katzencraftmetals:mythril_hoe"
   ]
 }

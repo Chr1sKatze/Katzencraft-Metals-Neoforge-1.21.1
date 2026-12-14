@@ -1,5 +1,7 @@
 {
   "values": [
-    "katzencraftmetals:copper_chestplate"
+    "katzencraftmetals:copper_chestplate",
+    "katzencraftmetals:steel_chestplate",
+    "katzencraftmetals:mythril_chestplate"
   ]
 }

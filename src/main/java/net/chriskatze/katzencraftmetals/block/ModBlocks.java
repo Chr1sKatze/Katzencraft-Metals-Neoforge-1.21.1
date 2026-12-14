@@ -171,6 +171,7 @@ public class ModBlocks {
     public static final DeferredBlock<Block> NETHER_PLATINUM_ORE = registerBlock("nether_platinum_ore",
             () -> new DropExperienceBlock(UniformInt.of(2, 4),
                     Block.Properties.ofFullCopy(Blocks.NETHERRACK)
+                            .strength(3.0f, 3.0f)
                             .requiresCorrectToolForDrops()));
 
     public static final DeferredBlock<Block> END_PLATINUM_ORE = registerBlock("end_platinum_ore",
@@ -197,6 +198,7 @@ public class ModBlocks {
     public static final DeferredBlock<Block> NETHER_MYTHRIL_ORE = registerBlock("nether_mythril_ore",
             () -> new DropExperienceBlock(UniformInt.of(2, 4),
                     Block.Properties.ofFullCopy(Blocks.NETHERRACK)
+                            .strength(4.5f, 3.0f)
                             .requiresCorrectToolForDrops()));
 
     public static final DeferredBlock<Block> END_MYTHRIL_ORE = registerBlock("end_mythril_ore",

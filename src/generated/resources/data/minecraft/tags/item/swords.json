@@ -1,5 +1,7 @@
 {
   "values": [
-    "katzencraftmetals:copper_sword"
+    "katzencraftmetals:copper_sword",
+    "katzencraftmetals:steel_sword",
+    "katzencraftmetals:mythril_sword"
   ]
 }

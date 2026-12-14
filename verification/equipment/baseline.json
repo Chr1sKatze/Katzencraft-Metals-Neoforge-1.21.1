@@ -556,7 +556,7 @@
     "durability": 512,
     "enchantability": 18,
     "attributes": {
-      "minecraft:generic.attack_damage|minecraft:base_attack_damage|MAINHAND|ADD_VALUE": 4.5,
+      "minecraft:generic.attack_damage|minecraft:base_attack_damage|MAINHAND|ADD_VALUE": 8.0,
       "minecraft:generic.attack_speed|minecraft:base_attack_speed|MAINHAND|ADD_VALUE": -3.0
     },
     "repairIron": false
@@ -646,7 +646,7 @@
     "durability": 1536,
     "enchantability": 25,
     "attributes": {
-      "minecraft:generic.attack_damage|minecraft:base_attack_damage|MAINHAND|ADD_VALUE": 6.5,
+      "minecraft:generic.attack_damage|minecraft:base_attack_damage|MAINHAND|ADD_VALUE": 10.0,
       "minecraft:generic.attack_speed|minecraft:base_attack_speed|MAINHAND|ADD_VALUE": -3.0
     },
     "repairIron": false

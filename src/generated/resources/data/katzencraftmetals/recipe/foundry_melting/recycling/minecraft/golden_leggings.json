@@ -1,0 +1,13 @@
+{
+  "type": "katzencraftmetals:foundry_melting",
+  "ingredient": {
+    "item": "minecraft:golden_leggings"
+  },
+  "molten_amount": 42,
+  "molten_metal": "minecraft:gold",
+  "processing_time": 700,
+  "recycling": {
+    "durability_scaling": true,
+    "minimum_ore": 1
+  }
+}
