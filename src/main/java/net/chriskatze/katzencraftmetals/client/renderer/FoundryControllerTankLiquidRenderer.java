@@ -99,6 +99,8 @@ final class FoundryControllerTankLiquidRenderer {
         final Map<BlockPos, Cell> cells = new LinkedHashMap<>();
         private final Map<BlockPos, Bounds> bounds = new LinkedHashMap<>();
         final List<FoundryTankJunctionMaterial.Face> junctionFrames = new ArrayList<>();
+        final Map<MoltenMetalDefinition, List<LayerJob>> layersByMetal = new LinkedHashMap<>();
+        final Map<MetalPair, List<InterfaceJob>> interfacesByPair = new LinkedHashMap<>();
 
         void update(Set<BlockPos> currentStructure, Map<ResourceLocation, Float> currentAmounts) {
             boolean changedStructure = !structure.equals(currentStructure);
@@ -136,8 +138,105 @@ final class FoundryControllerTankLiquidRenderer {
                         java.util.Collections.unmodifiableList(routes),
                         FoundryTankSurfaceRenderer.sideGlow(pos, layers)));
             }
+            rebuildBatches(next);
+        }
+
+        private void rebuildBatches(Map<BlockPos, List<FoundryTankRenderedMetalLayer>> rendered) {
+            layersByMetal.clear();
+            interfacesByPair.clear();
+
+            for (var entry : rendered.entrySet()) {
+                BlockPos pos = entry.getKey();
+                List<FoundryTankRenderedMetalLayer> localLayers = entry.getValue();
+                if (localLayers.isEmpty()) continue;
+
+                Cell cell = cells.get(pos);
+                var sideGlow = cell.sideGlow();
+
+                for (int layerIndex = 0; layerIndex < localLayers.size(); layerIndex++) {
+                    FoundryTankRenderedMetalLayer layer = localLayers.get(layerIndex);
+                    MoltenMetalDefinition definition = ModMoltenMetals.get(layer.metal()).orElse(null);
+                    if (definition == null) continue;
+
+                    FoundryTankLiquidGeometry geometry = cell.geometry().get(layerIndex);
+                    boolean differentAbove = hasDifferentMetalDirectlyAbove(pos, layer, localLayers, layers);
+                    boolean renderTop = layer.renderTop() && !differentAbove;
+                    boolean hasSideGlow = FoundryTankSurfaceRenderer.needsSideGlow(geometry, sideGlow);
+
+                    layersByMetal.computeIfAbsent(definition, ignored -> new ArrayList<>())
+                            .add(new LayerJob(pos, cell, layer, geometry, cell.routes().get(layerIndex), renderTop, hasSideGlow));
+                }
+
+                for (int index = 0; index + 1 < localLayers.size(); index++) {
+                    FoundryTankRenderedMetalLayer lower = localLayers.get(index);
+                    FoundryTankRenderedMetalLayer upper = localLayers.get(index + 1);
+                    if (lower.metal().equals(upper.metal())) continue;
+                    MoltenMetalDefinition lowerDef = ModMoltenMetals.get(lower.metal()).orElse(null);
+                    MoltenMetalDefinition upperDef = ModMoltenMetals.get(upper.metal()).orElse(null);
+                    if (lowerDef == null || upperDef == null) continue;
+
+                    InterfaceMetrics metrics = getInterfaceMetrics(lower, upper);
+                    if (!metrics.active()) continue;
+                    float boundaryY = (lower.maxY() + upper.minY()) * 0.5f;
+                    MetalPair pair = new MetalPair(lowerDef, upperDef);
+                    interfacesByPair.computeIfAbsent(pair, ignored -> new ArrayList<>())
+                            .add(new InterfaceJob(pos, cell, boundaryY,
+                                    boundaryY - metrics.bandHalfExtent(), boundaryY + metrics.bandHalfExtent(),
+                                    metrics, true, true));
+                }
+
+                FoundryTankRenderedMetalLayer lower = localLayers.getLast();
+                BlockPos abovePos = pos.above();
+                if (lower.maxY() >= 1.0f - LIQUID_EPSILON && structure.contains(abovePos)) {
+                    List<FoundryTankRenderedMetalLayer> aboveLayers = layers.get(abovePos);
+                    if (aboveLayers != null && !aboveLayers.isEmpty()) {
+                        FoundryTankRenderedMetalLayer upper = aboveLayers.getFirst();
+                        if (upper.minY() <= LIQUID_EPSILON && !lower.metal().equals(upper.metal())) {
+                            MoltenMetalDefinition lowerDef = ModMoltenMetals.get(lower.metal()).orElse(null);
+                            MoltenMetalDefinition upperDef = ModMoltenMetals.get(upper.metal()).orElse(null);
+                            if (lowerDef == null || upperDef == null) continue;
+                            InterfaceMetrics metrics = getInterfaceMetrics(lower, upper);
+                            if (!metrics.active()) continue;
+
+                            MetalPair pair = new MetalPair(lowerDef, upperDef);
+                            List<InterfaceJob> pairJobs = interfacesByPair.computeIfAbsent(pair, ignored -> new ArrayList<>());
+                            // Split cross-block seam strictly inside each cell's [0, 1] local Y so texture UVs never bleed outside the animated sprite frame.
+                            pairJobs.add(new InterfaceJob(pos, cell, 1.0f,
+                                    1.0f - metrics.bandHalfExtent(), 1.0f, metrics, false, true));
+                            Cell aboveCell = cells.get(abovePos);
+                            if (aboveCell != null) {
+                                pairJobs.add(new InterfaceJob(abovePos, aboveCell, 0.0f,
+                                        0.0f, metrics.bandHalfExtent(), metrics, true, false));
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
+
+    private record LayerJob(
+            BlockPos pos,
+            Cell cell,
+            FoundryTankRenderedMetalLayer layer,
+            FoundryTankLiquidGeometry geometry,
+            FoundryTankJunctionMaterial.Route route,
+            boolean renderTop,
+            boolean hasSideGlow
+    ) {}
+
+    private record MetalPair(MoltenMetalDefinition lower, MoltenMetalDefinition upper) {}
+
+    private record InterfaceJob(
+            BlockPos renderPos,
+            Cell cell,
+            float boundaryLocalY,
+            float subBottomY,
+            float subTopY,
+            InterfaceMetrics metrics,
+            boolean emitFallbackLower,
+            boolean emitFallbackUpper
+    ) {}
 
     private record Bounds(float minX, float maxX, float minZ, float maxZ) {}
 
@@ -246,137 +345,246 @@ final class FoundryControllerTankLiquidRenderer {
 
         List<FoundryTankJunctionMaterial.Face> junctionFrames = cached.junctionFrames;
         junctionFrames.clear();
-        for (BlockPos tankPos : structure) {
-            if(!visibleCells.contains(tankPos))continue;
-            List<FoundryTankRenderedMetalLayer> localLayers =
-                    renderedLayers.getOrDefault(tankPos, List.of());
+        boolean allVisible = visibleCells == structure;
 
-            if (localLayers.isEmpty()) {
-                continue;
-            }
+        // Pass 1A: Depth liquid pass grouped per metal (at most one BufferBuilder flush per metal).
+        for (var metalEntry : cached.layersByMetal.entrySet()) {
+            MoltenMetalDefinition definition = metalEntry.getKey();
+            List<LayerJob> jobs = metalEntry.getValue();
+            boolean surfaceShaderAvailable = FoundryTankSurfaceRenderType.get(definition.animatedTexture()) != null;
+            VertexConsumer depthConsumer = null;
 
-            Cell cell = cached.cells.get(tankPos);
-            float minX = cell.minX(), maxX = cell.maxX(), minZ = cell.minZ(), maxZ = cell.maxZ();
+            for (int i = 0; i < jobs.size(); i++) {
+                LayerJob job = jobs.get(i);
+                BlockPos tankPos = job.pos();
+                if (!allVisible && !visibleCells.contains(tankPos)) continue;
 
-            poseStack.pushPose();
-            poseStack.translate(
-                    tankPos.getX() - controllerPos.getX(),
-                    tankPos.getY() - controllerPos.getY(),
-                    tankPos.getZ() - controllerPos.getZ()
-            );
-            PoseStack.Pose pose = poseStack.last();
-
-            var sideGlow = cell.sideGlow();
-            for (int layerIndex = 0; layerIndex < localLayers.size(); layerIndex++) {
-                FoundryTankRenderedMetalLayer renderedLayer = localLayers.get(layerIndex);
-                MoltenMetalDefinition definition =
-                        ModMoltenMetals.get(renderedLayer.metal())
-                                .orElse(null);
-
-                if (definition == null) {
+                boolean emitDepthTop = !surfaceShaderAvailable && job.renderTop();
+                boolean emitDepthSides = !surfaceShaderAvailable || !job.hasSideGlow();
+                if (!emitDepthTop && job.layer().minY() > LIQUID_EPSILON && !job.layer().renderBottom() && !emitDepthSides) {
                     continue;
                 }
 
-                VertexConsumer consumer = bufferSource.getBuffer(
-                        FoundryTankLiquidDepthRenderType.get(
-                                definition.animatedTexture()
-                        )
+                if (depthConsumer == null) {
+                    depthConsumer = bufferSource.getBuffer(
+                            FoundryTankLiquidDepthRenderType.get(definition.animatedTexture())
+                    );
+                }
+
+                poseStack.pushPose();
+                poseStack.translate(
+                        tankPos.getX() - controllerPos.getX(),
+                        tankPos.getY() - controllerPos.getY(),
+                        tankPos.getZ() - controllerPos.getZ()
+                );
+                PoseStack.Pose pose = poseStack.last();
+
+                if (emitDepthTop) {
+                    FoundryTankLiquidQuads.renderLiquidHorizontalFace(
+                            Direction.UP, depthConsumer, pose,
+                            job.geometry().minX(), job.geometry().maxX(), job.geometry().surfaceY(),
+                            job.geometry().minZ(), job.geometry().maxZ(),
+                            packedOverlay, animationFrame.minV(), animationFrame.maxV()
+                    );
+                }
+
+                VertexConsumer junctionConsumer = FoundryTankJunctionMaterial.wrap(
+                        depthConsumer, junctionFrames, job.route(), level, tankPos
                 );
 
-                FoundryTankLiquidGeometry geometry = cell.geometry().get(layerIndex);
+                renderLayerBottom(tankPos, job.layer(), job.geometry(), renderedLayers,
+                        junctionConsumer, pose, packedOverlay, animationFrame.minV(), animationFrame.maxV());
 
-
-                /*
-                 * Do not render the old perfectly flat horizontal face when a
-                 * different molten metal begins immediately above this layer.
-                 *
-                 * The visual interface ribbon now represents that boundary.
-                 * Keeping the old internal top face as well makes its projected
-                 * edge show through the glass as a straight one-pixel strip.
-                 *
-                 * True exposed liquid surfaces still render normally.
-                 */
-                boolean differentMetalDirectlyAbove =
-                        hasDifferentMetalDirectlyAbove(
-                                tankPos,
-                                renderedLayer,
-                                localLayers,
-                                renderedLayers
+                if (emitDepthSides) {
+                    for (Direction side : Direction.Plane.HORIZONTAL) {
+                        renderLayerSide(
+                                tankPos, side, job.layer(), job.geometry(), renderedLayers,
+                                junctionConsumer, pose, packedOverlay,
+                                animationFrame.minV(), animationFrame.maxV()
                         );
+                    }
+                }
 
-                if (
-                        renderedLayer.renderTop()
-                                && !differentMetalDirectlyAbove
-                ) {
-                    FoundryTankSurfaceRenderer.render(
-                            bufferSource, consumer, pose, geometry, tankPos, structure,
-                            definition, surfaceCellCounts.get(tankPos.getY()), packedOverlay,
+                poseStack.popPose();
+            }
+        }
+
+        // Pass 1B: Surface/side-glow shader pass grouped per metal.
+        for (var metalEntry : cached.layersByMetal.entrySet()) {
+            MoltenMetalDefinition definition = metalEntry.getKey();
+            RenderType surfaceType = FoundryTankSurfaceRenderType.get(definition.animatedTexture());
+            if (surfaceType == null) continue;
+
+            List<LayerJob> jobs = metalEntry.getValue();
+            VertexConsumer surfaceConsumer = null;
+
+            for (int i = 0; i < jobs.size(); i++) {
+                LayerJob job = jobs.get(i);
+                if (!job.renderTop() && !job.hasSideGlow()) continue;
+                BlockPos tankPos = job.pos();
+                if (!allVisible && !visibleCells.contains(tankPos)) continue;
+
+                if (surfaceConsumer == null) {
+                    surfaceConsumer = bufferSource.getBuffer(surfaceType);
+                }
+
+                poseStack.pushPose();
+                poseStack.translate(
+                        tankPos.getX() - controllerPos.getX(),
+                        tankPos.getY() - controllerPos.getY(),
+                        tankPos.getZ() - controllerPos.getZ()
+                );
+                PoseStack.Pose pose = poseStack.last();
+
+                if (job.renderTop()) {
+                    FoundryTankSurfaceRenderer.renderToConsumer(
+                            surfaceConsumer, pose, job.geometry(), tankPos, structure,
+                            definition, surfaceCellCounts.getOrDefault(tankPos.getY(), 1),
                             animationFrame.minV(), animationFrame.maxV()
                     );
                 }
 
-                // Switching to the surface shader finishes a shared buffer. Reacquire
-                // the side consumer before wrapping it for the existing junction fixes.
-                consumer = bufferSource.getBuffer(FoundryTankLiquidDepthRenderType.get(definition.animatedTexture()));
-                VertexConsumer junctionConsumer = FoundryTankJunctionMaterial.wrap(consumer, junctionFrames,
-                        cell.routes().get(layerIndex), level, tankPos);
-
-                renderLayerBottom(tankPos, renderedLayer, geometry, renderedLayers,
-                        junctionConsumer, pose, packedOverlay, animationFrame.minV(), animationFrame.maxV());
-
-                if (sideGlow != null) {
-                    // Shade existing exposed sides only. Bottoms and frame-classified
-                    // junction pieces retain their original material and depth state.
-                    consumer = FoundryTankSurfaceRenderer.sideConsumer(bufferSource, consumer,
-                            geometry, definition, animationFrame.minV(), animationFrame.maxV(), sideGlow);
-                    junctionConsumer = FoundryTankJunctionMaterial.wrap(consumer, junctionFrames,
-                            cell.routes().get(layerIndex), level, tankPos);
-                }
-
-                for (Direction side : Direction.Plane.HORIZONTAL) {
-                    renderLayerSide(
-                            tankPos,
-                            side,
-                            renderedLayer,
-                            geometry,
-                            renderedLayers,
-                            junctionConsumer,
-                            pose,
-                            packedOverlay,
-                            animationFrame.minV(),
-                            animationFrame.maxV()
+                if (job.hasSideGlow()) {
+                    VertexConsumer glowConsumer = FoundryTankSurfaceRenderer.wrapSideConsumer(
+                            surfaceConsumer, job.cell().sideGlow(), definition,
+                            animationFrame.minV(), animationFrame.maxV()
                     );
+                    VertexConsumer junctionConsumer = FoundryTankJunctionMaterial.wrap(
+                            glowConsumer, junctionFrames, job.route(), level, tankPos
+                    );
+                    for (Direction side : Direction.Plane.HORIZONTAL) {
+                        renderLayerSide(
+                                tankPos, side, job.layer(), job.geometry(), renderedLayers,
+                                junctionConsumer, pose, packedOverlay,
+                                animationFrame.minV(), animationFrame.maxV()
+                        );
+                    }
                 }
 
-
+                poseStack.popPose();
             }
+        }
 
-            /*
-             * Render the material interfaces only after the normal liquid
-             * volume. The base slabs therefore remain the source of truth for
-             * quantity while the ribbon acts purely as visual polish.
-             */
-            renderMetalInterfaceSeams(
-                    controllerPos,
-                    tankPos,
-                    structure,
-                    localLayers,
-                    renderedLayers,
-                    sideGlow,
-                    minX,
-                    maxX,
-                    minZ,
-                    maxZ,
-                    level.getGameTime(),
-                    partialTick,
-                    pose,
-                    bufferSource,
-                    packedOverlay,
-                    animationFrame.minV(),
-                    animationFrame.maxV()
+        // Pass 1C: Metal-to-metal wavy interface bands grouped per ordered metal pair.
+        long gameTime = level.getGameTime();
+        for (var pairEntry : cached.interfacesByPair.entrySet()) {
+            MetalPair pair = pairEntry.getKey();
+            List<InterfaceJob> jobs = pairEntry.getValue();
+            long interfaceSeed = createInterfaceSeed(controllerPos, pair.lower().id(), pair.upper().id());
+            RenderType blendRenderType = FoundryMetalBlendRenderType.get(
+                    pair.lower().animatedTexture(), pair.upper().animatedTexture()
             );
 
-            poseStack.popPose();
+            if (blendRenderType != null) {
+                VertexConsumer blendBaseConsumer = null;
+                for (int i = 0; i < jobs.size(); i++) {
+                    InterfaceJob job = jobs.get(i);
+                    BlockPos tankPos = job.renderPos();
+                    if (!allVisible && !visibleCells.contains(tankPos)) continue;
+
+                    if (blendBaseConsumer == null) {
+                        blendBaseConsumer = bufferSource.getBuffer(blendRenderType);
+                    }
+
+                    VertexConsumer blendConsumer = FoundryTankSurfaceRenderer.interfaceConsumer(
+                            blendBaseConsumer, job.cell().sideGlow(),
+                            pair.lower(), pair.upper(),
+                            animationFrame.minV(), animationFrame.maxV()
+                    );
+
+                    poseStack.pushPose();
+                    poseStack.translate(
+                            tankPos.getX() - controllerPos.getX(),
+                            tankPos.getY() - controllerPos.getY(),
+                            tankPos.getZ() - controllerPos.getZ()
+                    );
+                    PoseStack.Pose pose = poseStack.last();
+
+                    for (Direction side : Direction.Plane.HORIZONTAL) {
+                        if (structure.contains(tankPos.relative(side))) continue;
+                        renderInterfaceShaderBand(
+                                side, blendConsumer, pose, tankPos,
+                                job.cell().minX(), job.cell().maxX(), job.cell().minZ(), job.cell().maxZ(),
+                                job.boundaryLocalY(), job.subBottomY(), job.subTopY(), job.metrics(),
+                                interfaceSeed, gameTime, partialTick,
+                                animationFrame.minV(), animationFrame.maxV()
+                        );
+                    }
+
+                    poseStack.popPose();
+                }
+            } else {
+                // Shader unavailable fallback: group lower-metal corrections then upper-metal corrections.
+                VertexConsumer lowerConsumer = null;
+                for (int i = 0; i < jobs.size(); i++) {
+                    InterfaceJob job = jobs.get(i);
+                    if (!job.emitFallbackLower()) continue;
+                    BlockPos tankPos = job.renderPos();
+                    if (!allVisible && !visibleCells.contains(tankPos)) continue;
+
+                    if (lowerConsumer == null) {
+                        lowerConsumer = bufferSource.getBuffer(
+                                FoundryTankLiquidDepthRenderType.get(pair.lower().animatedTexture())
+                        );
+                    }
+
+                    poseStack.pushPose();
+                    poseStack.translate(
+                            tankPos.getX() - controllerPos.getX(),
+                            tankPos.getY() - controllerPos.getY(),
+                            tankPos.getZ() - controllerPos.getZ()
+                    );
+                    PoseStack.Pose pose = poseStack.last();
+
+                    for (Direction side : Direction.Plane.HORIZONTAL) {
+                        if (structure.contains(tankPos.relative(side))) continue;
+                        renderInterfaceCorrection(
+                                side, true, lowerConsumer, pose, tankPos,
+                                job.cell().minX(), job.cell().maxX(), job.cell().minZ(), job.cell().maxZ(),
+                                job.boundaryLocalY(), job.metrics().waveAmplitude(),
+                                interfaceSeed, gameTime, partialTick, packedOverlay,
+                                animationFrame.minV(), animationFrame.maxV()
+                        );
+                    }
+
+                    poseStack.popPose();
+                }
+
+                VertexConsumer upperConsumer = null;
+                for (int i = 0; i < jobs.size(); i++) {
+                    InterfaceJob job = jobs.get(i);
+                    if (!job.emitFallbackUpper()) continue;
+                    BlockPos tankPos = job.renderPos();
+                    if (!allVisible && !visibleCells.contains(tankPos)) continue;
+
+                    if (upperConsumer == null) {
+                        upperConsumer = bufferSource.getBuffer(
+                                FoundryTankLiquidDepthRenderType.get(pair.upper().animatedTexture())
+                        );
+                    }
+
+                    poseStack.pushPose();
+                    poseStack.translate(
+                            tankPos.getX() - controllerPos.getX(),
+                            tankPos.getY() - controllerPos.getY(),
+                            tankPos.getZ() - controllerPos.getZ()
+                    );
+                    PoseStack.Pose pose = poseStack.last();
+
+                    for (Direction side : Direction.Plane.HORIZONTAL) {
+                        if (structure.contains(tankPos.relative(side))) continue;
+                        renderInterfaceCorrection(
+                                side, false, upperConsumer, pose, tankPos,
+                                job.cell().minX(), job.cell().maxX(), job.cell().minZ(), job.cell().maxZ(),
+                                job.boundaryLocalY(), job.metrics().waveAmplitude(),
+                                interfaceSeed, gameTime, partialTick, packedOverlay,
+                                animationFrame.minV(), animationFrame.maxV()
+                        );
+                    }
+
+                    poseStack.popPose();
+                }
+            }
         }
         // Hotspots can span neighboring cells. Complete their liquid backing
         // before submitting any surface effects, without extra world queries.
@@ -396,7 +604,7 @@ final class FoundryControllerTankLiquidRenderer {
         }
 
         for (BlockPos tankPos : structure) {
-            if(!visibleCells.contains(tankPos))continue;
+            if(!allVisible && !visibleCells.contains(tankPos))continue;
             List<FoundryTankRenderedMetalLayer> layers = renderedLayers.getOrDefault(tankPos, List.of());
             if (layers.isEmpty() || !allLayersEmpty(renderedLayers.get(tankPos.above()))) continue;
             FoundryTankRenderedMetalLayer layer = layers.getLast();
@@ -407,7 +615,9 @@ final class FoundryControllerTankLiquidRenderer {
             poseStack.pushPose();
             poseStack.translate(tankPos.getX() - controllerPos.getX(), tankPos.getY() - controllerPos.getY(),
                     tankPos.getZ() - controllerPos.getZ());
-            surfaceEffects.renderAndSpawn(identity, level, origin, tankPos, structure, definition, geometry, renderedLayers,
+            surfaceEffects.renderAndSpawn(identity, level, origin, tankPos, structure,
+                    surfaceCellCounts.getOrDefault(tankPos.getY(), 1),
+                    definition, geometry, renderedLayers,
                     partialTick, poseStack.last(), bufferSource, packedOverlay,
                     animationFrame.minV(), animationFrame.maxV());
             poseStack.popPose();
@@ -775,283 +985,6 @@ final class FoundryControllerTankLiquidRenderer {
     }
 
     /**
-     * Adds the visual mixing ribbon between different molten metals.
-     *
-     * Same-block interfaces are handled directly between adjacent local layers.
-     * If one metal completely fills this Tank block and a different metal starts
-     * in the Tank directly above, the ribbon is allowed to cross the block seam
-     * so a large multi-block Foundry still reads as one continuous vessel.
-     */
-    private static void renderMetalInterfaceSeams(
-            BlockPos controllerPos,
-            BlockPos tankPos,
-            Set<BlockPos> structure,
-            List<FoundryTankRenderedMetalLayer> localLayers,
-            Map<BlockPos, List<FoundryTankRenderedMetalLayer>> allLayers,
-            FoundryTankSurfaceRenderer.SideGlow sideGlow,
-            float minX,
-            float maxX,
-            float minZ,
-            float maxZ,
-            long gameTime,
-            float partialTick,
-            PoseStack.Pose pose,
-            MultiBufferSource bufferSource,
-            int packedOverlay,
-            float frameMinV,
-            float frameMaxV
-    ) {
-        // Interfaces contribute only exterior side ribbons. The complete
-        // liquid volume owns its exposed horizontal top and bottom faces.
-        for (int index = 0; index + 1 < localLayers.size(); index++) {
-            FoundryTankRenderedMetalLayer lower = localLayers.get(index);
-            FoundryTankRenderedMetalLayer upper = localLayers.get(index + 1);
-
-            if (lower.metal().equals(upper.metal())) {
-                continue;
-            }
-
-            float boundaryY =
-                    (lower.maxY() + upper.minY()) * 0.5f;
-
-            renderMetalInterfaceSeam(
-                    controllerPos,
-                    tankPos,
-                    structure,
-                    sideGlow,
-                    lower,
-                    upper,
-                    boundaryY,
-                    minX,
-                    maxX,
-                    minZ,
-                    maxZ,
-                    gameTime,
-                    partialTick,
-                    pose,
-                    bufferSource,
-                    packedOverlay,
-                    frameMinV,
-                    frameMaxV
-            );
-        }
-
-        /*
-         * The density-sorted stack can also change metal exactly at Y=1.0
-         * between this Tank block and the one above it.
-         */
-        FoundryTankRenderedMetalLayer lower = localLayers.getLast();
-
-        if (
-                lower.maxY() >= 1.0f - LIQUID_EPSILON
-                        && structure.contains(tankPos.above())
-        ) {
-            List<FoundryTankRenderedMetalLayer> aboveLayers =
-                    allLayers.get(tankPos.above());
-
-            if (aboveLayers != null && !aboveLayers.isEmpty()) {
-                FoundryTankRenderedMetalLayer upper = aboveLayers.getFirst();
-
-                if (
-                        upper.minY() <= LIQUID_EPSILON
-                                && !lower.metal().equals(upper.metal())
-                ) {
-                    renderMetalInterfaceSeam(
-                            controllerPos,
-                            tankPos,
-                            structure,
-                            sideGlow,
-                            lower,
-                            upper,
-                            1.0f,
-                            minX,
-                            maxX,
-                            minZ,
-                            maxZ,
-                            gameTime,
-                            partialTick,
-                            pose,
-                            bufferSource,
-                            packedOverlay,
-                            frameMinV,
-                            frameMaxV
-                    );
-                }
-            }
-        }
-    }
-
-    private static void renderMetalInterfaceSeam(
-            BlockPos controllerPos,
-            BlockPos tankPos,
-            Set<BlockPos> structure,
-            FoundryTankSurfaceRenderer.SideGlow sideGlow,
-            FoundryTankRenderedMetalLayer lowerLayer,
-            FoundryTankRenderedMetalLayer upperLayer,
-            float boundaryY,
-            float minX,
-            float maxX,
-            float minZ,
-            float maxZ,
-            long gameTime,
-            float partialTick,
-            PoseStack.Pose pose,
-            MultiBufferSource bufferSource,
-            int packedOverlay,
-            float frameMinV,
-            float frameMaxV
-    ) {
-        MoltenMetalDefinition lowerDefinition =
-                ModMoltenMetals.get(lowerLayer.metal())
-                        .orElse(null);
-
-        MoltenMetalDefinition upperDefinition =
-                ModMoltenMetals.get(upperLayer.metal())
-                        .orElse(null);
-
-        if (lowerDefinition == null || upperDefinition == null) {
-            return;
-        }
-
-        InterfaceMetrics metrics =
-                getInterfaceMetrics(
-                        lowerLayer,
-                        upperLayer
-                );
-
-        long interfaceSeed =
-                createInterfaceSeed(
-                        controllerPos,
-                        lowerLayer.metal(),
-                        upperLayer.metal()
-                );
-
-        // A metal-to-metal contact is inside the pooled volume, not an
-        // exposed surface. Emit only its exterior side treatment below;
-        // horizontal UP/DOWN closures would expose submerged sheets to a
-        // camera inside the tank. Keep exposed top texture animation separate.
-        if (!metrics.active()) {
-            return;
-        }
-
-        RenderType blendRenderType =
-                FoundryMetalBlendRenderType.get(
-                        lowerDefinition.animatedTexture(),
-                        upperDefinition.animatedTexture()
-                );
-
-        if (blendRenderType != null) {
-            VertexConsumer blendConsumer =
-                    FoundryTankSurfaceRenderer.interfaceConsumer(bufferSource.getBuffer(blendRenderType),
-                            sideGlow,
-                            lowerDefinition, upperDefinition, frameMinV, frameMaxV);
-
-            for (Direction side : Direction.Plane.HORIZONTAL) {
-                if (structure.contains(tankPos.relative(side))) {
-                    continue;
-                }
-
-                renderInterfaceShaderBand(
-                        side,
-                        blendConsumer,
-                        pose,
-                        tankPos,
-                        minX,
-                        maxX,
-                        minZ,
-                        maxZ,
-                        boundaryY,
-                        metrics,
-                        interfaceSeed,
-                        gameTime,
-                        partialTick,
-                        frameMinV,
-                        frameMaxV
-                );
-            }
-
-            return;
-        }
-
-        /*
-         * Shader unavailable: fall back to the clean one-sided wavy correction
-         * that was already proven visually stable.
-         *
-         * Finish each material pass before requesting the next buffer: a
-         * getBuffer() switch may finish the current BufferBuilder.
-         */
-        VertexConsumer lowerConsumer =
-                bufferSource.getBuffer(
-                        FoundryTankLiquidDepthRenderType.get(
-                                lowerDefinition.animatedTexture()
-                        )
-                );
-
-        for (Direction side : Direction.Plane.HORIZONTAL) {
-            if (structure.contains(tankPos.relative(side))) {
-                continue;
-            }
-
-            renderInterfaceCorrection(
-                    side,
-                    true,
-                    lowerConsumer,
-                    pose,
-                    tankPos,
-                    minX,
-                    maxX,
-                    minZ,
-                    maxZ,
-                    boundaryY,
-                    metrics.waveAmplitude(),
-                    interfaceSeed,
-                    gameTime,
-                    partialTick,
-                    packedOverlay,
-                    frameMinV,
-                    frameMaxV
-            );
-        }
-
-        /*
-         * Same rule for the upper fallback pass: request it only when we are
-         * ready to emit its complete set of vertices.
-         */
-        VertexConsumer upperConsumer =
-                bufferSource.getBuffer(
-                        FoundryTankLiquidDepthRenderType.get(
-                                upperDefinition.animatedTexture()
-                        )
-                );
-
-        for (Direction side : Direction.Plane.HORIZONTAL) {
-            if (structure.contains(tankPos.relative(side))) {
-                continue;
-            }
-
-            renderInterfaceCorrection(
-                    side,
-                    false,
-                    upperConsumer,
-                    pose,
-                    tankPos,
-                    minX,
-                    maxX,
-                    minZ,
-                    maxZ,
-                    boundaryY,
-                    metrics.waveAmplitude(),
-                    interfaceSeed,
-                    gameTime,
-                    partialTick,
-                    packedOverlay,
-                    frameMinV,
-                    frameMaxV
-            );
-        }
-    }
-
-    /**
      * Draws only the part required to move the visible boundary away from its
      * exact flat quantity line.
      *
@@ -1253,6 +1186,8 @@ final class FoundryControllerTankLiquidRenderer {
             float minZ,
             float maxZ,
             float boundaryY,
+            float bottomY,
+            float topY,
             InterfaceMetrics metrics,
             long interfaceSeed,
             long gameTime,
@@ -1260,6 +1195,9 @@ final class FoundryControllerTankLiquidRenderer {
             float frameMinV,
             float frameMaxV
     ) {
+        if (topY - bottomY <= LIQUID_EPSILON) {
+            return;
+        }
         float horizontalMin =
                 switch (side) {
                     case NORTH, SOUTH -> minX;
@@ -1277,12 +1215,6 @@ final class FoundryControllerTankLiquidRenderer {
                             "Interface side must be horizontal."
                     );
                 };
-
-        float bottomY =
-                boundaryY - metrics.bandHalfExtent();
-
-        float topY =
-                boundaryY + metrics.bandHalfExtent();
 
         for (int segment = 0; segment < INTERFACE_SEGMENTS_PER_BLOCK; segment++) {
             float start =

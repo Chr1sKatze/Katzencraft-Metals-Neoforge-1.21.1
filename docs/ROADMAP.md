@@ -58,16 +58,13 @@ Milestones are ordered P0 -> P5 so foundational correctness, persistence, and bu
 
 ## P3 — Rendering Optimization, Polish & JEI Discoverability
 
-### P3.1 — Molten Renderer Draw-Call Batching & UV-Bleed Fix
-- **Purpose**: Fix cross-block interface UV bleed at `Y = 1.0`; group `FoundryControllerTankLiquidRenderer` vertex emission by pass/metal to eliminate per-cell `endBatch()` thrashing; eliminate per-frame smoother/AABB/surface-count allocations; fix `FoundryFaucetBlockEntityRenderer.shouldRenderOffScreen` and `FoundryControllerBlockEntityRenderer` buffer unwrapping; migrate `CorrectionPart` past 64 bits before adding new frame parts.
-- **Why It Matters**: Improves FPS/frame-time consistency on large 4×4×4 multi-metal vessels and fixes visual seam artifacts.
-- **Technical Risk**: Medium (shader/vertex winding precision); protect with `FoundryHorizontalSeamChecks` + `FoundrySideAllocationChecks` + JFR before/after captures (`FOUNDRY_PERFORMANCE.md`).
-- **Validation & Completion Criteria**: Bit-for-bit regression checks + paired JFR/FPS & visual inspection in-game.
+### P3.1 — Molten Renderer Draw-Call Batching & UV-Bleed Fix *(COMPLETED)*
+- **Scope**: Split cross-block metal interface bands at `Y = 1.0` across lower and upper cells (`[1 - bandHalfExtent, 1]` and `[0, bandHalfExtent]`) so texture UVs never bleed past `[frameMinV, frameMaxV]`; grouped `FoundryControllerTankLiquidRenderer` vertex emission by pass (`Depth`, `Surface`, `Interface`, `JunctionFrame`, `SurfaceEffects`) and metal/pair via `LayerCache` batches; cached `FoundryControllerBlockEntityRenderer.getRenderBoundingBox` per network snapshot; changed `FoundryFaucetBlockEntityRenderer.shouldRenderOffScreen` to `false` and fixed `DOWN` Faucet bounds; switched `FoundryControllerLiquidSmoother` to primitive arrays + settled map caching; passed cached `surfaceCellCounts` & used `MutableBlockPos` in `FoundryControllerSurfaceEffectsRenderer`; added 64-bit `CorrectionPart` guard in `FoundryTankConnectedFrameModel`.
+- **Validation**: Verified via `FoundryHorizontalSeamChecks`, `FoundrySideAllocationChecks`, `FoundryRenderCacheChecks`, and `FoundryIntegrityChecks` (`build` + headless `runData`). Live in-game FPS/visual confirmation required.
 
-### P3.2 — UI Polish, Final Artwork & JEI Integration
-- **Purpose**: Fix `FoundryControllerScreen` `E`-key focus trap and unlocalized screen strings; wire `foundry_button.png`; integrate optional **JEI** recipe categories for Foundry Melting, Recycling, and Alloying; await user-authored Copper tool/armor sprites, 8 `foundry_control_*` toggle icons, and per-metal Table ingot textures (keeping `foundry_table_ingot_base.png` fallback).
-- **Dependencies**: P3.1 + JEI API `compileOnly` / `localRuntime` setup (once approved).
-- **Validation & Completion Criteria**: `EquipmentChecks`, `FoundryControlChecks`, JEI recipe display checks, and in-game verification.
+### P3.2 — UI Polish & Control Artwork *(COMPLETED — JEI Follow-Up Pending)*
+- **Scope**: Fixed `FoundryControllerScreen` `E`-key (`keyInventory`) focus trap while editing `alloyQuantityBox`; upgraded `foundry_lever.png` and `foundry_button.png` to match the forged-iron + basalt-slate palette of `foundry_controller` / `foundry_table`, added custom button models (`custom_foundry_button*`), and rewired `ModBlockStateProvider` with `.uvLock(false)`.
+- **Remaining in P3.3 (Next)**: Integrate optional **JEI** recipe categories for Foundry Melting, Recycling, and Alloying; await user-authored Copper tool/armor sprites, 8 `foundry_control_*` toggle icons, and per-metal Table ingot textures (keeping `foundry_table_ingot_base.png` fallback).
 
 ---
 

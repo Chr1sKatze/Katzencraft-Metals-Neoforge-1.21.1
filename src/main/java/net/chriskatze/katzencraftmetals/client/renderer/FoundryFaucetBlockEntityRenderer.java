@@ -216,13 +216,19 @@ public class FoundryFaucetBlockEntityRenderer
                         tankPos.getZ()
                 );
 
+        int maxY =
+                Math.max(
+                        faucetPos.getY(),
+                        tankPos.getY()
+                );
+
         return new AABB(
                 minX,
                 faucetPos.getY()
                         - FoundryFaucetBlockEntity.MAX_BASIN_DISTANCE,
                 minZ,
                 maxX + 1.0,
-                faucetPos.getY() + 1.0,
+                maxY + 1.0,
                 maxZ + 1.0
         );
     }
@@ -256,6 +262,6 @@ public class FoundryFaucetBlockEntityRenderer
     public boolean shouldRenderOffScreen(
             FoundryFaucetBlockEntity faucet
     ) {
-        return true;
+        return false;
     }
 }

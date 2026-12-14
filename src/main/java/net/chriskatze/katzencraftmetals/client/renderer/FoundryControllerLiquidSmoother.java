@@ -7,6 +7,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -26,142 +27,142 @@ final class FoundryControllerLiquidSmoother {
 
     Map<ResourceLocation, Float> getDisplayedAmounts(Object identity, Level level,
             Map<ResourceLocation, Integer> targetAmounts, int capacity, float partialTick) {
-        if(level==null)return Map.of();
+        if (level == null) return Map.of();
         double renderTime = level.getGameTime() + partialTick;
+        List<MoltenMetalDefinition> ordered = ModMoltenMetals.heaviestFirst();
 
-        State state = states.computeIfAbsent(
-                identity,
-                ignored -> new State(
-                        createTargetBoundaries(targetAmounts),
-                        renderTime
-                )
-        );
-
-        Map<ResourceLocation, Float> displayedBoundaries =
-                state.updateAndGet(
-                        createTargetBoundaries(targetAmounts),
-                        renderTime
-                );
-
-        Map<ResourceLocation, Float> displayedAmounts =
-                new LinkedHashMap<>();
-
-        float previousBoundary = 0.0f;
-
-        for (MoltenMetalDefinition definition : ModMoltenMetals.heaviestFirst()) {
-            float boundary = Mth.clamp(
-                    displayedBoundaries.getOrDefault(
-                            definition.id(),
-                            previousBoundary
-                    ),
-                    previousBoundary,
-                    capacity
-            );
-
-            float amount = Math.max(0.0f, boundary - previousBoundary);
-
-            if (amount > 0.0001f) {
-                displayedAmounts.put(definition.id(), amount);
-            }
-
-            previousBoundary = boundary;
+        State state = states.get(identity);
+        if (state == null || state.ordered != ordered) {
+            state = new State(ordered, targetAmounts, renderTime);
+            states.put(identity, state);
         }
 
-        return displayedAmounts;
-    }
-
-    private static Map<ResourceLocation, Float> createTargetBoundaries(
-            Map<ResourceLocation, Integer> amounts
-    ) {
-        Map<ResourceLocation, Float> result = new LinkedHashMap<>();
-        float cumulative = 0.0f;
-
-        for (MoltenMetalDefinition definition : ModMoltenMetals.heaviestFirst()) {
-            cumulative += Math.max(
-                    0,
-                    amounts.getOrDefault(definition.id(), 0)
-            );
-            result.put(definition.id(), cumulative);
-        }
-
-        return result;
+        return state.updateAndGet(targetAmounts, capacity, renderTime);
     }
 
     private static final class State {
 
-        private final Map<ResourceLocation, Animation> animations =
-                new LinkedHashMap<>();
+        private final List<MoltenMetalDefinition> ordered;
+        private final ResourceLocation[] ids;
+        private final float[] starts;
+        private final float[] targets;
+        private final double[] startTimes;
+        private final float[] durations;
+        private final float[] sampled;
+        private final int[] lastTargets;
+        private Map<ResourceLocation, Float> cachedDisplayedAmounts;
+        private int lastCapacity = -1;
+        private boolean settled;
 
         private State(
-                Map<ResourceLocation, Float> initialTargets,
+                List<MoltenMetalDefinition> ordered,
+                Map<ResourceLocation, Integer> initialAmounts,
                 double time
         ) {
-            for (MoltenMetalDefinition definition : ModMoltenMetals.heaviestFirst()) {
-                float target = initialTargets.getOrDefault(definition.id(), 0.0f);
-                animations.put(
-                        definition.id(),
-                        new Animation(target, target, time, 0.0f)
-                );
+            this.ordered = ordered;
+            int count = ordered.size();
+            this.ids = new ResourceLocation[count];
+            this.starts = new float[count];
+            this.targets = new float[count];
+            this.startTimes = new double[count];
+            this.durations = new float[count];
+            this.sampled = new float[count];
+            this.lastTargets = new int[count];
+
+            float cumulative = 0.0f;
+            for (int i = 0; i < count; i++) {
+                ResourceLocation id = ordered.get(i).id();
+                int raw = Math.max(0, initialAmounts.getOrDefault(id, 0));
+                cumulative += raw;
+                ids[i] = id;
+                lastTargets[i] = raw;
+                starts[i] = cumulative;
+                targets[i] = cumulative;
+                startTimes[i] = time;
+                durations[i] = 0.0f;
             }
         }
 
         private Map<ResourceLocation, Float> updateAndGet(
-                Map<ResourceLocation, Float> targets,
+                Map<ResourceLocation, Integer> targetAmounts,
+                int capacity,
                 double time
         ) {
-            Map<ResourceLocation, Float> result = new LinkedHashMap<>();
+            int count = ids.length;
+            boolean sameTargets = (capacity == lastCapacity);
+            if (sameTargets) {
+                for (int i = 0; i < count; i++) {
+                    int raw = Math.max(0, targetAmounts.getOrDefault(ids[i], 0));
+                    if (raw != lastTargets[i]) {
+                        sameTargets = false;
+                        break;
+                    }
+                }
+            }
+
+            if (sameTargets && settled && cachedDisplayedAmounts != null) {
+                return cachedDisplayedAmounts;
+            }
+
+            float cumulative = 0.0f;
             float previous = 0.0f;
+            boolean allDone = true;
 
-            for (MoltenMetalDefinition definition : ModMoltenMetals.heaviestFirst()) {
-                ResourceLocation metal = definition.id();
-                Animation animation = animations.get(metal);
-                float current = animation.sample(time);
-                float target = targets.getOrDefault(metal, 0.0f);
+            for (int i = 0; i < count; i++) {
+                int raw = Math.max(0, targetAmounts.getOrDefault(ids[i], 0));
+                lastTargets[i] = raw;
+                cumulative += raw;
 
-                if (Math.abs(target - animation.target()) > 0.0001f) {
-                    float duration = target >= current
+                float current = sample(i, time);
+                if (Math.abs(cumulative - targets[i]) > 0.0001f) {
+                    float duration = cumulative >= current
                             ? RISE_ANIMATION_TICKS
                             : DRAIN_ANIMATION_TICKS;
+                    starts[i] = current;
+                    targets[i] = cumulative;
+                    startTimes[i] = time;
+                    durations[i] = Math.max(1.0f, duration);
+                    current = sample(i, time);
+                }
 
-                    animation = new Animation(
-                            current,
-                            target,
-                            time,
-                            Math.max(1.0f, duration)
-                    );
-                    animations.put(metal, animation);
-                    current = animation.sample(time);
+                if (durations[i] > 0.0f && time < startTimes[i] + durations[i]) {
+                    allDone = false;
                 }
 
                 current = Math.max(previous, current);
-                result.put(metal, current);
+                sampled[i] = current;
                 previous = current;
             }
 
-            return result;
-        }
-    }
+            Map<ResourceLocation, Float> displayedAmounts = new LinkedHashMap<>();
+            float previousBoundary = 0.0f;
 
-    private record Animation(
-            float start,
-            float target,
-            double startTime,
-            float duration
-    ) {
-        float sample(
-                double time
-        ) {
-            if (duration <= 0.0f) {
-                return target;
+            for (int i = 0; i < count; i++) {
+                float boundary = Mth.clamp(sampled[i], previousBoundary, capacity);
+                float amount = Math.max(0.0f, boundary - previousBoundary);
+                if (amount > 0.0001f) {
+                    displayedAmounts.put(ids[i], amount);
+                }
+                previousBoundary = boundary;
             }
 
+            lastCapacity = capacity;
+            settled = allDone;
+            cachedDisplayedAmounts = Map.copyOf(displayedAmounts);
+            return cachedDisplayedAmounts;
+        }
+
+        private float sample(int index, double time) {
+            float duration = durations[index];
+            if (duration <= 0.0f) {
+                return targets[index];
+            }
             float progress = Mth.clamp(
-                    (float) ((time - startTime) / duration),
+                    (float) ((time - startTimes[index]) / duration),
                     0.0f,
                     1.0f
             );
-
-            return Mth.lerp(progress, start, target);
+            return Mth.lerp(progress, starts[index], targets[index]);
         }
     }
 }

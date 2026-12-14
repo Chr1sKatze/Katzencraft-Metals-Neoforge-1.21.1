@@ -15,7 +15,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Single renderer for dynamic Foundry visuals.
@@ -34,6 +36,16 @@ public final class FoundryControllerBlockEntityRenderer
 
     private final FoundryControllerTankLiquidRenderer liquidRenderer =
             new FoundryControllerTankLiquidRenderer();
+
+    private final Map<FoundryControllerBlockEntity, CachedBounds> boundsCache =
+            new WeakHashMap<>();
+
+    private record CachedBounds(
+            FoundryTankNetwork network,
+            BlockPos controllerPos,
+            AABB bounds
+    ) {
+    }
 
     public FoundryControllerBlockEntityRenderer(
             BlockEntityRendererProvider.Context context
@@ -198,26 +210,24 @@ public final class FoundryControllerBlockEntityRenderer
             FoundryControllerBlockEntity controller
     ) {
         FoundryTankNetwork network = controller.getOwnedTankNetwork();
+        BlockPos controllerPos = controller.getBlockPos();
 
         if (network == null || network.getTankPositions().isEmpty()) {
-            BlockPos pos = controller.getBlockPos();
-            return new AABB(pos);
+            return new AABB(controllerPos);
         }
 
-        Set<BlockPos> structure =
-                getPhysicalClientStructure(
-                        controller,
-                        network
-                );
-
-        if (structure.isEmpty()) {
-            BlockPos pos = controller.getBlockPos();
-            return new AABB(pos);
+        CachedBounds cached = boundsCache.get(controller);
+        if (cached != null
+                && cached.network == network
+                && cached.controllerPos.equals(controllerPos)) {
+            return cached.bounds;
         }
 
-        int minX = controller.getBlockPos().getX();
-        int minY = controller.getBlockPos().getY();
-        int minZ = controller.getBlockPos().getZ();
+        Set<BlockPos> structure = network.getTankPositions();
+
+        int minX = controllerPos.getX();
+        int minY = controllerPos.getY();
+        int minZ = controllerPos.getZ();
         int maxX = minX;
         int maxY = minY;
         int maxZ = minZ;
@@ -231,7 +241,7 @@ public final class FoundryControllerBlockEntityRenderer
             maxZ = Math.max(maxZ, pos.getZ());
         }
 
-        return new AABB(
+        AABB computed = new AABB(
                 minX,
                 minY,
                 minZ,
@@ -239,5 +249,7 @@ public final class FoundryControllerBlockEntityRenderer
                 maxY + 18.0D / 16.0D, // Include the custom hatch above the tank.
                 maxZ + 1.0D
         );
+        boundsCache.put(controller, new CachedBounds(network, controllerPos.immutable(), computed));
+        return computed;
     }
 }

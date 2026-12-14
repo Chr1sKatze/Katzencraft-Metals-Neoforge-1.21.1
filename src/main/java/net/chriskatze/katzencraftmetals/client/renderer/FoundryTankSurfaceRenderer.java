@@ -39,7 +39,12 @@ final class FoundryTankSurfaceRenderer {
                     g.minX(), g.maxX(), g.surfaceY(), g.minZ(), g.maxZ(), overlay, minV, maxV);
             return;
         }
-        VertexConsumer out = buffers.getBuffer(type);
+        renderToConsumer(buffers.getBuffer(type), pose, g, pos, cells, metal, surfaceCells, minV, maxV);
+    }
+
+    static void renderToConsumer(VertexConsumer out, PoseStack.Pose pose,
+                                 FoundryTankLiquidGeometry g, BlockPos pos, Set<BlockPos> cells,
+                                 MoltenMetalDefinition metal, int surfaceCells, float minV, float maxV) {
         int tint = FoundryMetalEffectPalette.baseTint(metal.id());
         float fade = Mth.lerp(Mth.clamp((LIQUID_MAX_INSET - g.surfaceY())
                 / CONTACT_RIM_GLASS_FADE_DISTANCE, 0, 1), 0.60f, 1.0f);
@@ -84,13 +89,22 @@ final class FoundryTankSurfaceRenderer {
                                 / CONTACT_RIM_GLASS_FADE_DISTANCE, 0, 1), 0.60f, 1.0f)));
     }
 
+    static boolean needsSideGlow(FoundryTankLiquidGeometry g, SideGlow glow) {
+        return glow != null && glow.top() - g.surfaceY() < glow.distance();
+    }
+
+    static VertexConsumer wrapSideConsumer(VertexConsumer surfaceConsumer, SideGlow glow,
+                                           MoltenMetalDefinition metal, float minV, float maxV) {
+        return new SideConsumer(surfaceConsumer, glow, minV, maxV, metal, null);
+    }
+
     static VertexConsumer sideConsumer(MultiBufferSource buffers, VertexConsumer fallback,
                                        FoundryTankLiquidGeometry g, MoltenMetalDefinition metal,
                                        float minV, float maxV, SideGlow glow) {
-        if (glow == null || glow.top() - g.surfaceY() >= glow.distance()) return fallback;
+        if (!needsSideGlow(g, glow)) return fallback;
         RenderType type = FoundryTankSurfaceRenderType.get(metal.animatedTexture());
         if (type == null) return fallback;
-        return new SideConsumer(buffers.getBuffer(type), glow, minV, maxV, metal, null);
+        return wrapSideConsumer(buffers.getBuffer(type), glow, metal, minV, maxV);
     }
 
     static VertexConsumer interfaceConsumer(VertexConsumer out, SideGlow glow,

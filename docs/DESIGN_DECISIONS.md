@@ -70,12 +70,13 @@ This document classifies observed behaviors across the codebase into confirmed d
 - **`CatoRepairConfig`**: Populated Copper, Iron, Gold, Steel, Mythril, Diamond, Netherite, Wood, Stone, Leather, Chainmail, Turtle Helmet, Elytra, Shield, and Mace entries.
 - **`ClientEvents`**: Cancelled both `experience_bar` and `experience_level` overlays under `KatzencraftCommonConfig.disableExperience()`.
 
-### Resolved in P1 & P2 Passes
+### Resolved in P1, P2 & P3 Passes
 - **P1 Hardening & Capability Fixes**: Registered insert-only Controller `IItemHandler`, switched `FoundryFaucetOutputMenu`/`Screen` to compact sync IDs, rejected duplicate alloy ingredients & normalized alloy/detached loads, dynamically expanded active `FoundryControlPourBudget` claims, guarded hatch/faucet permissions (`mayBuild`/`mayInteract`), fixed tag-safe melting validation, bounded structure/dismantling scans with `hasChunkAt`, migrated `ModArmorMaterials` to `DeferredRegister`, added `@WrapOperation` + fast-path in `NoiseOreGenerationMixin`, guarded `FoundryDetachedNetworking`, and excluded `.cache/**` from `build.gradle`.
 - **P2 Completeness, Balance & Polish**: Added Gold ore melting, all 54 recycling recipes (6 metals × 9 pieces), all 9 Steel block/horse armor recipes, full equipment/`c:` item tags, empty-detached intake hatch rendering + AABB fix, `isFull()` Basin cooling blend guard, `FoundryTableBlock` message alignment, throttled Basin/Table cooling syncs (`1/20` ticks + client interpolation), Steel/Mythril axe rebalance (`9`/`11`), Nether Platinum/Mythril ore hardness (`3.0`/`4.5`), `100` extra monster rooms, and removal of dead Java classes + unused LopyLuna `casting_table*`, `coke*.png`, and empty enchantment stubs.
+- **P3 Rendering Optimization, UI & Control Artwork**: Split cross-block molten interface seams cleanly at `Y = 1.0`, grouped `FoundryControllerTankLiquidRenderer` vertex emission by pass (`Depth`, `Surface`, `Interface`, `JunctionFrame`, `SurfaceEffects`) and metal/pair via `LayerCache`, cached `ControllerBER` AABB per network revision, enabled `FaucetBER` frustum culling (`shouldRenderOffScreen=false`) + fixed `DOWN` bounds, eliminated smoother/hotspot/surface-count per-frame allocations, added 64-bit `CorrectionPart` guard, guarded `E` (`keyInventory`) in `FoundryControllerScreen` while editing `alloyQuantityBox`, and upgraded `foundry_lever.png` + `foundry_button.png` + custom button models (`!uvlock`) to match `foundry_controller` and `foundry_table`.
 
-### Remaining Open Bugs
-- **Cross-block molten interface UV bleed**, **per-cell `RenderType` draw-call thrashing**, and **incomplete `ModVanilla*LootTableProvider` drops** (pending planned loot redesign) — see [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md).
+### Remaining Open Bugs / Planned Extensions
+- **JEI recipe viewer integration**, **per-metal Table ingots / Control GUI icons / Copper sprites**, and **incomplete `ModVanilla*LootTableProvider` drops** (pending planned loot redesign) — see [TECHNICAL_AUDIT.md](TECHNICAL_AUDIT.md).
 
 ## 6. Abandoned / Removed Concepts
 

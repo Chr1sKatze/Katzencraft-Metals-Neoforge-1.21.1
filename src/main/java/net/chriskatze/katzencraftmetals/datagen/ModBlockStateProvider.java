@@ -30,7 +30,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
         blockWithItem(ModBlocks.CUT_STEEL_BLOCK.get());
         customLever(ModBlocks.STEEL_LEVER.get(), "steel");
         customLever(ModBlocks.FOUNDRY_LEVER.get(), "foundry");
-        vanillaButton(ModBlocks.FOUNDRY_BUTTON.get(), Blocks.POLISHED_ANDESITE);
+        customFoundryButton(ModBlocks.FOUNDRY_BUTTON.get(), "foundry_button");
         vanillaPressurePlate((PressurePlateBlock) ModBlocks.STEEL_PRESSURE_PLATE.get(), ModBlocks.STEEL_BLOCK.get());
         vanillaDoor((DoorBlock) ModBlocks.STEEL_DOOR.get(), "steel");
         vanillaChain((ChainBlock) ModBlocks.STEEL_CHAIN.get(), "steel");
@@ -2211,6 +2211,54 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 slabName,
                 modLoc("block/" + slabName)
         );
+    }
+
+    private void customFoundryButton(ButtonBlock button, String textureName) {
+        String name = blockName(button);
+
+        ModelFile unpressed =
+                models().withExistingParent(
+                                name,
+                                modLoc("block/custom_foundry_button")
+                        )
+                        .texture("texture", modLoc("block/" + textureName));
+
+        ModelFile pressed =
+                models().withExistingParent(
+                                name + "_pressed",
+                                modLoc("block/custom_foundry_button_pressed")
+                        )
+                        .texture("texture", modLoc("block/" + textureName));
+
+        getVariantBuilder(button).forAllStates(state -> {
+            Direction facing = state.getValue(ButtonBlock.FACING);
+            AttachFace face = state.getValue(ButtonBlock.FACE);
+            boolean powered = state.getValue(ButtonBlock.POWERED);
+
+            int rotationX = switch (face) {
+                case FLOOR -> 0;
+                case WALL -> 90;
+                case CEILING -> 180;
+            };
+
+            int rotationY = (int) (
+                    face == AttachFace.CEILING
+                            ? facing.toYRot()
+                            : facing.getOpposite().toYRot()
+            ) % 360;
+
+            return ConfiguredModel.builder()
+                    .modelFile(powered ? pressed : unpressed)
+                    .rotationX(rotationX)
+                    .rotationY(rotationY)
+                    .uvLock(false)
+                    .build();
+        });
+
+        itemModels().withExistingParent(
+                name,
+                modLoc("block/custom_foundry_button_inventory")
+        ).texture("texture", modLoc("block/" + textureName));
     }
 
     // =========================

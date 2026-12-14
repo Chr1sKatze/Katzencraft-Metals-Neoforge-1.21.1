@@ -964,6 +964,14 @@ public final class FoundryTankConnectedFrameModel
         private final ModelResourceLocation location;
         private final long bit;
 
+        static {
+            if (values().length > Long.SIZE) {
+                throw new IllegalStateException(
+                        "CorrectionPart exceeds 64 bits; migrate CORRECTION_MASK past long before adding parts."
+                );
+            }
+        }
+
         CorrectionPart(
                 String modelName
         ) {

@@ -1,6 +1,6 @@
 {
-  "parent": "minecraft:block/button_inventory",
+  "parent": "katzencraftmetals:block/custom_foundry_button_inventory",
   "textures": {
-    "texture": "minecraft:block/polished_andesite"
+    "texture": "katzencraftmetals:block/foundry_button"
   }
 }

@@ -357,6 +357,7 @@ public class FoundryControllerScreen
             /*
              * GLFW_KEY_ENTER = 257
              * GLFW_KEY_KP_ENTER = 335
+             * GLFW_KEY_ESCAPE = 256
              */
             if (keyCode == 257 || keyCode == 335) {
                 commitAlloyQuantity();
@@ -364,15 +365,27 @@ public class FoundryControllerScreen
                 return true;
             }
 
-            if (
-                    alloyQuantityBox.keyPressed(
-                            keyCode,
-                            scanCode,
-                            modifiers
-                    )
-            ) {
-                centerAlloyQuantityText();
-                return true;
+            if (keyCode != 256) {
+                if (
+                        alloyQuantityBox.keyPressed(
+                                keyCode,
+                                scanCode,
+                                modifiers
+                        )
+                ) {
+                    centerAlloyQuantityText();
+                    return true;
+                }
+
+                if (
+                        this.minecraft != null
+                                && this.minecraft.options.keyInventory.matches(
+                                keyCode,
+                                scanCode
+                        )
+                ) {
+                    return true;
+                }
             }
         }
 

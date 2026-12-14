@@ -1,5 +1,7 @@
 package net.chriskatze.katzencraftmetals.block.entity;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -196,7 +198,9 @@ public final class FoundryIntegrityChecks {
         checkSteelBlockRecipesAndTags();
         checkP2BalanceAndCleanup();
         checkBasinCoolingSyncThrottle(lookup);
-        System.out.println("PASS: Phase H + P0 + P1 + P2 verification checks (integrity, P0 parity/config/repair/mobs, P1 capabilities/hardening/bounding, P2 Gold ore melting, 54-item recycling, Steel building/horse recipes & tags, axe/hardness/dungeon balance, dead-asset cleanup, throttled Basin cooling sync).");
+        checkP3TexturesAndButtonModels();
+        checkP3RendererAndSmoother(lookup);
+        System.out.println("PASS: Phase H + P0 + P1 + P2 + P3 verification checks (integrity, P0 parity/config/repair/mobs, P1 capabilities/hardening/bounding, P2 ores/recycling/tags/balance/cooling, P3 lever/button textures+models, cross-block UV bounds, smoother cache, Faucet BER, Controller E-key guard).");
     }
 
     private static void checkBasinAndTableHopperSafety(HolderLookup.Provider lookup) throws Exception {
@@ -1025,6 +1029,124 @@ public final class FoundryIntegrityChecks {
         FoundryBasinBlockEntity.clientTick(cw, pos, state, clientBasin);
         check(clientBasin.getCoolingProgress() == 2 && !clientBasin.isCooled(),
                 "Client tick interpolates cooling progress smoothly without owning completion");
+    }
+
+    private static void checkP3TexturesAndButtonModels() throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+        Path texDir = repoRoot.resolve("src/main/resources/assets/katzencraftmetals/textures/block");
+        for (String texName : List.of("foundry_lever.png", "foundry_button.png")) {
+            var img = javax.imageio.ImageIO.read(texDir.resolve(texName).toFile());
+            check(img != null && img.getWidth() == 16 && img.getHeight() == 16,
+                    texName + " is a valid 16x16 PNG");
+        }
+
+        for (String genModel : List.of(
+                "src/generated/resources/assets/katzencraftmetals/models/block/foundry_button.json",
+                "src/generated/resources/assets/katzencraftmetals/models/block/foundry_button_pressed.json",
+                "src/generated/resources/assets/katzencraftmetals/models/item/foundry_button.json")) {
+            String json = Files.readString(repoRoot.resolve(genModel));
+            check(json.contains("katzencraftmetals:block/foundry_button") && !json.contains("polished_andesite"),
+                    "Generated foundry_button model uses foundry_button texture: " + genModel);
+        }
+
+        String buttonBlockstate = Files.readString(
+                repoRoot.resolve("src/generated/resources/assets/katzencraftmetals/blockstates/foundry_button.json"));
+        check(!buttonBlockstate.contains("\"uvlock\": true"),
+                "Foundry button blockstate avoids uvlock rotation on custom packed UVs");
+    }
+
+    private static void checkP3RendererAndSmoother(HolderLookup.Provider lookup) throws Exception {
+        Path repoRoot = Path.of(System.getProperty("katzencraft.equipment.root"));
+        String screenSrc = Files.readString(
+                repoRoot.resolve("src/main/java/net/chriskatze/katzencraftmetals/screen/FoundryControllerScreen.java"));
+        check(screenSrc.contains("keyInventory.matches("),
+                "FoundryControllerScreen guards inventory key while editing alloyQuantityBox");
+
+        var world = FoundryDismantlingChecks.world(lookup);
+        var faucetPos = new BlockPos(0, 64, 0);
+        var downState = ModBlocks.FOUNDRY_FAUCET.get().defaultBlockState().setValue(FoundryFaucetBlock.FACING, Direction.DOWN);
+        var faucet = new FoundryFaucetBlockEntity(faucetPos, downState);
+        faucet.setLevel(world);
+
+        var faucetBerClass = Class.forName("net.chriskatze.katzencraftmetals.client.renderer.FoundryFaucetBlockEntityRenderer");
+        var berCtor = faucetBerClass.getDeclaredConstructor(net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context.class);
+        var ber = berCtor.newInstance((Object) null);
+        var offScreenMethod = faucetBerClass.getMethod("shouldRenderOffScreen", FoundryFaucetBlockEntity.class);
+        check(!((Boolean) offScreenMethod.invoke(ber, faucet)),
+                "FoundryFaucetBlockEntityRenderer enables frustum culling via shouldRenderOffScreen=false");
+        var boundsMethod = faucetBerClass.getMethod("getRenderBoundingBox", FoundryFaucetBlockEntity.class);
+        AABB bounds = (AABB) boundsMethod.invoke(ber, faucet);
+        check(bounds.maxY >= faucetPos.getY() + 2.0D,
+                "Bottom-mounted Faucet render bounds include attached Tank block above");
+
+        // Verify FoundryControllerLiquidSmoother interpolates smoothly then returns cached map once settled.
+        var smootherClass = Class.forName("net.chriskatze.katzencraftmetals.client.renderer.FoundryControllerLiquidSmoother");
+        var smootherCtor = smootherClass.getDeclaredConstructor();
+        smootherCtor.setAccessible(true);
+        Object smoother = smootherCtor.newInstance();
+        var getDisplayed = smootherClass.getDeclaredMethod("getDisplayedAmounts",
+                Object.class, Level.class, Map.class, int.class, float.class);
+        getDisplayed.setAccessible(true);
+        Object id = new Object();
+        var aw = alloyWorld(lookup, new RecipeManagerAccess());
+        aw.time = 0;
+        getDisplayed.invoke(smoother, id, aw, Map.of(), 108, 0.0f);
+        aw.time = 3;
+        getDisplayed.invoke(smoother, id, aw, Map.of(IRON, 12), 108, 0.0f);
+        aw.time = 6;
+        @SuppressWarnings("unchecked")
+        Map<ResourceLocation, Float> mid = (Map<ResourceLocation, Float>) getDisplayed.invoke(
+                smoother, id, aw, Map.of(IRON, 12), 108, 0.0f);
+        float midIron = mid.getOrDefault(IRON, 0.0f);
+        check(midIron > 0.0f && midIron < 12.0f,
+                "Liquid smoother interpolates during active rise (got " + midIron + ")");
+        aw.time = 100;
+        @SuppressWarnings("unchecked")
+        Map<ResourceLocation, Float> settled1 = (Map<ResourceLocation, Float>) getDisplayed.invoke(
+                smoother, id, aw, Map.of(IRON, 12), 108, 0.0f);
+        @SuppressWarnings("unchecked")
+        Map<ResourceLocation, Float> settled2 = (Map<ResourceLocation, Float>) getDisplayed.invoke(
+                smoother, id, aw, Map.of(IRON, 12), 108, 0.5f);
+        check(settled1 == settled2 && Math.abs(settled1.getOrDefault(IRON, 0.0f) - 12.0f) < 0.001f,
+                "Settled liquid smoother reuses cached map instance without per-frame allocation");
+
+        // Verify cross-block shader interface seam split at Y=1.0 keeps every V in [frameMinV, frameMaxV].
+        var rendererClass = Class.forName("net.chriskatze.katzencraftmetals.client.renderer.FoundryControllerTankLiquidRenderer");
+        var metricsClass = Class.forName("net.chriskatze.katzencraftmetals.client.renderer.FoundryControllerTankLiquidRenderer$InterfaceMetrics");
+        var metricsCtor = metricsClass.getDeclaredConstructor(float.class, float.class, float.class);
+        metricsCtor.setAccessible(true);
+        float bandHalf = 0.09f;
+        Object metrics = metricsCtor.newInstance(0.06f, 0.02f, bandHalf);
+        var bandMethod = rendererClass.getDeclaredMethod("renderInterfaceShaderBand",
+                Direction.class, VertexConsumer.class, PoseStack.Pose.class, BlockPos.class,
+                float.class, float.class, float.class, float.class,
+                float.class, float.class, float.class, metricsClass,
+                long.class, long.class, float.class, float.class, float.class);
+        bandMethod.setAccessible(true);
+
+        List<Float> capturedVs = new java.util.ArrayList<>();
+        VertexConsumer vCapture = new VertexConsumer() {
+            @Override public VertexConsumer addVertex(float x, float y, float z) { return this; }
+            @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
+            @Override public VertexConsumer setUv(float u, float v) { capturedVs.add(v); return this; }
+            @Override public VertexConsumer setUv1(int u, int v) { return this; }
+            @Override public VertexConsumer setUv2(int u, int v) { return this; }
+            @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+        };
+        float frameMinV = 0.1875f;
+        float frameMaxV = 0.2500f;
+        var pose = new PoseStack().last();
+        bandMethod.invoke(null, Direction.NORTH, vCapture, pose, BlockPos.ZERO,
+                0.0625f, 0.9375f, 0.0625f, 0.9375f,
+                1.0f, 1.0f - bandHalf, 1.0f, metrics, 42L, 100L, 0.25f, frameMinV, frameMaxV);
+        bandMethod.invoke(null, Direction.NORTH, vCapture, pose, BlockPos.ZERO.above(),
+                0.0625f, 0.9375f, 0.0625f, 0.9375f,
+                0.0f, 0.0f, bandHalf, metrics, 42L, 100L, 0.25f, frameMinV, frameMaxV);
+        check(!capturedVs.isEmpty(), "Cross-block split interface emits vertices");
+        for (float v : capturedVs) {
+            check(v >= frameMinV - 1e-6f && v <= frameMaxV + 1e-6f,
+                    "Cross-block interface V remains within frame bounds: " + v);
+        }
     }
 
     private static final class TestPlayer extends Player {

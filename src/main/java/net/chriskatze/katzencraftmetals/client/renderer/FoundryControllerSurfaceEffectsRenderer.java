@@ -88,6 +88,7 @@ final class FoundryControllerSurfaceEffectsRenderer {
             Object identity, Level sourceLevel, BlockPos origin,
             BlockPos tankPos,
             Set<BlockPos> structure,
+            int horizontalSurfaceCells,
             MoltenMetalDefinition definition,
             FoundryTankLiquidGeometry geometry,
             Map<BlockPos, List<FoundryTankRenderedMetalLayer>> renderedLayers,
@@ -110,7 +111,7 @@ final class FoundryControllerSurfaceEffectsRenderer {
 
         renderHotSpots(
                 tankPos,
-                structure,
+                horizontalSurfaceCells,
                 definition,
                 geometry,
                 renderedLayers,
@@ -126,6 +127,7 @@ final class FoundryControllerSurfaceEffectsRenderer {
                 identity, origin,
                 tankPos,
                 structure,
+                horizontalSurfaceCells,
                 geometry,
                 level
         );
@@ -151,7 +153,7 @@ final class FoundryControllerSurfaceEffectsRenderer {
      */
     private static void renderHotSpots(
             BlockPos tankPos,
-            Set<BlockPos> structure,
+            int horizontalSurfaceCells,
             MoltenMetalDefinition definition,
             FoundryTankLiquidGeometry geometry,
             Map<BlockPos, List<FoundryTankRenderedMetalLayer>> renderedLayers,
@@ -225,12 +227,6 @@ final class FoundryControllerSurfaceEffectsRenderer {
                 Math.min(
                         geometry.surfaceY() + HOT_SPOT_Y_OFFSET,
                         LIQUID_MAX_INSET + FULL_TANK_HOT_SPOT_SEPARATION
-                );
-
-        int horizontalSurfaceCells =
-                countHorizontalSurfaceCells(
-                        structure,
-                        tankPos.getY()
                 );
 
         /*
@@ -594,13 +590,16 @@ final class FoundryControllerSurfaceEffectsRenderer {
         int minDZ = Mth.floor(minZ), maxDZ = Mth.floor(maxZ);
         int columns = maxDX - minDX + 1, rows = maxDZ - minDZ + 1;
         long eligible = 0;
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos aboveCursor = new BlockPos.MutableBlockPos();
         for (int dx = minDX; dx <= maxDX; dx++) {
             for (int dz = minDZ; dz <= maxDZ; dz++) {
-                BlockPos cell = origin.offset(dx, 0, dz);
-                List<FoundryTankRenderedMetalLayer> layers = renderedLayers.get(cell);
+                cursor.set(origin.getX() + dx, origin.getY(), origin.getZ() + dz);
+                List<FoundryTankRenderedMetalLayer> layers = renderedLayers.get(cursor);
                 if (layers == null || layers.isEmpty()) continue;
                 FoundryTankRenderedMetalLayer top = layers.getLast();
-                List<FoundryTankRenderedMetalLayer> above = renderedLayers.get(cell.above());
+                aboveCursor.set(cursor.getX(), cursor.getY() + 1, cursor.getZ());
+                List<FoundryTankRenderedMetalLayer> above = renderedLayers.get(aboveCursor);
                 if (!top.renderTop() || !top.metal().equals(metal)
                         || (above != null && !above.isEmpty())
                         || Math.abs(top.maxY() - surfaceY) > FoundryTankRenderConstants.LIQUID_EPSILON) continue;
@@ -625,16 +624,23 @@ final class FoundryControllerSurfaceEffectsRenderer {
         } while (connected != previous);
         // Use only the Controller's existing cached geometry; no network scans.
         int tint = FoundryMetalEffectPalette.baseTint(metal);
+        BlockPos.MutableBlockPos neighborCursor = new BlockPos.MutableBlockPos();
         for (int dx = minDX; dx <= maxDX; dx++) {
             for (int dz = minDZ; dz <= maxDZ; dz++) {
                 if ((connected & (1L << ((dx - minDX) * rows + dz - minDZ))) == 0) continue;
-                BlockPos cell = origin.offset(dx, 0, dz);
-                float left = Math.max(minX, dx + (renderedLayers.containsKey(cell.west())
+                int cellX = origin.getX() + dx;
+                int cellY = origin.getY();
+                int cellZ = origin.getZ() + dz;
+                neighborCursor.set(cellX - 1, cellY, cellZ);
+                float left = Math.max(minX, dx + (renderedLayers.containsKey(neighborCursor)
                         ? 0 : FoundryTankRenderConstants.LIQUID_SIDE_INSET));
-                float right = Math.min(maxX, dx + (renderedLayers.containsKey(cell.east()) ? 1 : FoundryTankRenderConstants.LIQUID_SIDE_MAX));
-                float north = Math.max(minZ, dz + (renderedLayers.containsKey(cell.north())
+                neighborCursor.set(cellX + 1, cellY, cellZ);
+                float right = Math.min(maxX, dx + (renderedLayers.containsKey(neighborCursor) ? 1 : FoundryTankRenderConstants.LIQUID_SIDE_MAX));
+                neighborCursor.set(cellX, cellY, cellZ - 1);
+                float north = Math.max(minZ, dz + (renderedLayers.containsKey(neighborCursor)
                         ? 0 : FoundryTankRenderConstants.LIQUID_SIDE_INSET));
-                float south = Math.min(maxZ, dz + (renderedLayers.containsKey(cell.south()) ? 1 : FoundryTankRenderConstants.LIQUID_SIDE_MAX));
+                neighborCursor.set(cellX, cellY, cellZ + 1);
+                float south = Math.min(maxZ, dz + (renderedLayers.containsKey(neighborCursor) ? 1 : FoundryTankRenderConstants.LIQUID_SIDE_MAX));
                 if (left >= right || north >= south) continue;
                 renderHotSpotQuad(consumer, pose, left, right, y, north, south,
                         (left - minX) / (maxX - minX), (right - minX) / (maxX - minX),
@@ -747,6 +753,7 @@ final class FoundryControllerSurfaceEffectsRenderer {
             Object identity, BlockPos origin,
             BlockPos tankPos,
             Set<BlockPos> structure,
+            int horizontalSurfaceCells,
             FoundryTankLiquidGeometry geometry,
             Level level
     ) {
@@ -781,12 +788,6 @@ final class FoundryControllerSurfaceEffectsRenderer {
         if (!hasSmokeHeadroom(tankPos, structure, geometry)) {
             return;
         }
-
-        int horizontalSurfaceCells =
-                countHorizontalSurfaceCells(
-                        structure,
-                        tankPos.getY()
-                );
 
         /*
          * Divide the old 45% Controller-wide chance over the horizontal
